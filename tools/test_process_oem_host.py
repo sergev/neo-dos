@@ -7,7 +7,7 @@ import shutil
 import tempfile
 
 from ui_clipboard_test_support import ROOT, fixture, host, machine, serial
-import neo98
+import neo
 import win98_c
 
 IMPORTS = {'CreateProcessA': 40, 'WaitForSingleObject': 8, 'SetCurrentDirectoryA': 4, 'GetCurrentDirectoryA': 8,
@@ -22,7 +22,7 @@ def main():
     if not parser.parse_args().no_build:
         from native_app import build_host
         build_host()
-    with serial(), tempfile.TemporaryDirectory(dir=neo98.output_directory('process-oem')) as work:
+    with serial(), tempfile.TemporaryDirectory(dir=neo.output_directory('process-oem')) as work:
         out = Path(work)
         exe = fixture(out / 'fixture', ROOT / 'tools/process_oem_fixture.c', {'KERNEL32': IMPORTS})
         media = out / 'e'

@@ -20,7 +20,7 @@ class ReleaseCheckTest(unittest.TestCase):
         (self.root / 'tools').mkdir()
         (self.root / 'tools/release_exclusions.json').write_text(
             json.dumps({'tools/private_compare.py': 'private'}))
-        (self.root / 'neo98.py').write_text('print("Neo98")\n')
+        (self.root / 'neo.py').write_text('print("Neo98")\n')
         (self.root / 'README.md').write_text('# Neo98\n\nSee [building](docs/BUILDING.md).\n')
         (self.root / 'docs').mkdir()
         (self.root / 'docs/BUILDING.md').write_text('Build it.\n')

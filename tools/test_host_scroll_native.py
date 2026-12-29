@@ -28,12 +28,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT  # noqa: E402
 
 
 def main():
-    out = neo98.output_directory('host-scroll-native')
+    out = neo.output_directory('host-scroll-native')
     out.mkdir(parents=True, exist_ok=True)
     binary = out / 'test-host-scroll'
     cflags = subprocess.check_output(['sdl2-config', '--cflags'], text=True).split()

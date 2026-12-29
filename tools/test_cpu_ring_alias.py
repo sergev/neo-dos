@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 OUT = ROOT / 'build/cpu-ring-alias'
 CORE = ['tools/test_cpu_ring_alias.cpp', 'src/x86_cpu.cpp', 'src/x86_address_space.cpp']
@@ -49,7 +49,7 @@ def build(name, sources, flags, link):
     # NEO98_RUNTIME_CONTENT: the tables come from the drive at run time, as in
     # the hosts, so a public checkout without build/generated builds it too.
     subprocess.run(['clang++', '-std=c++20', '-O1', '-g', '-DNEO98_RUNTIME_CONTENT', *flags, *(str(ROOT / s) for s in sources), *link,
-                    '-o', str(binary)], cwd=ROOT, env=neo98.tool_environment(), check=True)
+                    '-o', str(binary)], cwd=ROOT, env=neo.tool_environment(), check=True)
     return binary
 
 

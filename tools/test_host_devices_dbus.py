@@ -14,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 from native_app import ROOT
-import neo98
+import neo
 
 
 def serve(address, directory, ready, report):
@@ -123,7 +123,7 @@ def serve(address, directory, ready, report):
 
 def main():
     out=ROOT/'build/native-linux/host-devices';out.mkdir(parents=True,exist_ok=True)
-    env=neo98.tool_environment()
+    env=neo.tool_environment()
     flags=shlex.split(subprocess.check_output(['pkg-config','--cflags','--libs','gio-2.0','sdl2'],text=True))
     client=out/'dbus-test'
     subprocess.run(['clang++','-std=c++17','-O1',str(ROOT/'tools/test_host_devices_dbus.cpp'),str(ROOT/'tools/host_devices/linux.cpp'),*flags,'-o',str(client)],env=env,check=True)

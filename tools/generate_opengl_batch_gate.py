@@ -10,7 +10,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 
 
 def main():
@@ -19,7 +19,7 @@ def main():
     args = parser.parse_args()
     out = ROOT / 'build/opengl-batch'
     out.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     compiler = shutil.which('clang', path=env['PATH'])
     if not compiler:
         raise RuntimeError('clang is required to generate the OpenGL batch helper')

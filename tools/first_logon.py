@@ -37,7 +37,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import win98_c  # noqa: E402
 
 # The first logon is the 33 per-user INF sections and a dozen programs; the
@@ -52,7 +52,7 @@ STEPS = '0:wait=Shell_TrayWnd;0:wait=Shell_TrayWnd;0:wait=Shell_TrayWnd;20:menu=
 
 
 def directory():
-    return neo98.output_directory('first-logon')
+    return neo.output_directory('first-logon')
 
 
 def stamp():
@@ -77,7 +77,7 @@ def build(out):
         shutil.copyfile(journal, registry)
     else:
         registry.unlink(missing_ok=True)
-    env = dict(neo98.tool_environment(), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', NEO98_HOST_INPUT=STEPS,
+    env = dict(neo.tool_environment(), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', NEO98_HOST_INPUT=STEPS,
                NEO98_HOST_DEADLINE=str(LIMIT_S), NEO98_SETTINGS_DIR=str(out / 'settings'),
                NEO98_LOG_DIR=str(out / 'logs'))
     for key in ('NEO98_HOST_ATTACHED', 'NEO98_HOST_MENU', 'NEO98_TRACE_CALLS_FROM', 'NEO98_TRACE_PAINT'):

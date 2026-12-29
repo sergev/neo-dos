@@ -42,7 +42,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win98_c  # noqa: E402
 
@@ -84,7 +84,7 @@ def bare(path, before):
 
 def main():
     pristine = win98_c.use_pristine()
-    out = neo98.output_directory('own-caption')
+    out = neo.output_directory('own-caption')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
@@ -94,7 +94,7 @@ def main():
     (drive / win98_c.PRISTINE_MANIFEST).unlink(missing_ok=True)
     subprocess.run(['i686-w64-mingw32-gcc', str(ROOT / 'tools/own_caption_fixture.c'), '-O1', '-nostartfiles',
                     '-Wl,-e,_mainCRTStartup', '-mwindows', '-luser32', '-lkernel32', '-lgdi32',
-                    '-o', str(drive / 'OWNCAP.EXE')], env=neo98.tool_environment(), check=True)
+                    '-o', str(drive / 'OWNCAP.EXE')], env=neo.tool_environment(), check=True)
     steps = ['0:wait=|OwnCaption', '0.3:move=600,450']
     steps += [f'{when}:shot={out}/{name.replace(" ", "-")}.ppm' for name, when in PICTURES.items()]
     steps.append('5:menu=quit')

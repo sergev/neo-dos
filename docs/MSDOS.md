@@ -1,15 +1,15 @@
 # MS-DOS 7.1
 
-`python3 neo98.py run` opens a window with a PC that starts MS-DOS 7.1 from a
+`python3 neo.py run` opens a window with a PC that starts MS-DOS 7.1 from a
 disk image. [MSDOS-SETUP.md](MSDOS-SETUP.md) says how to make that image.
 
 ```sh
-python3 neo98.py run                                  # the installed disk
-python3 neo98.py run --floppy game1.img --floppy game2.img
-python3 neo98.py run --cdrom game.iso
-python3 neo98.py run --share ~/dosfiles               # this folder is drive H:
-python3 neo98.py run --state latest                   # go on from the last saved state
-python3 neo98.py run --boot a --floppy disk1.img --floppy disk2.img   # the original installer
+python3 neo.py run                                  # the installed disk
+python3 neo.py run --floppy game1.img --floppy game2.img
+python3 neo.py run --cdrom game.iso
+python3 neo.py run --share ~/dosfiles               # this folder is drive H:
+python3 neo.py run --state latest                   # go on from the last saved state
+python3 neo.py run --boot a --floppy disk1.img --floppy disk2.img   # the original installer
 ```
 
 The kernel, `COMMAND.COM`, the drivers and all programs are the original
@@ -18,7 +18,7 @@ Its own DOS only loads the boot sector.
 
 ## The app
 
-`python3 neo98.py dos-app` makes `build/Neo-DOS.app`, on Linux
+`python3 neo.py dos-app` makes `build/Neo-DOS.app`, on Linux
 `build/Neo-DOS.AppDir` and a `.tar.gz` of it. It needs no Homebrew, no Python
 and no checkout on the computer where it runs. The first start asks for the
 images of the two installation disks, in any order, and installs MS-DOS from

@@ -13,7 +13,7 @@ writes
 
 and builds a program against them:
 
-    python3 neo98.py sdk-build source.c [more.c] [resources.rc] -o program.exe [--gui]
+    python3 neo.py sdk-build source.c [more.c] [resources.rc] -o program.exe [--gui]
 
 The compiler is the clang of Xcode, with --target=aarch64-pc-windows-msvc for
 C and --target=aarch64-w64-windows-gnu for programs with C++, the linker

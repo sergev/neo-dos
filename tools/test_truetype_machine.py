@@ -32,7 +32,7 @@ def _engine_link_extra():
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 sys.path.insert(0, str(ROOT))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 FONTS = win98_c.FOLDER / 'WINDOWS/FONTS'
 OUT = ROOT / 'build/truetype-machine'
@@ -113,7 +113,7 @@ def build():
                         *map(str, [ROOT / path for path in ('tools/truetype_machine_probe.cpp',
                             'src/truetype_machine.cpp', 'src/x86_cpu.cpp', 'src/x86_address_space.cpp',
                             'src/jit_memory.cpp', 'tools/host_native_cpu.cpp', 'tools/direct_bridge.S')]), '-ldl', '-pthread', '-o', str(binary)],
-                       cwd=ROOT, check=True, env=neo98.tool_environment())
+                       cwd=ROOT, check=True, env=neo.tool_environment())
         return binary
     library = ROOT / 'build/unicorn-host/lib/libunicorn.2.dylib'
     if not library.exists():
@@ -124,7 +124,7 @@ def build():
                     str(ROOT / 'src/jit_memory.cpp'),
                     *_engine_link_extra(), str(library), '-Wl,-rpath,' + str(library.parent), '-o', str(binary)],
                    # The same clang++ as the sanitized objects of engine_link_extra.
-                   cwd=ROOT, check=True, env=neo98.tool_environment())
+                   cwd=ROOT, check=True, env=neo.tool_environment())
     return binary
 
 

@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from test_dosbox_pure_core import build_probe  # noqa: E402
 
 MEANINGS = {42: 'the ticks went on at 0040h and ES stayed', 1: 'no DPMI host', 2: 'no memory for the host',
@@ -33,7 +33,7 @@ def main():
     out = ROOT / 'build/dos-dpmi-bios'
     drive = out / 'drive-c'
     drive.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     subprocess.run(['clang', '--target=i386-unknown-linux-gnu', '-c', str(ROOT / 'tools/dos_dpmi_bios_fixture.s'),
                     '-o', str(out / 'fixture.o')], env=env, check=True)
     subprocess.run(['ld.lld', '-m', 'elf_i386', '--image-base=0', '-Ttext=0', '--entry=start', '--oformat=binary',

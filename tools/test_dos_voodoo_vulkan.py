@@ -15,12 +15,12 @@ def main():
     if sys.platform != 'linux' or platform.machine() != 'x86_64':
         print('SKIP: Vulkan host requires Linux x64')
         return 77
-    import neo98
+    import neo
     from native_app import vulkan_objects
     out = ROOT / 'build/dos-voodoo-vulkan'
     out.mkdir(parents=True, exist_ok=True)
     binary = out / 'test'
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     objects = vulkan_objects()
     subprocess.run(['clang++', '-std=c++17', '-O2', '-DNEO98_WITH_VULKAN',
                     str(ROOT / 'tools/test_dos_voodoo_vulkan.cpp'), 'src/dos_voodoo.cpp',

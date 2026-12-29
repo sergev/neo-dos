@@ -12,7 +12,7 @@ import sys
 import zlib
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(1, str(Path(__file__).resolve().parent))
-import neo98
+import neo
 from native_app import ROOT
 import win98_c
 
@@ -38,7 +38,7 @@ def main():
         (game / part).mkdir(parents=True)
     for number in range(1, 6):
         (game / 'FIND' / f'F{number}.TXT').write_text(f'file {number}')
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     env['PATH'] = str(ROOT / 'build/toolchain/usr/bin') + os.pathsep + env.get('PATH', '')
     subprocess.run(['nasm', '-f', 'bin', str(ROOT / 'tools/savestate_dos_fixture.asm'), '-o', str(game / 'SSGAME.COM')], env=env, check=True)
     helper_source = out / 'create.cpp'

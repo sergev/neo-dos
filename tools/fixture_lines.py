@@ -15,7 +15,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-import neo98
+import neo
 from native_app import ROOT, build_host
 import win98_c
 
@@ -32,7 +32,7 @@ def run(name: str, fixture: str, exe: str, output: str, *, arguments: str = '', 
     drive's paths in KEEP are copied into the run folder before the drive is
     removed."""
     pristine = win98_c.use_pristine()
-    out = neo98.output_directory(name)
+    out = neo.output_directory(name)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if no_build else build_host()

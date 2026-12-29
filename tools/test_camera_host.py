@@ -34,7 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import arm64_run  # noqa: E402
 import first_logon  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
@@ -364,7 +364,7 @@ def main():
     arguments = parser.parse_args()
     build_hardware_manager()
     binary = ROOT / 'build/native-app/neo98-host' if arguments.no_build else build_host()
-    out = neo98.output_directory('camera-host')
+    out = neo.output_directory('camera-host')
     out.mkdir(parents=True, exist_ok=True)
     checks, report = {}, {}
 

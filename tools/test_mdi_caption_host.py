@@ -40,7 +40,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT)]
 import native_app  # noqa: E402
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import win98_c  # noqa: E402
 from test_media_center_host import read_png  # noqa: E402
 from test_support import active_window_origin  # noqa: E402
@@ -65,7 +65,7 @@ IMPORTS = {
 
 
 def build_fixture(out):
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     dlltool = shutil.which('llvm-dlltool', path=env['PATH'])
     if not dlltool:
         raise SystemExit('llvm-dlltool is missing')

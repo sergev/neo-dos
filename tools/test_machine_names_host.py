@@ -41,7 +41,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import hardware_setup  # noqa: E402
 import win98_c  # noqa: E402
@@ -58,7 +58,7 @@ RECORDS = ('\\Setup\\SetupX\\INF\\OEM Name]', '\\Setup\\SetupX\\Catalogs]', '\\S
 
 def main():
     pristine = win98_c.use_pristine()
-    out = neo98.output_directory('machine-names-host')
+    out = neo.output_directory('machine-names-host')
     out.mkdir(parents=True, exist_ok=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     hardware = hardware_setup.names()
@@ -141,7 +141,7 @@ def main():
     # 4: the DOS machine.
     program = out / 'BIOSID.COM'
     subprocess.run(['nasm', '-f', 'bin', str(ROOT / 'tools/bios_names_dos_fixture.asm'), '-o', str(program)],
-                   env=neo98.tool_environment(), check=True)
+                   env=neo.tool_environment(), check=True)
     code, text, run = host(binary, out, 'dos', 'C:\\BIOSID.COM', 'BIOSID.COM', ['15:tops=1'], 25, pristine, journal,
                            prepare=lambda run: shutil.copy(program, run / 'c/BIOSID.COM'), keep=True)
     written = win98_c.path('C:\\BIOSID.TXT', run / 'c')

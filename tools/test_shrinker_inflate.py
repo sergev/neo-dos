@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 OUT = ROOT / 'build/shrinker-inflate'
 
@@ -69,7 +69,7 @@ def main():
     corpus.write_bytes(b''.join(records))
     subprocess.run(['clang++', '-std=c++20', '-O1', '-g', '-Wall', '-Wextra', '-fsanitize=address,undefined',
                     '-fno-sanitize-recover=all', str(ROOT / 'tools/test_shrinker_inflate.cpp'), '-o', str(binary)],
-                   cwd=ROOT, env=neo98.tool_environment(), check=True)
+                   cwd=ROOT, env=neo.tool_environment(), check=True)
     return subprocess.run([str(binary), str(corpus)], timeout=120).returncode
 
 

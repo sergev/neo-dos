@@ -18,7 +18,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tools')]
-import neo98
+import neo
 
 
 import native_app
@@ -40,7 +40,7 @@ def main():
     subprocess.run(['i686-w64-mingw32-gcc', '-O1', '-ffreestanding', '-fno-builtin',
                     '-nostdlib', '-Wl,--entry,_mainCRTStartup', '-Wl,--subsystem,windows:4.0',
                     str(ROOT / 'tools/mci_aflc_fixture.c'), '-o', str(exe),
-                    '-lwinmm', '-luser32', '-lkernel32'], env=neo98.tool_environment(), check=True)
+                    '-lwinmm', '-luser32', '-lkernel32'], env=neo.tool_environment(), check=True)
     records = []
     for cpu in native_app.test_engines():
         if shutil.disk_usage(out).free < 6 * 1024**3:

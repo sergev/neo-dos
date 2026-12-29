@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 sys.path.insert(0, str(ROOT))
 import native_app  # noqa: E402
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 
 def main():
@@ -38,7 +38,7 @@ def main():
     args = parser.parse_args()
     out = ROOT / 'build/file-search' / args.cpu
     out.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     exe = out / 'FSEARCH.EXE'
     subprocess.run(['i686-w64-mingw32-gcc', str(ROOT / 'tools/file_search_fixture.c'), '-O1', '-nostartfiles',
                     '-Wl,-e,_mainCRTStartup', '-mwindows', '-luser32', '-lkernel32', '-o', str(exe)],

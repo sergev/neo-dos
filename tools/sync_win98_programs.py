@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Andreas Horvath
 """Copy the host test and application binaries out of the Win98 folder into build/programs.
 
-`python3 neo98.py win98-setup` runs this once. Every file an application profile of
+`python3 neo.py win98-setup` runs this once. Every file an application profile of
 tools/app_programs.py names is copied; one the folder does not have is removed
 from build/programs and listed in build/programs/source.json, so no file of an
 earlier installation stays behind.

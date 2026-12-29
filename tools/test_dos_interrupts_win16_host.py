@@ -31,7 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win16_fixture  # noqa: E402
 import win98_c  # noqa: E402
@@ -611,7 +611,7 @@ SESSION = ('v6300', 'v440d71', 'v71a6n', 'v7143_2', 'v714e', 'v714e0', 'v4d', 'v
 def build_fixture(out: Path) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     return win16_fixture.assemble(ROOT / 'tools/dos_interrupts_win16_fixture.asm', out / 'INTS16.EXE', 'INTS16',
-                                  neo98.tool_environment(), stack=0x2000)
+                                  neo.tool_environment(), stack=0x2000)
 
 
 def run(binary, out, pristine, program, skip):
@@ -684,7 +684,7 @@ def main():
     if win98_c.kernel_version(pristine)[:2] != (4, 10):
         print('SKIP: the lines are measured in Windows 98 SE')
         return 77
-    out = neo98.output_directory('dos-interrupts-win16')
+    out = neo.output_directory('dos-interrupts-win16')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()

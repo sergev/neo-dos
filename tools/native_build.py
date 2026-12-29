@@ -268,7 +268,7 @@ def build_bridge(source, output, *, flags=(), root=None):
 
 
 # The USER drawing implementation and what it needs of GDI, the sources
-# neo98.frame_control_assets links the frame control bridge with.
+# neo.frame_control_assets links the frame control bridge with.
 USER_DRAW_SOURCES = ("user_draw", "gdi", "dib_text", "dibeng", "win98_rect")
 
 
@@ -321,4 +321,4 @@ def original_input(target):
         if win98_c.path(folder + target.name) is not None:
             return win98_c.copy(folder + target.name, target)
     raise SystemExit(f"{target.name} is not in drive C: ({win98_c.FOLDER}); "
-                     "run `python3 neo98.py win98-setup` first.")
+                     "run `python3 neo.py win98-setup` first.")

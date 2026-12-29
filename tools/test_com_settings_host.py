@@ -39,7 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 from test_mac_app_host import clone_machine, run_host  # noqa: E402
 
@@ -48,7 +48,7 @@ DEVICE = '/dev/cu.neo98-test'
 
 
 def main():
-    out = neo98.output_directory('com-settings')
+    out = neo.output_directory('com-settings')
     for name in ('settings', 'logs', 'tmp', 'machine'):
         shutil.rmtree(out / name, ignore_errors=True)
     binary = ROOT / 'build/native-app/neo98-host'

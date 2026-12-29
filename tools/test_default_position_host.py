@@ -36,7 +36,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import shell_fixture  # noqa: E402
 
@@ -107,7 +107,7 @@ done
 
 
 def main():
-    out = neo98.output_directory('default-position')
+    out = neo.output_directory('default-position')
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     got, log = shell_fixture.run(out, binary, 'default_position_fixture.c', 'DEFPOS.EXE', 'DEFPOS', 300,
                                  desktop='640x480')

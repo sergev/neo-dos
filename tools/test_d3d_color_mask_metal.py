@@ -14,13 +14,13 @@ import subprocess
 import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-import neo98
+import neo
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--baseline',type=Path)
 a=p.parse_args()
 out=ROOT/'build/d3d-color-mask';out.mkdir(exist_ok=True)
 binary=out/('before' if a.baseline else 'after')
-env=dict(neo98.tool_environment(),MTL_DEBUG_LAYER='1')
+env=dict(neo.tool_environment(),MTL_DEBUG_LAYER='1')
 subprocess.run(['clang++','-std=c++17','-O1','-fsanitize=address,undefined','-fobjc-arc',
  '-I',str(ROOT/'tools'),str(ROOT/'tools/test_d3d_color_mask_metal.cpp'),'-x','objective-c++',
  str(a.baseline or ROOT/'tools/host_metal.mm'),'-x','c++',str(ROOT/'src/d3d_shader_msl.cpp'),

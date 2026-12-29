@@ -44,7 +44,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import native_app  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win16_fixture  # noqa: E402
@@ -80,7 +80,7 @@ def host(binary, drive, out, exe, name):
 def main():
     pristine = win98_c.use_pristine()
     windows95 = win98_c.kernel_version(pristine) < (4, 10)
-    out = neo98.output_directory('display-change')
+    out = neo.output_directory('display-change')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
@@ -91,7 +91,7 @@ def main():
     subprocess.run(['cp', *(['-c'] if sys.platform == 'darwin' else ['--reflink=auto']), '-R',
                     str(pristine.resolve()), str(drive)], check=True)
     (drive / win98_c.PRISTINE_MANIFEST).unlink(missing_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     subprocess.run(['i686-w64-mingw32-gcc', *MINGW, str(ROOT / 'tools/display_change_flags_fixture.c'),
                     '-lkernel32', '-luser32', '-lgdi32', '-o', str(drive / 'CDSFLAGS.EXE')], env=env, check=True)
     subprocess.run(['i686-w64-mingw32-gcc', *MINGW, str(ROOT / 'tools/display_registry_mode_fixture.c'),

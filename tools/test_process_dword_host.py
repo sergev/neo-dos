@@ -27,7 +27,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import native_app  # noqa: E402
 import win98_c  # noqa: E402
 
@@ -44,7 +44,7 @@ def main():
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     exe = out / 'PROBE.EXE'
-    environment = neo98.tool_environment()
+    environment = neo.tool_environment()
     subprocess.run(['i686-w64-mingw32-gcc', '-O1', '-ffreestanding', '-fno-builtin', '-nostdlib',
                     '-Wl,--entry,_mainCRTStartup', '-Wl,--no-insert-timestamp', '-Wl,--major-subsystem-version,4',
                     '-Wl,--minor-subsystem-version,10', '-o', str(exe),

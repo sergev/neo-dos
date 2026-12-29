@@ -2553,7 +2553,7 @@ inline std::string LeafLabel(const char *path)
         c = char(Fold((unsigned char)c));
     return text.empty() ? std::string("Neo98") : text;
 }
-// The Win98 folder `python3 neo98.py win98-setup` creates once is drive C:
+// The Win98 folder `python3 neo.py win98-setup` creates once is drive C:
 // (README.md); NEO98_WIN98_ROOT names another one.
 inline const char *DefaultDriveC()
 {

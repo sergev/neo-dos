@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Andreas Horvath
 from pathlib import Path
 
-ROOT = next(p for p in Path(__file__).resolve().parents if (p / 'neo98.py').is_file())
+ROOT = next(p for p in Path(__file__).resolve().parents if (p / 'neo.py').is_file())
 OUT = ROOT / 'build/window-context-help-family'
 IMPORTS = {
     'KERNEL32': {

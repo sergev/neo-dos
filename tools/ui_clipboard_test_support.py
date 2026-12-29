@@ -10,7 +10,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tools')]
-import neo98
+import neo
 
 
 @contextmanager
@@ -30,7 +30,7 @@ def serial():
 
 def fixture(out, source, imports, entry='mainCRTStartup', defines=()):
     out.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     libs = []
     for dll, names in imports.items():
         definition = out / (dll + '.def')

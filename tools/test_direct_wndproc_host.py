@@ -29,7 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import win98_c  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 
@@ -42,7 +42,7 @@ IMPORTS = {'KERNEL32': {'GetModuleHandleA': 4, 'CreateFileA': 28, 'WriteFile': 2
 
 import native_app
 def build_fixture(out):
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     out.mkdir(parents=True, exist_ok=True)
 
     def run(args):
@@ -92,7 +92,7 @@ def run_once(binary, drive_c, out, backend):
 
 
 def main():
-    out = neo98.output_directory('direct-wndproc-host')
+    out = neo.output_directory('direct-wndproc-host')
     for name in ('drive-c', 'reports', 'fixture', 'settings', 'logs'):
         shutil.rmtree(out / name, ignore_errors=True)
     for name in ('drive-c.registry', 'drive-c.host-lock'):

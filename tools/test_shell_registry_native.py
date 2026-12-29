@@ -56,10 +56,10 @@ def _runner_font():
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'build/shell-registry/native'
 sys.path.insert(0,str(ROOT))
-import neo98
+import neo
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--patch',type=Path);args=parser.parse_args()
-    environment=neo98.tool_environment()
+    environment=neo.tool_environment()
     os.environ['PATH']=environment['PATH']
     dlltool=shutil.which('llvm-dlltool',path=environment['PATH'])
     if not dlltool:raise RuntimeError('Missing llvm-dlltool on the configured tool PATH')

@@ -14,7 +14,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 
 import native_app
 IMPORTS = {'ExitProcess': 4, 'GetCommandLineA': 0, 'GetModuleFileNameA': 12,
@@ -36,7 +36,7 @@ def main():
     guard()
     out = ROOT / 'build/process-wow-flag'
     out.mkdir(exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     definition, library = out / 'KERNEL32.def', out / 'KERNEL32.lib'
     definition.write_text('LIBRARY KERNEL32.DLL\nEXPORTS\n' +
                           ''.join(f'{name}@{size}\n' for name, size in IMPORTS.items()))

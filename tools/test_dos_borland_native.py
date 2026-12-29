@@ -33,7 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from test_dosbox_pure_core import build_probe  # noqa: E402
 
 MEANINGS = {42: 'as expected', 1: 'no DPMI host', 2: 'no memory for the host', 3: 'the switch to protected mode failed',
@@ -93,7 +93,7 @@ def main():
 
     (out / 'check.cpp').write_text(CHECK)
     subprocess.run(['clang++', '-std=c++17', '-O1', '-fsanitize=address,undefined', '-I', str(ROOT / 'src'), str(out / 'check.cpp'),
-                    '-o', str(out / 'check')], check=True, env=neo98.tool_environment())
+                    '-o', str(out / 'check')], check=True, env=neo.tool_environment())
     kinds = subprocess.run([str(out / 'check'), *(str(drive / name) for name in files)], capture_output=True, text=True)
     check('the process loader tells the two NE files apart', kinds.stdout.strip() == '21', kinds.stdout + kinds.stderr[-600:])
     (ROOT / 'build/native-app').mkdir(parents=True, exist_ok=True)

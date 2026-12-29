@@ -9,7 +9,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'build/dib-stretch'
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 IMPORTS = {
  'KERNEL32': {'ExitProcess':4,'GetLastError':0,'SetLastError':4},
  'GDI32': {'StretchBlt':44,'GetStretchBltMode':4,'SetStretchBltMode':8,
@@ -21,7 +21,7 @@ IMPORTS = {
 def test(source=None):
  source = Path(source).resolve() if source else ROOT/'src'
  OUT.mkdir(parents=True, exist_ok=True)
- env=neo98.tool_environment();env['NEO98_BRIDGE_SOURCE']=str(source);env['UBSAN_OPTIONS']='halt_on_error=1:print_stacktrace=1'
+ env=neo.tool_environment();env['NEO98_BRIDGE_SOURCE']=str(source);env['UBSAN_OPTIONS']='halt_on_error=1:print_stacktrace=1'
  def run(name, command):
   result=subprocess.run(list(map(str,command)),cwd=ROOT,env=env,capture_output=True,text=True)
   (OUT/(name+'.log')).write_text(result.stdout+result.stderr)
@@ -34,7 +34,7 @@ def test(source=None):
   bridge=ROOT/'tools'/('dib_stretch_bridge.cpp'if name=='axis'else'dib_stretch_'+name+'_bridge.cpp')
   extra=[ROOT/'src/dibeng.cpp']if name=='raster'else[]
   run(name+'-compile',base+shared+[bridge]+extra+['-o',OUT/(name+'.dylib')])
-  run(name+'-original',[neo98.analysis_python(),ROOT/'tools'/('test_dib_stretch_'+name+'.py')])
+  run(name+'-original',[neo.analysis_python(),ROOT/'tools'/('test_dib_stretch_'+name+'.py')])
   reports[name]=json.loads((OUT/(name+'-results.json')).read_text())
   run(name+'-asan-compile',base+sanitize+['-DDIB_STRETCH_'+name.upper()+'_STANDALONE',bridge]+extra+['-o',OUT/(name+'-asan')])
   reports[name]['sanitizers']=run(name+'-asan',[OUT/(name+'-asan'),OUT/(name+'-cases.bin')])

@@ -61,12 +61,12 @@ IMPORTS = {
                'FindWindowExA': 16},
 }
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 
 
 def test(source_root=ROOT, build=True):
     OUT.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     env['UBSAN_OPTIONS'] = 'halt_on_error=1:print_stacktrace=1'
     dlltool = shutil.which('llvm-dlltool', path=env['PATH'])
     assert dlltool
@@ -92,7 +92,7 @@ def test(source_root=ROOT, build=True):
     sources = next(_native_app().runtime_names(ast.literal_eval(n.value)) for n in ast.walk(tree)
                    if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'sources'
                                                         for t in n.targets))
-    package = Path(subprocess.check_output([str(neo98.analysis_python()), '-c',
+    package = Path(subprocess.check_output([str(neo.analysis_python()), '-c',
                                             'import unicorn;print(unicorn.__file__)'],
                                            text=True).strip()).parent
     library = package / 'lib' / ('libunicorn.2.dylib' if sys.platform == 'darwin' else 'libunicorn.so.2')

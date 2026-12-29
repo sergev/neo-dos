@@ -17,20 +17,20 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
-    out = neo98.output_directory('host-keymap')
+    out = neo.output_directory('host-keymap')
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
     binary = out / 'test-host-keymap'
     subprocess.run(['clang++', '-std=c++17', '-O1', '-g', '-Wall', '-Werror', '-I', str(ROOT / 'tools'),
                     str(ROOT / 'tools/test_host_keymap.cpp'), '-o', str(binary)],
-                   env=neo98.tool_environment(), check=True)
+                   env=neo.tool_environment(), check=True)
     result = subprocess.run([str(binary), str(out / 'roots')], capture_output=True, text=True, timeout=60)
     print(result.stdout + result.stderr, end='')
     return 0 if result.returncode == 0 and 'HOST KEYMAP PASS' in result.stdout else 1

@@ -26,7 +26,7 @@ MANIFEST = ROOT / 'tools/game_repertoire.json'
 sys.path.insert(0, str(ROOT / 'tools'))
 from external_paths import external_path
 sys.path.insert(0, str(ROOT))
-from neo98 import source_revision
+from neo import source_revision
 HOME = None
 GIB = 1024 ** 3
 

@@ -5,7 +5,7 @@
 from pathlib import Path
 import argparse,ast,hashlib,json,subprocess,sys
 from native_build import compile_objects
-from mouse_capture_components import ROOT,IMPORTS,neo98
+from mouse_capture_components import ROOT,IMPORTS,neo
 
 def _engine_link_extra():
     """The FEXCore provider for this runner when the host links it
@@ -48,7 +48,7 @@ def _runner_font():
 
 P=Path(__file__).resolve()
 def test(source_root,out):
- source_root=Path(source_root).resolve();out=Path(out).resolve();out.mkdir(parents=True,exist_ok=True);logs=out/'logs';logs.mkdir(exist_ok=True);env=neo98.tool_environment();env['UBSAN_OPTIONS']='halt_on_error=1:print_stacktrace=1';flags=['-std=c++17','-O1','-g','-fsanitize=address,undefined', *_native_app().engine_flags(),*_runner_windows().FLAGS];sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+ source_root=Path(source_root).resolve();out=Path(out).resolve();out.mkdir(parents=True,exist_ok=True);logs=out/'logs';logs.mkdir(exist_ok=True);env=neo.tool_environment();env['UBSAN_OPTIONS']='halt_on_error=1:print_stacktrace=1';flags=['-std=c++17','-O1','-g','-fsanitize=address,undefined', *_native_app().engine_flags(),*_runner_windows().FLAGS];sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
  def run(name,args):
   p=subprocess.run(list(map(str,args)),env=env,capture_output=True,text=True);(logs/(name+'.log')).write_text(p.stdout+p.stderr)
   if p.returncode:print(p.stdout+p.stderr)

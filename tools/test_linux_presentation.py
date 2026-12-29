@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 from native_app import ROOT, build_host
-import neo98
+import neo
 import win98_c
 
 
@@ -27,7 +27,7 @@ def main():
     binary = args.runner or build_host()
     out = ROOT / 'build/native-linux/presentation'
     out.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     definition = out/'kernel.def'
     definition.write_text('LIBRARY KERNEL32.DLL\nEXPORTS\nGetStdHandle@4\nReadFile@20\nWriteFile@20\nExitProcess@4\n')
     library, obj, console = out/'kernel.lib', out/'console.obj', out/'CONSOLE.EXE'

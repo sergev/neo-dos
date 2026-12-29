@@ -16,7 +16,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 import win98_c
 import test_media_change_guest as media
 
@@ -28,7 +28,7 @@ def mounted_images():
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     media.OUT = OUT
-    fixture = media.build_fixture(neo98.tool_environment())
+    fixture = media.build_fixture(neo.tool_environment())
     external = media.iso('neo98external', {'README.TXT': b'external disc\r\n'})
     owned = media.iso('neo98owned', {'README.TXT': b'owned disc\r\n'})
     first = OUT / 'first-disc'

@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 
 def main():
@@ -28,7 +28,7 @@ def main():
     out = ROOT / 'build/direct3d'
     out.mkdir(parents=True, exist_ok=True)
     binary = out / 'test-mipmap-metal'
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     subprocess.run(['clang++', '-std=c++17', '-O1', '-fsanitize=address,undefined', '-fobjc-arc',
                     '-I', str(ROOT / 'tools'), str(ROOT / 'tools/test_mipmap_metal.cpp'),
                     '-x', 'objective-c++', str(ROOT / 'tools/host_metal.mm'),

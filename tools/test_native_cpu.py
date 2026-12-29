@@ -16,8 +16,8 @@ def main():
         print('SKIP: the native CPU runs on Linux x86_64 only')
         return 77
     sys.path.insert(0, str(ROOT))
-    import neo98
-    environment = neo98.tool_environment()
+    import neo
+    environment = neo.tool_environment()
     out = ROOT / 'build/native-cpu-test'
     out.mkdir(parents=True, exist_ok=True)
     binary = out / 'native-cpu'

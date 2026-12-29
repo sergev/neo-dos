@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import struct
 
-ROOT = next(p for p in Path(__file__).resolve().parents if (p/'neo98.py').exists())
+ROOT = next(p for p in Path(__file__).resolve().parents if (p/'neo.py').exists())
 HERE = ROOT/'build/ole-startup'
 data = (HERE / 'SYSTEM.DAT').read_bytes()
 digest = hashlib.sha256(data).hexdigest()

@@ -5,8 +5,8 @@
 from pathlib import Path
 import sys,subprocess,hashlib,json
 from crt_strtod_components import ROOT,OUT,IMPORTS,CRT_IMPORTS
-sys.path.insert(0,str(ROOT));import neo98
-OUT.mkdir(parents=True,exist_ok=True);env=neo98.tool_environment();libs=[]
+sys.path.insert(0,str(ROOT));import neo
+OUT.mkdir(parents=True,exist_ok=True);env=neo.tool_environment();libs=[]
 for dll,functions in IMPORTS.items():
  d=OUT/(dll+'.def');lib=OUT/(dll+'.lib');d.write_text('LIBRARY '+dll+'.DLL\nEXPORTS\n'+''.join(n+'@'+str(size)+'\n'for n,size in functions.items()));subprocess.run(['llvm-dlltool','-m','i386','-k','-d',str(d),'-l',str(lib)],env=env,check=True);libs.append(str(lib))
 d=OUT/'MSVCRT.def';lib=OUT/'MSVCRT.lib';d.write_text('LIBRARY MSVCRT.DLL\nEXPORTS\n'+'\n'.join(CRT_IMPORTS)+'\n');subprocess.run(['llvm-dlltool','-m','i386','-d',str(d),'-l',str(lib)],env=env,check=True);libs.append(str(lib))

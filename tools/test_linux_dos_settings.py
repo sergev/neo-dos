@@ -10,7 +10,7 @@ import time
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(1, str(Path(__file__).resolve().parent))
-import neo98
+import neo
 from native_app import ROOT
 from linux_x11_test import X11
 import win98_c
@@ -35,7 +35,7 @@ int main(int argc,char **argv) {
 ''')
     helper = out / 'create'; binary = ROOT / 'build/native-app/neo98-host'
     subprocess.run(['clang++', '-std=c++17', '-O1', '-I'+str(ROOT), str(helper_source), '-o', str(helper)],
-        env=neo98.tool_environment(), check=True)
+        env=neo.tool_environment(), check=True)
     profile = Path(subprocess.check_output([str(helper), str(machine), str(programs), str(binary)], text=True).strip())
     env = dict(os.environ, SDL_VIDEODRIVER='x11', SDL_AUDIODRIVER='dummy', NEO98_CLIPBOARD='private',
         NEO98_HOST_INPUT_ONCE='1', NEO98_HOST_INPUT='4:menu=dos-settings;6:menu=state-save,PIF;10:menu=state-load;0.1:pause=0;18:menu=quit')

@@ -16,7 +16,7 @@ import time
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(1, str(Path(__file__).resolve().parent))
-import neo98
+import neo
 from native_app import ROOT
 import win98_c
 
@@ -74,7 +74,7 @@ def main():
         from test_support import skip
         skip('this Windows has no TCP/IP installed (Enum\\Network\\MSTCP)')
     OUT.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     for key in ('NEO98_NET_LISTEN', 'NEO98_NET_OFFLINE', 'NEO98_HOST_INPUT', 'NEO98_LOG_TO_FILE'):
         env.pop(key, None)
     exe = fixture(env)

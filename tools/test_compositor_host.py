@@ -34,7 +34,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT)]
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import native_app  # noqa: E402
 import win98_c  # noqa: E402
 from test_media_center_host import read_png  # noqa: E402
@@ -48,7 +48,7 @@ def build_client():
     flags = subprocess.check_output(['pkg-config', '--cflags', 'libdrm'], text=True).split()
     subprocess.run(['clang', '-O2', '-Wall', '-Wextra', '-Wno-unused-parameter', '-I', str(include), *flags,
                     str(ROOT / 'tools/test_wayland_client.c'), *map(str, objects), '-o', str(CLIENT),
-                    '-lwayland-client', '-lgbm'], env=neo98.tool_environment(), check=True)
+                    '-lwayland-client', '-lgbm'], env=neo.tool_environment(), check=True)
 
 
 def pixel(picture, x, y):

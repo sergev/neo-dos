@@ -10,7 +10,7 @@ import re
 import sys
 from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
-import neo98
+import neo
 import win98_c
 from native_app import ROOT, build_host
 from test_msinfo_host import PROGRAM

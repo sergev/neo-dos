@@ -43,7 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import plain_fixture  # noqa: E402
 import win16_fixture  # noqa: E402
@@ -87,7 +87,7 @@ def job(binary, out):
 
 
 def main():
-    out = neo98.output_directory('shell-vxd')
+    out = neo.output_directory('shell-vxd')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
@@ -100,7 +100,7 @@ def main():
     first.mkdir()
     drive = plain_fixture.drive_for(first)
     win16_fixture.assemble(ROOT / 'tools/shell_vxd_win16_fixture.asm', drive / 'SHVXD16.EXE', 'SHVXD16',
-                           neo98.tool_environment(), ('KERNEL', 'USER', 'GDI', 'COMMCTRL'), stack=0x2000)
+                           neo.tool_environment(), ('KERNEL', 'USER', 'GDI', 'COMMCTRL'), stack=0x2000)
     lines, log = plain_fixture.run(first, binary, drive, 'C:\\SHVXD16.EXE', 'C:\\SHVXD16.TXT', 60)
     shutil.rmtree(drive, ignore_errors=True)
     entry = next((line for line in lines if line.startswith('entry ')), '')

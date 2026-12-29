@@ -34,7 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win16_fixture  # noqa: E402
 import win98_c  # noqa: E402
@@ -61,12 +61,12 @@ EXPECTED98 = [
 
 def main():
     pristine = win98_c.use_pristine()
-    out = neo98.output_directory('win16-installer-entries')
+    out = neo.output_directory('win16-installer-entries')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     win16_fixture.assemble(ROOT / 'tools/installer_entries_win16_fixture.asm', out / 'INSTENT.EXE', 'INSTENT',
-                           neo98.tool_environment(), stack=0x2000)
+                           neo.tool_environment(), stack=0x2000)
     drive = out / 'c'
     subprocess.run(['cp', *(['-c'] if sys.platform == 'darwin' else ['--reflink=auto']), '-R',
                     str(pristine.resolve()), str(drive)], check=True)

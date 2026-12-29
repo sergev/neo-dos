@@ -14,13 +14,13 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 
 
 def main():
-    out = neo98.output_directory('dos-resume-frames')
+    out = neo.output_directory('dos-resume-frames')
     binary = out / 'test-dos-resume-frames'
-    environment = neo98.tool_environment()
+    environment = neo.tool_environment()
     subprocess.run(['clang++', '-std=gnu++11', '-O1', '-g', '-fsanitize=address,undefined',
                     '-I', str(ROOT / 'tools'), '-I', str(ROOT / 'third_party/dosbox-pure/include'),
                     str(ROOT / 'tools/test_dos_resume_frames.cpp'),

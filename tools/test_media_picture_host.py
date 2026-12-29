@@ -12,7 +12,7 @@ if not sys.platform.startswith('linux'):
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 import native_app
 from unicorn_dependencies import ensure
 from PIL import Image
@@ -20,7 +20,7 @@ from PIL import Image
 
 def main():
     ensure('stb')
-    out = neo98.output_directory('media-picture-host')
+    out = neo.output_directory('media-picture-host')
     out.mkdir(parents=True, exist_ok=True)
     Image.new('RGBA', (3, 2), (200, 100, 50, 128)).save(out / 'alpha.png')
     Image.new('RGB', (3, 2), (200, 100, 50)).save(out / 'solid.jpg', quality=100, subsampling=0)
@@ -61,7 +61,7 @@ int main(int argc, char **argv) {
     binary = out / 'fixture'
     subprocess.run(['clang++', '-std=c++17', '-O2', '-I' + str(ROOT), *flags,
                     str(source), str(ROOT / 'tools/host_media/picture_linux.cpp'),
-                    *libraries, '-o', str(binary)], env=neo98.tool_environment(), check=True)
+                    *libraries, '-o', str(binary)], env=neo.tool_environment(), check=True)
     subprocess.run([str(binary), str(out / 'alpha.png'), str(out / 'solid.jpg')], check=True)
 
 

@@ -31,7 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win98_c  # noqa: E402
 
@@ -42,13 +42,13 @@ IMPORTS = {'CreateProcessA': 40, 'WaitForSingleObject': 8, 'SetCurrentDirectoryA
 
 def main():
     pristine = win98_c.use_pristine()
-    out = neo98.output_directory('child-directory')
+    out = neo.output_directory('child-directory')
     shutil.rmtree(out, ignore_errors=True)
     (out / 'e/SUB').mkdir(parents=True)
     given = [a for a in sys.argv[1:] if not a.startswith('--')]
     binary = (Path(given[0]).resolve() if given else ROOT / 'build/native-app/neo98-host'
               if '--no-build' in sys.argv else build_host())
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     (out / 'kernel32.def').write_text('LIBRARY KERNEL32.DLL\nEXPORTS\n' +
                                       ''.join(f'{name}@{size}\n' for name, size in IMPORTS.items()))
     subprocess.run(['llvm-dlltool', '-m', 'i386', '-k', '-d', str(out / 'kernel32.def'), '-l',

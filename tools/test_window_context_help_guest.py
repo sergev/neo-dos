@@ -10,7 +10,7 @@ import sys
 
 from window_context_help_components import ROOT, OUT, IMPORTS
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 
 
 def _native_app():
@@ -45,7 +45,7 @@ def _runner_font():
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     env['UBSAN_OPTIONS'] = 'halt_on_error=1:print_stacktrace=1'
     objects = OUT / 'objects'
     objects.mkdir(exist_ok=True)
@@ -73,7 +73,7 @@ def main():
 
     from native_app import engine_link_extra, runtime_objects
     runtime = runtime_objects(content=True)
-    python = neo98.analysis_python()
+    python = neo.analysis_python()
     package = Path(subprocess.check_output(
         [str(python), '-c', 'import unicorn; print(unicorn.__file__)'],
         text=True).strip()).parent

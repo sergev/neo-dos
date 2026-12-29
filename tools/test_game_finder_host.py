@@ -64,7 +64,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import mac_app  # noqa: E402
 import win98_c  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
@@ -85,13 +85,13 @@ def stored(path):
 
 
 def main():
-    out = neo98.output_directory('game-finder')
+    out = neo.output_directory('game-finder')
     for name in ('settings', 'logs', 'tmp', 'machine', 'outside', 'desk', 'app-settings', 'app-logs', 'app-machine'):
         shutil.rmtree(out / name, ignore_errors=True)
     binary = ROOT / 'build/native-app/neo98-host'
     if '--no-build' not in sys.argv:
         binary = build_host()
-    fixture = build_guest(out, neo98.tool_environment())
+    fixture = build_guest(out, neo.tool_environment())
     machine = clone_machine(out / 'machine')
     drive_c = machine / 'C'
     games = machine / 'Spielmaschinen'

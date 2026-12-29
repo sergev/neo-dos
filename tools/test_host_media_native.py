@@ -45,7 +45,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT)]
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import native_app  # noqa: E402
 
 IMPORTS = {'ExitProcess': 1, 'GetLastError': 0, 'CloseHandle': 1, 'CreateFileA': 7, 'DeviceIoControl': 8,
@@ -73,7 +73,7 @@ def runner():
     ensure('stb')  # picture_linux.cpp decodes with stb_image.h
     gtk_flags, gtk_libs = native_app.linux_gtk_flags()
     extra = compile_objects(ROOT, [ROOT / 'tools/host_media/picture_linux.cpp'], [*native_app.FAST_FLAGS, *gtk_flags],
-                            neo98.tool_environment(), ROOT / 'build/native-app/object-cache-fast')
+                            neo.tool_environment(), ROOT / 'build/native-app/object-cache-fast')
     return native_app.build_fast('test_host_media_native.cpp', 'test-host-media-native', link_flags=gtk_libs, extra_inputs=extra)
 
 
@@ -90,7 +90,7 @@ def main():
     args = parser.parse_args()
     out = ROOT / 'build/host-media-native'
     out.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     env['SDL_AUDIODRIVER'] = 'dummy'
     for name in ('NEO98_TEST_KODI', 'NEO98_KODI', 'NEO98_KODI_PORT'):
         env.pop(name, None)

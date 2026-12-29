@@ -45,10 +45,10 @@ def _runner_font():
     return _win98_c.system_font()
 
 
-sys.path.insert(0,str(ROOT));import neo98
+sys.path.insert(0,str(ROOT));import neo
 
 def test(source_root=ROOT):
- generate();env=neo98.tool_environment();libs=[];dlltool=shutil.which('llvm-dlltool',path=env['PATH']);assert dlltool
+ generate();env=neo.tool_environment();libs=[];dlltool=shutil.which('llvm-dlltool',path=env['PATH']);assert dlltool
  for dll,functions in IMPORTS.items():
   d=OUT/(dll+'.def');lib=OUT/(dll+'.lib');d.write_text('LIBRARY '+dll+'.DLL\nEXPORTS\n'+''.join(f'{n}@{b}\n'for n,b in functions.items()));subprocess.run([dlltool,'-m','i386','-k','-d',str(d),'-l',str(lib)],env=env,check=True);libs.append(str(lib))
  obj=OUT/'fixture.obj';exe=OUT/'IMAGES.EXE';subprocess.run(['clang','--target=i686-pc-windows-msvc','-O1','-ffreestanding','-fno-builtin','-fno-stack-protector','-DIMAGE_RESOURCE_STANDALONE','-c',str(ROOT/'tools/image_resource_fixture.c'),'-o',str(obj)],env=env,check=True);subprocess.run(['lld-link','/entry:mainCRTStartup','/subsystem:console','/timestamp:0','/nodefaultlib','/machine:x86','/out:'+str(exe),str(obj),str(OUT/'fixture.res'),*libs],env=env,check=True)
@@ -56,7 +56,7 @@ def test(source_root=ROOT):
  if source_root!=ROOT:
   (source_root/'tools').mkdir(exist_ok=True);shutil.copyfile(source,source_root/'tools'/source.name);source=source_root/'tools'/source.name
  tree=ast.parse((ROOT/'tools/native_app.py').read_text());sources=next(_native_app().runtime_names(ast.literal_eval(n.value))for n in ast.walk(tree)if isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id=='sources'for t in n.targets));sources=[s for s in sources if s not in ('x86_image','win_image')]
- package=Path(subprocess.check_output([str(neo98.analysis_python()),'-c','import unicorn;print(unicorn.__file__)'],text=True).strip()).parent;library=package/'lib'/('libunicorn.2.dylib'if sys.platform=='darwin'else'libunicorn.so.2');binary=OUT/'test-image-resource-native'
+ package=Path(subprocess.check_output([str(neo.analysis_python()),'-c','import unicorn;print(unicorn.__file__)'],text=True).strip()).parent;library=package/'lib'/('libunicorn.2.dylib'if sys.platform=='darwin'else'libunicorn.so.2');binary=OUT/'test-image-resource-native'
  if source_root == ROOT:
   from native_app import runtime_sources, runtime_objects
   cached = dict(zip(['fiber.S'] + runtime_sources(), runtime_objects(content=True)))

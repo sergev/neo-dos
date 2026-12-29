@@ -22,14 +22,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import win98_c  # noqa: E402
 import win98_cabs  # noqa: E402
 import win98_folder  # noqa: E402
 
 
 def main():
-    out = neo98.output_directory('win98-cabs')
+    out = neo.output_directory('win98-cabs')
     shutil.rmtree(out, ignore_errors=True)
     source = out / 'cd' / 'WIN98'
     source.mkdir(parents=True)

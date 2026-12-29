@@ -3,10 +3,10 @@
 from pathlib import Path
 import sys,subprocess,hashlib,json,shutil
 SOURCE=Path(__file__).resolve().parents[1]
-ROOT=next(p for p in Path(__file__).resolve().parents if (p/'neo98.py').is_file())
+ROOT=next(p for p in Path(__file__).resolve().parents if (p/'neo.py').is_file())
 OUT=ROOT/'build/message-box-public-repro';OUT.mkdir(parents=True,exist_ok=True)
-sys.path.insert(0,str(ROOT));import neo98
-E=neo98.tool_environment()
+sys.path.insert(0,str(ROOT));import neo
+E=neo.tool_environment()
 libs=[]
 for dll,names in {'KERNEL32':{'ExitProcess':4,'GetModuleHandleA':4,'GetLastError':0,'SetLastError':4},'USER32':{'MessageBoxIndirectA':4,'MessageBoxIndirectW':4,'MessageBoxExW':20,'MessageBoxW':16}}.items():
  d=OUT/(dll+'.def');lib=OUT/(dll+'.lib');d.write_text('LIBRARY '+dll+'.DLL\nEXPORTS\n'+''.join(n+'@'+str(b)+'\n'for n,b in names.items()));subprocess.run(['llvm-dlltool','-m','i386','-k','-d',str(d),'-l',str(lib)],env=E,check=True);libs.append(str(lib))

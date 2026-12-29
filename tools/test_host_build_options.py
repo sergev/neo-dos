@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import neo98
+import neo
 from tools import host_build_options as options
 
 
@@ -77,16 +77,16 @@ class HostBuildOptions(unittest.TestCase):
 
     def test_build_only_forwards_options(self):
         args = argparse.Namespace(target='linux-x64', gpu='none')
-        with patch.object(neo98, 'analysis_python', return_value=Path('/python')):
-            command = neo98.host_command(args, build_only=True)
+        with patch.object(neo, 'analysis_python', return_value=Path('/python')):
+            command = neo.host_command(args, build_only=True)
         self.assertEqual(command[-5:], ['--target', 'linux-x64', '--gpu', 'none', '--build-only'])
 
     def test_cli_build_uses_analysis_python(self):
         self.host('linux', 'x86_64')
         args = argparse.Namespace(command='build-cli', no_build=False)
-        with patch.object(neo98, 'analysis_python', return_value=Path('/analysis/bin/python')), \
-                patch.object(neo98.subprocess, 'run') as run:
-            self.assertEqual(neo98.cli_command(args), 0)
+        with patch.object(neo, 'analysis_python', return_value=Path('/analysis/bin/python')), \
+                patch.object(neo.subprocess, 'run') as run:
+            self.assertEqual(neo.cli_command(args), 0)
         self.assertEqual(run.call_args.args[0][:2], ['/analysis/bin/python', '-c'])
         self.assertTrue(run.call_args.kwargs['check'])
 

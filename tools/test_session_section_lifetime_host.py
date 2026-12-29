@@ -18,7 +18,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import native_app
-import neo98
+import neo
 
 
 def build(out, env):
@@ -45,7 +45,7 @@ def main():
     parser.add_argument('--cpu', choices=native_app.ENGINE_NAMES, default=native_app.test_engines()[0])
     args = parser.parse_args()
     out = ROOT / 'build/session-section-lifetime' / args.cpu
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     build(out, env)
     drive = out / 'drive-c'
     import win98_c

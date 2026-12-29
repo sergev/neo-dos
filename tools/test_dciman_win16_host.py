@@ -14,7 +14,7 @@ import struct
 import subprocess
 import sys
 sys.path[:0] = [str(Path(__file__).resolve().parent),str(Path(__file__).resolve().parents[1])]
-import neo98
+import neo
 import win16_fixture
 import win98_c
 from native_app import ROOT, build_host
@@ -23,7 +23,7 @@ def main():
     out=ROOT/'build/dciman-win16-host';out.mkdir(parents=True,exist_ok=True)
     root=win98_c.use_pristine()
     program=out/'DCI16.EXE'
-    win16_fixture.assemble(ROOT/'tools/dciman_win16_fixture.asm',program,'DCI16',neo98.tool_environment())
+    win16_fixture.assemble(ROOT/'tools/dciman_win16_fixture.asm',program,'DCI16',neo.tool_environment())
     binary=ROOT/'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     if '--host' in sys.argv: binary=Path(sys.argv[sys.argv.index('--host')+1]).resolve()
     private=out/'c'

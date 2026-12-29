@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 ROOT=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT));import neo98 as build
+sys.path.insert(0,str(ROOT));import neo as build
 
 def generate():
     out=ROOT/'build/native-app';out.mkdir(exist_ok=True);env=build.tool_environment()

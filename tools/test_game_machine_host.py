@@ -66,7 +66,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import win98_c  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 from test_mac_app_host import clone_machine  # noqa: E402
@@ -151,13 +151,13 @@ DOS_PROGRAM = (bytes.fromhex('b43c31c9ba2001cd21721089c3b440b90300ba3201cd21b43e
 
 
 def main():
-    out = neo98.output_directory('game-machine')
+    out = neo.output_directory('game-machine')
     for name in ('settings', 'logs', 'tmp', 'machine', 'outside'):
         shutil.rmtree(out / name, ignore_errors=True)
     binary = ROOT / 'build/native-app/neo98-host'
     if '--no-build' not in sys.argv:
         binary = build_host()
-    fixture = build_guest(out, neo98.tool_environment())
+    fixture = build_guest(out, neo.tool_environment())
     machine = clone_machine(out / 'machine')
     drive_c = machine / 'C'
     (drive_c / 'SPIELE').mkdir()

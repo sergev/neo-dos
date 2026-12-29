@@ -43,7 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import plain_fixture  # noqa: E402
 
@@ -203,7 +203,7 @@ def normal(line: str) -> str:
 
 
 def main():
-    out = neo98.output_directory('shell-walk')
+    out = neo.output_directory('shell-walk')
     out.mkdir(parents=True, exist_ok=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     drive = plain_fixture.drive_for(out)
@@ -212,13 +212,13 @@ def main():
                         ('kernel32', 'user32', 'gdi32', 'advapi32', 'comctl32', 'shell32'))
     got, _ = plain_fixture.run(out, binary, drive, 'C:\\MEAS\\SHWALK.EXE', 'C:\\MEAS\\SHWALK.TXT', seconds=300)
     expected = EXPECTED.strip('\n').split('\n')
-    neo = [line for line in got if not line.startswith(SKIPPED)]
+    ours = [line for line in got if not line.startswith(SKIPPED)]
     win = [line for line in expected if not line.startswith(SKIPPED)]
     # Neo98's Dr. Watson box is still there, hidden, when the fixture asks.
-    neo = [line for line in neo if line != 'watson.window=#32770|SHWALK.EXE -fault|visible:0']
+    ours = [line for line in ours if line != 'watson.window=#32770|SHWALK.EXE -fault|visible:0']
     failed = gaps = 0
     for index, line in enumerate(win):
-        have = neo[index] if index < len(neo) else None
+        have = ours[index] if index < len(ours) else None
         okay = have is not None and normal(have) == normal(line)
         known = not okay and KNOWN.get(line) == have
         failed += not okay and not known
@@ -226,9 +226,9 @@ def main():
         print(f"{'ok  ' if okay else 'gap ' if known else 'FAIL'} {line}")
         if not okay:
             print(f'     Neo98: {have}')
-    if len(neo) > len(win):
+    if len(ours) > len(win):
         failed += 1
-        print('FAIL more lines than Windows wrote:', neo[len(win):])
+        print('FAIL more lines than Windows wrote:', ours[len(win):])
     print(f'{len(win) - failed - gaps} of {len(win)} lines as Windows 98 SE, {gaps} known gaps, {failed} failed')
     sys.exit(1 if failed else 0)
 

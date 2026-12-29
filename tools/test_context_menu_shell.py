@@ -210,7 +210,7 @@ def main():
     out.mkdir(exist_ok=True)
     tree = win98_c.FOLDER
     if not (tree / 'WINDOWS/SYSTEM.INI').is_file():
-        raise SystemExit('no Win98 folder; run python3 neo98.py win98-setup --iso ...')
+        raise SystemExit('no Win98 folder; run python3 neo.py win98-setup --iso ...')
     drive, registry = first_logon.clone(out)
     # Windows 95's Welcome box stands in front of the desktop's middle.
     test_support.welcome_off(registry)

@@ -19,7 +19,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 import native_app
 import arm64_run
 
@@ -39,7 +39,7 @@ if fex:
 binary = out / ('test-placement-fex' if fex else 'test-placement-unicorn')
 subprocess.run(['clang++', *flags, *map(str, sources), *extra, str(library),
                 '-Wl,-rpath,' + str(library.parent), '-o', str(binary)],
-               cwd=ROOT, env=neo98.tool_environment(), check=True)
+               cwd=ROOT, env=neo.tool_environment(), check=True)
 failures = []
 for offset in [0x100, 0xff0, 0xff8, 0x1000, 0x2100, 0x3ff8]:
     for write in [0, 1]:

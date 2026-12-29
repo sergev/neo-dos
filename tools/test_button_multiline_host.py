@@ -39,7 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win98_c  # noqa: E402
 from test_check_cell_host import text_value  # noqa: E402
@@ -174,7 +174,7 @@ def main(expected=None, pristine=None, original=None):
     windows95 = win98_c.kernel_version(pristine) < (4, 10)
     expected = expected or (EXPECTED_95 if windows95 else EXPECTED)
     original = original or ('Windows 95 OSR2' if windows95 else 'Windows 98 SE')
-    out = neo98.output_directory('button-multiline')
+    out = neo.output_directory('button-multiline')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()

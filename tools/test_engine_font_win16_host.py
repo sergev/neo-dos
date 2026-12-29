@@ -13,9 +13,9 @@ import shutil
 import struct
 import subprocess
 import sys
-ROOT=next(p for p in Path(__file__).resolve().parents if (p/'neo98.py').exists())
+ROOT=next(p for p in Path(__file__).resolve().parents if (p/'neo.py').exists())
 sys.path[:0] = [str(ROOT/'tools'),str(ROOT)]
-import neo98
+import neo
 import win16_fixture
 import win98_c
 from native_app import ROOT, build_host
@@ -24,7 +24,7 @@ def main():
     out=ROOT/'build/engine-font-win16-host';out.mkdir(parents=True,exist_ok=True)
     root=win98_c.use_pristine()
     program=out/'FONT16.EXE'
-    win16_fixture.assemble(Path(__file__).with_name('engine_font_win16_fixture.asm'),program,'FONT16',neo98.tool_environment(),modules=('KERNEL','USER','GDI'))
+    win16_fixture.assemble(Path(__file__).with_name('engine_font_win16_fixture.asm'),program,'FONT16',neo.tool_environment(),modules=('KERNEL','USER','GDI'))
     binary=ROOT/'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     if '--host' in sys.argv: binary=Path(sys.argv[sys.argv.index('--host')+1]).resolve()
     private=out/'c'

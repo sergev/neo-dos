@@ -26,7 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import win98_c  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import shell_fixture  # noqa: E402
@@ -51,7 +51,7 @@ def main():
         print('SKIP: measured in Windows 98 SE only')
         return 77
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
-    out = neo98.output_directory('taskbar-dialog')
+    out = neo.output_directory('taskbar-dialog')
     lines, log = shell_fixture.run(out, binary, 'taskbar_dialog_fixture.c', 'TASKDLG.EXE', 'TASKDLG', seconds=240)
     got = dict(line.split('=', 1) for line in lines if '=' in line)
     for line in lines:

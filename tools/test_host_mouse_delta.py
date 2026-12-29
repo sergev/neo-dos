@@ -19,14 +19,14 @@ import subprocess
 import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT)]
-import neo98
+import neo
 import win98_c
 from native_app import build_host
 win98_c.use_pristine()
 
 def main():
     out=ROOT/'build/host-mouse-delta';out.mkdir(exist_ok=True)
-    env=neo98.tool_environment()
+    env=neo.tool_environment()
     imports={'KERNEL32':{'GetModuleHandleA':4,'ExitProcess':4},'USER32':{
         'RegisterClassA':4,'CreateWindowExA':48,'DefWindowProcA':16,'GetMessageA':16,
         'DispatchMessageA':4,'SetCursorPos':8,'SetTimer':16,'SetWindowTextA':8}}

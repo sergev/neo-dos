@@ -5,10 +5,10 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def test():
  import json,subprocess,sys
- sys.path.insert(0,str(ROOT));import neo98
+ sys.path.insert(0,str(ROOT));import neo
  out=ROOT/'build/menu-help';out.mkdir(exist_ok=True);reports={}
  for script,report in [('test_menu_help','results.json'),('test_menu_help_native','fixture-results.json')]:
-  run=subprocess.run([str(neo98.analysis_python()),str(ROOT/'tools'/f'{script}.py')],env=neo98.tool_environment(),capture_output=True,text=True);(out/f'{script}.log').write_text(run.stdout+run.stderr)
+  run=subprocess.run([str(neo.analysis_python()),str(ROOT/'tools'/f'{script}.py')],env=neo.tool_environment(),capture_output=True,text=True);(out/f'{script}.log').write_text(run.stdout+run.stderr)
   if run.returncode:print(run.stdout+run.stderr)
   run.check_returncode();reports[script]=json.loads((out/report).read_text());print(script+': PASS',flush=True)
  return reports

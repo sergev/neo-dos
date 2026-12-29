@@ -37,7 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import first_logon  # noqa: E402
 import plain_fixture  # noqa: E402
 import win98_c  # noqa: E402
@@ -216,7 +216,7 @@ def box_rows(path: Path, focus=(0, 0, -1, -1)):
 
 
 def main():
-    out = neo98.output_directory('access-confirm')
+    out = neo.output_directory('access-confirm')
     out.mkdir(parents=True, exist_ok=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     drive, registry = first_logon.clone(out / 'session')

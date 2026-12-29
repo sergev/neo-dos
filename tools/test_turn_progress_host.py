@@ -26,7 +26,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 IMPORTS = {
     'KERNEL32': {'ExitProcess': 4, 'GetModuleFileNameA': 12, 'CreateProcessA': 40, 'CreateFileMappingA': 24,
                  'OpenFileMappingA': 12, 'MapViewOfFile': 20, 'WaitForSingleObject': 8, 'GetExitCodeProcess': 8,
@@ -63,9 +63,9 @@ def main():
     if sys.platform != 'linux' or platform.machine() not in ('x86_64', 'AMD64'):
         print('SKIP: only the native CPU of Linux x86_64 changes its guests at shared addresses')
         return 77
-    out = neo98.output_directory('turn-progress')
+    out = neo.output_directory('turn-progress')
     (out / 'e').mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     dlltool = shutil.which('llvm-dlltool', path=env['PATH'])
     assert dlltool
     libraries = []

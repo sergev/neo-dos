@@ -4,10 +4,10 @@
 """Build the change-notification guest using the existing x86 toolchain."""
 import argparse,subprocess,sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT));import neo98
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT));import neo
 IMPORTS={'KERNEL32':{'FindFirstChangeNotificationA':12,'FindFirstChangeNotificationW':12,'FindNextChangeNotification':4,'FindCloseChangeNotification':4,'WaitForSingleObject':8,'WaitForMultipleObjects':16,'CreateFileA':28,'CloseHandle':4,'WriteFile':20,'DeleteFileA':4,'CreateDirectoryA':8,'RemoveDirectoryA':4,'SetFileAttributesA':8,'GetLastError':0,'ExitProcess':4}}
 def build(out):
- out.mkdir(parents=True,exist_ok=True);env=neo98.tool_environment();libs=[]
+ out.mkdir(parents=True,exist_ok=True);env=neo.tool_environment();libs=[]
  def run(args):subprocess.run(list(map(str,args)),env=env,check=True)
  for dll,entries in IMPORTS.items():
   d=out/(dll+'.def');lib=out/(dll+'.lib');d.write_text('LIBRARY '+dll+'.DLL\nEXPORTS\n'+''.join(f'{n}@{b}\n'for n,b in entries.items()));run(['llvm-dlltool','-m','i386','-k','-d',d,'-l',lib]);libs.append(lib)

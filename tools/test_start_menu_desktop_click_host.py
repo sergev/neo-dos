@@ -39,7 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import first_logon  # noqa: E402
 from win98_folder import journal_record  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
@@ -73,7 +73,7 @@ DESKTOP, DESKTOP_95 = (400, 300), (720, 480)
 
 
 def main():
-    out = neo98.output_directory('start-menu-desktop-click-host')
+    out = neo.output_directory('start-menu-desktop-click-host')
     drive_c, registry = first_logon.clone(out / 'session')
     policy = r'HKEY_USERS\.Default\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer'
     registry.write_bytes(registry.read_bytes() + journal_record(3, policy, 'NoDriveTypeAutoRun')

@@ -57,14 +57,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import shell_fixture  # noqa: E402
 import win98_c  # noqa: E402
 
 
 def main():
-    out = neo98.output_directory('taskbar-button')
+    out = neo.output_directory('taskbar-button')
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     got, log = shell_fixture.run(out, binary, 'taskbar_button_fixture.c', 'TASKBTN.EXE', 'TASKBTN', 300)
     lines = dict(line.split('=', 1) for line in got if '=' in line)

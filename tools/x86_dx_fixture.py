@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import subprocess
 from native_app import ROOT
-import neo98
+import neo
 
 
 def build(source, output):
@@ -32,7 +32,7 @@ void mainCRTStartup(void) {
     ExitProcess(main(argc, argv));
 }
 ''')
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     objects = []
     for path in (Path(source), startup):
         obj = output.parent / (output.stem + '-' + path.stem + '.obj')

@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 out = ROOT / 'build/host-volume-outside'
 shutil.rmtree(out, ignore_errors=True)
@@ -23,7 +23,7 @@ out.mkdir(parents=True)
 binary = out / 'test-host-volume-outside'
 subprocess.run(['clang++', '-std=c++17', '-O1', '-g', '-fsanitize=address,undefined',
                 str(ROOT / 'tools/test_host_volume_outside.cpp'), '-o', str(binary)],
-               check=True, env=neo98.tool_environment(), cwd=ROOT)
+               check=True, env=neo.tool_environment(), cwd=ROOT)
 drive = out / 'drive'
 drive.mkdir()
 result = subprocess.run([str(binary), str(drive)], cwd=ROOT, capture_output=True, text=True, timeout=60)

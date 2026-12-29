@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import win98_c  # noqa: E402
 from native_app import build_fast  # noqa: E402
 
@@ -58,9 +58,9 @@ def build_fixture(out, env):
 
 def main():
     win98_c.use_pristine()
-    out = neo98.output_directory('display-reposition-native')
+    out = neo.output_directory('display-reposition-native')
     out.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     exe = build_fixture(out, env)
     runner = build_fast('probe_application.cpp', 'probe-smoke')
     drive = out / 'drive-c'

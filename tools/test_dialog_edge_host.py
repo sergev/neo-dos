@@ -39,7 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import plain_fixture  # noqa: E402
 import win98_c  # noqa: E402
@@ -103,7 +103,7 @@ done
 
 
 def main():
-    out = neo98.output_directory('dialog-edge')
+    out = neo.output_directory('dialog-edge')
     out.mkdir(parents=True, exist_ok=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     drive = plain_fixture.drive_for(out)

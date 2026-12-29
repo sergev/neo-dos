@@ -22,7 +22,7 @@ def _engine_link_extra():
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 OUT = ROOT / 'build/native-app'
 
@@ -34,7 +34,7 @@ def main():
     binary = OUT / 'test-address-space'
     subprocess.run(['clang++', '-std=c++20', '-O1', '-g', '-fsanitize=address,undefined', *map(str, sources),
                     *_engine_link_extra(), str(library), '-Wl,-rpath,' + str(library.parent), '-o', str(binary)],
-                   cwd=ROOT, env=neo98.tool_environment(), check=True)
+                   cwd=ROOT, env=neo.tool_environment(), check=True)
     result = subprocess.run([str(binary)], cwd=ROOT, capture_output=True, text=True)
     print(result.stdout + result.stderr, end='')
     if result.returncode or 'ADDRESS SPACE PASS' not in result.stdout:

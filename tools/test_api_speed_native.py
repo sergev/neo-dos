@@ -6,7 +6,7 @@ import subprocess
 import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 # Rule selection must not make Linux depend on a Mach-only variable.
 sys.path.insert(0, str(ROOT / 'tools'))
 import state_layout
@@ -18,7 +18,7 @@ with patch.object(sys, 'platform', 'darwin'):
     assert state_layout.read_rules()['var'][clock_variable][0] == 'host'
 out = ROOT / 'build/api-speed-test'
 out.mkdir(parents=True, exist_ok=True)
-env = neo98.tool_environment()
+env = neo.tool_environment()
 runner = out / 'test-api-speed'
 subprocess.run(['clang++', '-std=c++17', '-O2', '-fsanitize=address,undefined',
                 str(ROOT / 'tools/test_api_speed_native.cpp'), str(ROOT / 'src/crash_report.cpp'),

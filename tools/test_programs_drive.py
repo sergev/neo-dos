@@ -214,11 +214,11 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     tree = win98_c.FOLDER
     if not (tree / 'WINDOWS/SYSTEM.INI').is_file():
-        raise SystemExit('no Win98 folder; run python3 neo98.py win98-setup --iso ...')
+        raise SystemExit('no Win98 folder; run python3 neo.py win98-setup --iso ...')
     # The program from the installation itself, as the host starts it.
     program = win98_c.path('C:\\WINDOWS\\EXPLORER.EXE')
     if not program.is_file():
-        raise SystemExit(f'{program} is missing; run python3 neo98.py host --app explorer once')
+        raise SystemExit(f'{program} is missing; run python3 neo.py host --app explorer once')
     # Runs before 19 September 2026 mounted the collection writable and left
     # sidecar files in it. They are not deleted here; the check is that this run
     # adds none. Remove them through the guest device manager.

@@ -43,7 +43,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import first_logon  # noqa: E402
 import win98_c  # noqa: E402
 from win98_folder import journal_record  # noqa: E402
@@ -209,8 +209,8 @@ def run(binary, out, name, env, explorer, records, program=None):
 
 
 def main():
-    out = neo98.output_directory('startup-sound-host')
-    env = neo98.tool_environment()
+    out = neo.output_directory('startup-sound-host')
+    env = neo.tool_environment()
     win98_c.use_pristine()
     env.update({key: os.environ[key] for key in ('NEO98_WIN98_ROOT', 'NEO98_WIN98_LIVE_ROOT', 'NEO98_WIN98_PRISTINE')})
     only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else \

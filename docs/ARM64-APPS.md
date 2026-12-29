@@ -17,8 +17,8 @@ The SDK comes with the repository. It needs the Xcode Command Line Tools and
 `lld` from Homebrew:
 
 ```sh
-python3 neo98.py sdk-build hello.c -o hello.exe
-python3 neo98.py sdk-build window.c window.rc -o window.exe --gui
+python3 neo.py sdk-build hello.c -o hello.exe
+python3 neo.py sdk-build window.c window.rc -o window.exe --gui
 ```
 
 `--gui` builds a windowed program with `WinMain`; without it you get a
@@ -28,7 +28,7 @@ console program with `main`. `.rc` files are compiled as resources, and
 menu, a little Minesweeper in C++ and a video player.
 
 To run the result, copy it to drive C: and open it like any other program,
-or start it with `python3 neo98.py win98-run --exe 'C:\hello.exe'`.
+or start it with `python3 neo.py win98-run --exe 'C:\hello.exe'`.
 
 ## What a program can use
 
@@ -75,7 +75,7 @@ One difference you may notice: `__declspec(thread)` doesn't exist on the
 MinGW target; use `thread_local` instead.
 
 The C++ libraries are built the first time a program needs them, or ahead of
-time with `python3 neo98.py sdk-build --cxx`. Their configuration is in
+time with `python3 neo.py sdk-build --cxx`. Their configuration is in
 `sdk/cxx/__config_site`. libc++ normally builds its threads on Windows Vista
 functions such as slim reader/writer locks. Windows 98 doesn't have them, so
 `sdk/cxx/threads.cpp` implements the same interface with events,
@@ -97,7 +97,7 @@ classes, reuse and freeing are all left to musl.
 CMake get a toolchain file:
 
 ```sh
-python3 neo98.py sdk-build --cmake-toolchain   # prints the path of the file
+python3 neo.py sdk-build --cmake-toolchain   # prints the path of the file
 cmake -S project -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=<that file>
 ```
 

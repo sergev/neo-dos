@@ -21,7 +21,7 @@ import state_frames
 class GuardInputs(unittest.TestCase):
     @unittest.skipUnless(sys.platform.startswith('linux'), 'ELF call instructions')
     def test_external_member_call_keeps_inline_caller(self):
-        import neo98
+        import neo
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / 'callee.cpp').write_text('struct Guest { int Call(int); }; int Guest::Call(int n) { return n+1; }\n')
@@ -32,7 +32,7 @@ int Invoke(Guest &g, int n) { return Callback(g,n)+3; }
 int main(int argc, char **) { Guest g; return Invoke(g,argc); }
 ''')
             obj = root / 'caller.o'
-            env = neo98.tool_environment()
+            env = neo.tool_environment()
             subprocess.run(['clang++','-O2','-g','-c',str(root/'caller.cpp'),'-o',str(obj)],env=env,check=True)
             binary = root / 'fixture'
             subprocess.run(['clang++','-O2','-g',str(obj),str(root/'callee.cpp'),'-o',str(binary)],env=env,check=True)
@@ -43,7 +43,7 @@ int main(int argc, char **) { Guest g; return Invoke(g,argc); }
 
     @unittest.skipUnless(shutil.which('ld64.lld'), 'a Mach-O linker')
     def test_macho_calls_keep_inline_caller_and_tail_jump(self):
-        import neo98
+        import neo
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / 'callee.cpp').write_text('struct Guest { int Call(int); }; int Guest::Call(int n) { return n+1; }\n')
@@ -54,7 +54,7 @@ int Invoke(Guest &g, int n) { return Callback(g,n)+3; }
 int Tail(Guest &g, int n) { return g.Call(n); }
 int main(int argc, char **) { Guest g; return Invoke(g,argc)+Tail(g,argc); }
 ''')
-            env = neo98.tool_environment()
+            env = neo.tool_environment()
             target = '--target=arm64-apple-macos13'
             for name in ('caller', 'callee'):
                 subprocess.run(['clang++',target,'-O2','-g','-c',str(root/f'{name}.cpp'),'-o',str(root/f'{name}.o')],
@@ -107,11 +107,11 @@ int main(int argc, char **) { Guest g; return Invoke(g,argc)+Tail(g,argc); }
 
     @unittest.skipUnless(sys.platform.startswith('linux'), 'the .comment section of an ELF program')
     def test_compiler_comes_from_the_program(self):
-        import neo98
+        import neo
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / 'main.cpp').write_text('int main() { return 0; }\n')
-            env = neo98.tool_environment()
+            env = neo.tool_environment()
             subprocess.run(['clang++', '-O2', str(root / 'main.cpp'), '-o', str(root / 'fixture')], env=env, check=True)
             version = subprocess.run(['clang++', '--version'], env=env, capture_output=True, text=True).stdout
             import re
@@ -124,13 +124,13 @@ int main(int argc, char **) { Guest g; return Invoke(g,argc)+Tail(g,argc); }
         # An object of an older clang linked in (one that was not built
         # again when the compiler changed): the program names both, the
         # llvmNN= counts no longer apply, and the guard says why.
-        import neo98
+        import neo
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / 'main.cpp').write_text('int main() { return 0; }\n')
             (root / 'old.c').write_text('__asm__(".section .comment,\\"MS\\",@progbits,1\\n"\n'
                                         '        ".asciz \\"Ubuntu clang version 7.1.0\\"\\n.previous");\n')
-            env = neo98.tool_environment()
+            env = neo.tool_environment()
             subprocess.run(['clang++', '-O2', str(root / 'main.cpp'), '-x', 'c', str(root / 'old.c'), '-o', str(root / 'fixture')],
                            env=env, check=True)
             versions = state_frames.compilers_of(root / 'fixture')
@@ -153,12 +153,12 @@ int main(int argc, char **) { Guest g; return Invoke(g,argc)+Tail(g,argc); }
         # The media host links them; made by another clang they would name
         # a second compiler in the program (test above).
         import native_app
-        import neo98
+        import neo
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / 'main.cpp').write_text('int main() { return 0; }\n')
             subprocess.run(['clang++', '-O2', str(root / 'main.cpp'), '-o', str(root / 'fixture')],
-                           env=neo98.tool_environment(), check=True)
+                           env=neo.tool_environment(), check=True)
             host = state_frames.compilers_of(root / 'fixture')
         _, server, client = native_app.wayland_protocols()
         self.assertTrue(server and client)

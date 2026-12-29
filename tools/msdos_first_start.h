@@ -2,7 +2,7 @@
 // The packaged MS-DOS window (tools/msdos_app.py): where its parts and its
 // disk are, what it remembers, and the setup it runs at the first start. A
 // program from the build folder has no package beside it; there the command
-// line says everything (neo98.py run).
+// line says everything (neo.py run).
 #pragma once
 #include <cerrno>
 #include <climits>

@@ -50,7 +50,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tools')]
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import shell_fixture  # noqa: E402
 import win98_c  # noqa: E402
 from native_app import build_host  # noqa: E402
@@ -198,7 +198,7 @@ def session(out, binary, name, command):
 
 
 def main():
-    out = neo98.output_directory('directshow-mpeg')
+    out = neo.output_directory('directshow-mpeg')
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     (out / 'films').mkdir(parents=True, exist_ok=True)
     films(out / 'films')

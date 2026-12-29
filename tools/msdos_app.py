@@ -3,7 +3,7 @@
 """Package the MS-DOS window: build/Neo-DOS.app, or on Linux
 build/Neo-DOS.AppDir with its archive and, with --appimage, its AppImage.
 
-    python3 neo98.py dos-app
+    python3 neo.py dos-app
 
 The package starts on a computer without this checkout, Homebrew or Python:
 
@@ -85,7 +85,7 @@ def binaries(build):
     paths = [BUILD / 'native-app' / name for name in PROGRAMS]
     for path in paths:
         if not path.is_file():
-            raise RuntimeError(f'{path} is missing; run python3 neo98.py build first')
+            raise RuntimeError(f'{path} is missing; run python3 neo.py build first')
     return paths
 
 

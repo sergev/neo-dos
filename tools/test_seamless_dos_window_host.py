@@ -39,7 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 from host_test_process import run_logged  # noqa: E402
 import win98_c  # noqa: E402
@@ -55,7 +55,7 @@ def main():
     if not (GAME / 'LOEWE.PIF').is_file():
         print(f'SKIP {GAME} is not there')
         raise SystemExit(77)
-    out = neo98.output_directory('seamless-dos-window-host')
+    out = neo.output_directory('seamless-dos-window-host')
     for old in list(out.glob('*.pgm')) + list(out.glob('*.log')):
         old.unlink()
     binary = ROOT / 'build/native-app/neo98-host'

@@ -42,9 +42,9 @@ def _native_app():
 
 
 P = Path(__file__).resolve()
-ROOT = next(p for p in P.parents if (p / 'neo98.py').exists() and (p / 'build/analysis-venv').exists())
+ROOT = next(p for p in P.parents if (p / 'neo.py').exists() and (p / 'build/analysis-venv').exists())
 sys.path.insert(0, str(ROOT))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--source-root', type=Path, default=P.parents[1])
@@ -66,7 +66,7 @@ else:
     OBJECTS = Path(native_app.object_directory(content=True))
 
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
-env = neo98.tool_environment()
+env = neo.tool_environment()
 env['UBSAN_OPTIONS'] = 'halt_on_error=1:print_stacktrace=1'
 FLAGS = ['-std=c++17', '-O1', '-g', '-fsanitize=address,undefined', *_native_app().engine_flags(),
          *runner_windows.FLAGS]

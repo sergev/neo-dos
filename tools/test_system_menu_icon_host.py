@@ -34,7 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win98_c  # noqa: E402
 
@@ -72,7 +72,7 @@ def mdi(binary, pristine, out):
     (drive / win98_c.PRISTINE_MANIFEST).unlink(missing_ok=True)
     subprocess.run(['i686-w64-mingw32-gcc', str(ROOT / 'tools/mdi_system_icon_fixture.c'), '-O1', '-nostartfiles',
                     '-Wl,-e,_mainCRTStartup', '-mwindows', '-luser32', '-lkernel32', '-o', str(drive / 'MDIICON.EXE')],
-                   env=neo98.tool_environment(), check=True)
+                   env=neo.tool_environment(), check=True)
     x, y = MDI_ICON
     steps = ['0:wait=MdiIcon|MdiIcon - [Second]', f'1:shot={out}/mdi-start.ppm', f'1.5:click={x},{y}',
              f'2.5:shot={out}/mdi-open.ppm', '3:type=c', f'4.5:dblclick={x},{y}', '7:menu=quit']
@@ -125,7 +125,7 @@ def mdi(binary, pristine, out):
 
 def main():
     pristine = win98_c.use_pristine()
-    out = neo98.output_directory('system-menu-icon')
+    out = neo.output_directory('system-menu-icon')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
@@ -135,7 +135,7 @@ def main():
     (drive / win98_c.PRISTINE_MANIFEST).unlink(missing_ok=True)
     subprocess.run(['i686-w64-mingw32-gcc', str(ROOT / 'tools/system_menu_icon_fixture.c'), '-O1', '-nostartfiles',
                     '-Wl,-e,_mainCRTStartup', '-mwindows', '-luser32', '-lkernel32', '-o', str(drive / 'SYSICON.EXE')],
-                   env=neo98.tool_environment(), check=True)
+                   env=neo.tool_environment(), check=True)
     x, y = ICON
     # Seconds from the start, after the window has appeared.
     steps = ['0:wait=SysIcon|SysIcon', f'1:shot={out}/start.ppm', f'1.5:click={x},{y}', f'2.5:shot={out}/open.ppm',

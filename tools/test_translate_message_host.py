@@ -25,7 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win98_c  # noqa: E402
 win98_c.use_pristine()  # tests start from setup's C:, never the user's
@@ -36,7 +36,7 @@ EXPECTED = 'Grüße Öl, x@y € 1\\2 ê á ´!'.encode('cp1252')
 
 
 def main():
-    out = neo98.output_directory('translate-message-host')
+    out = neo.output_directory('translate-message-host')
     drive_c = out / 'drive-c'
     shutil.rmtree(drive_c, ignore_errors=True)
     subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(win98_c.FOLDER.resolve()), str(drive_c)], check=True)

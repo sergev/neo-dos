@@ -8,7 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 
 def main():
     # The generated frame is ARM64 code (the dynrec of DOSBox Pure on macOS).
@@ -16,7 +16,7 @@ def main():
     if sys.platform != 'darwin' or platform.machine() != 'arm64':
         print('SKIP: the DOSBox dynrec frame ABI exists on macOS ARM64 only')
         return 77
-    out = neo98.output_directory('dos-dynrec-unwind')
+    out = neo.output_directory('dos-dynrec-unwind')
     binary = out / 'test-dos-dynrec-unwind'
     # Apple's clang: its unwinder is the one of the system the frames are
     # registered with (Homebrew's ASan build aborts there).

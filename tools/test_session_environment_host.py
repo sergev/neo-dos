@@ -39,7 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import plain_fixture  # noqa: E402
 import win16_fixture  # noqa: E402
@@ -90,7 +90,7 @@ def dos_order(entries):
 
 
 def main():
-    root = neo98.output_directory('session-environment')
+    root = neo.output_directory('session-environment')
     shutil.rmtree(root, ignore_errors=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     fixtures = root / 'fixtures'
@@ -99,7 +99,7 @@ def main():
     subprocess.run(['nasm', '-f', 'bin', '-o', str(fixtures / 'DOSENV.COM'),
                     str(ROOT / 'tools/session_environment_dos_fixture.asm')], check=True)
     win16_fixture.assemble(ROOT / 'tools/session_win16_fixture.asm', fixtures / 'W16.EXE', 'W16',
-                           neo98.tool_environment(), ('KERNEL', 'USER'), stack=0x2000)
+                           neo.tool_environment(), ('KERNEL', 'USER'), stack=0x2000)
     checks = {}
     for name, config, autoexec, wanted in CASES:
         out = root / name

@@ -50,9 +50,9 @@ def _native_app():
 
 
 P = Path(__file__).resolve()
-ROOT = next(p for p in P.parents if (p / 'neo98.py').exists() and (p / 'build/analysis-venv').exists())
+ROOT = next(p for p in P.parents if (p / 'neo.py').exists() and (p / 'build/analysis-venv').exists())
 sys.path.insert(0, str(ROOT))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 # The DirectX 9 copy of the Win98 folder (tools/dx9_tree.py) carries DSOUND.DLL
 # 4.09, the pristine folder of setup DSOUND.DLL 4.06 of DirectX 6.1. The run
@@ -89,7 +89,7 @@ parser.add_argument('--dx8', action='store_true')
 parser.add_argument('--dx81', action='store_true')
 args = parser.parse_args()
 RUN = args.source_root.resolve()
-OUT = (args.out or neo98.output_directory('dsound-stream')).resolve()
+OUT = (args.out or neo.output_directory('dsound-stream')).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(RUN / 'tools'))
 import runner_windows  # noqa: E402
@@ -103,7 +103,7 @@ else:
     OBJECTS = Path(native_app.object_directory(content=True))
 
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
-env = neo98.tool_environment()
+env = neo.tool_environment()
 env['UBSAN_OPTIONS'] = 'halt_on_error=1:print_stacktrace=1'
 FLAGS = ['-std=c++17', '-O1', '-g', '-fsanitize=address,undefined', *_native_app().engine_flags(),
          *runner_windows.FLAGS]

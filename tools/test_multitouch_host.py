@@ -15,7 +15,7 @@ import subprocess
 import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tools')]
-import neo98
+import neo
 import arm64_sdk
 import native_app
 import win98_c
@@ -29,7 +29,7 @@ IMPORTS = {
     'MSVCRT': {'memset': 0},
 }
 def x86_fixture(source, name, included_adapter=False):
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     libraries = []
     for dll, names in IMPORTS.items():
         definition, library = OUT / f'{dll}.def', OUT / f'{dll}.lib'

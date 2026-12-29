@@ -43,7 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import FAST_FLAGS, FLAGS, ROOT  # noqa: E402
 
 DIRECTORIES = ['ALPHA', 'Beta Dir Long Name', 'ALPHA/INNER', 'gamma', 'ALPHA/INNER/Deep Folder',
@@ -57,7 +57,7 @@ def build(out, sources=ROOT, name='test-layer-random', flags=FLAGS, program='tes
     binary = out / name
     subprocess.run(['clang++', *flags, '-I' + str(sources / 'src'), str(ROOT / 'tools' / program),
                     str(sources / 'src/files.cpp'), str(sources / 'src/system_tree.cpp'), str(sources / 'src/volume.cpp'),
-                    '-o', str(binary)], cwd=ROOT, env=neo98.tool_environment(), check=True)
+                    '-o', str(binary)], cwd=ROOT, env=neo.tool_environment(), check=True)
     return binary
 
 
@@ -182,7 +182,7 @@ def main():
     parser.add_argument('--baseline')
     parser.add_argument('--rounds', type=int, default=9)
     args = parser.parse_args()
-    out = neo98.output_directory('layer-random')
+    out = neo.output_directory('layer-random')
     binary = build(out)
     report = {}
     if not args.bench and args.seed is None:
@@ -218,7 +218,7 @@ def main():
             subprocess.run(['clang++', *FAST_FLAGS, '-DNEO98_LAYER_BASELINE', '-I' + str(old / 'src'),
                             str(old / 'tools/test_layer_random.cpp'), str(old / 'src/files.cpp'),
                             str(old / 'src/system_tree.cpp'), str(old / 'src/volume.cpp'), '-o',
-                            str(binaries[args.baseline])], cwd=ROOT, env=neo98.tool_environment(), check=True)
+                            str(binaries[args.baseline])], cwd=ROOT, env=neo.tool_environment(), check=True)
         report['load'] = os.getloadavg()
         print('load averages %.2f %.2f %.2f' % report['load'])
         for name, tree in (('bench', bench_tree), ('bench_large', bench_tree_large)):

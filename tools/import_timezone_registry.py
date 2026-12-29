@@ -2,7 +2,7 @@
 """Extract the authentic installed Win98 timezone subtree; no guest clock access."""
 from pathlib import Path
 import argparse,hashlib,json,struct
-ROOT=next(p for p in Path(__file__).resolve().parents if(p/'neo98.py').is_file())
+ROOT=next(p for p in Path(__file__).resolve().parents if(p/'neo.py').is_file())
 EXPECTED='3e7d8b4205ae20c07cda4af27771020bcdb6abaae9fb87ec8558afc61d3686c2'
 PREFIX='Software\\Microsoft\\Windows\\CurrentVersion\\Time Zones'
 def extract(hive):

@@ -44,7 +44,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win98_c  # noqa: E402
 win98_c.use_pristine()  # tests start from setup's C:, never the user's
@@ -58,7 +58,7 @@ SCREEN = (1100, 700)
 
 
 def fixture(out, source='host_ddraw_mode_fixture.c', name='HDDMODE.EXE', imports=None):
-    environment = neo98.tool_environment()
+    environment = neo.tool_environment()
     dlltool = shutil.which('llvm-dlltool', path=environment['PATH'])
     assert dlltool, 'llvm-dlltool not found'
     libraries = []
@@ -86,7 +86,7 @@ def alpha(path):
 
 
 def main():
-    out = neo98.output_directory('seamless-program-mode-host')
+    out = neo.output_directory('seamless-program-mode-host')
     for old in list(out.glob('*.pgm')) + list(out.glob('*.log')):
         old.unlink()
     programs = out / 'programs'

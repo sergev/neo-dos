@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'build/direct3d'
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 IMPORTS = {
     'KERNEL32': {'LoadLibraryA': 4, 'GetProcAddress': 8, 'OutputDebugStringA': 4, 'ExitProcess': 4,
@@ -49,7 +49,7 @@ FONT = ROOT / 'build/generated/notepad-fixedsys.fnt'
 
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     dlltool = shutil.which('llvm-dlltool', path=env['PATH'])
     assert dlltool, 'llvm-dlltool'
     libraries = []
@@ -85,7 +85,7 @@ def measure(exe, demo_args, seconds, *, runner=None, system_tree=None):
     result = subprocess.run([str(runner), str(exe), str(FONT), *tree_flags, '--drive-c', str(drive),
                              '--registry', str(OUT / 'demo.bin'), '--command', command,
                              '--screenshot', str(shot), '--time-limit', str(seconds)],
-                            env=neo98.tool_environment(), capture_output=True, text=True, timeout=seconds * 4 + 300)
+                            env=neo.tool_environment(), capture_output=True, text=True, timeout=seconds * 4 + 300)
     log = result.stdout + result.stderr
     (OUT / 'demo.log').write_text(log)
     lines = [line for line in log.splitlines() if 'D3DDEMO' in line]

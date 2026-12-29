@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tools')]  # also under python -I
 import native_app
-import neo98
+import neo
 
 
 def main():
@@ -20,7 +20,7 @@ def main():
     args = parser.parse_args()
     out = ROOT / 'build/bios-memory'
     out.mkdir(exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     def run(*command):
         subprocess.run(list(map(str, command)), env=env, check=True, stdin=subprocess.DEVNULL)
     def guard():

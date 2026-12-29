@@ -70,7 +70,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT)]
 import native_app  # noqa: E402
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import win16_fixture  # noqa: E402
 import win98_c  # noqa: E402
 
@@ -124,7 +124,7 @@ def main():
                     '-nostdlib', '-Wl,-e,_mainCRTStartup', '-mwindows', '-luser32', '-lkernel32', '-ladvapi32',
                     '-lwinmm', '-o', str(drive / 'EVSND.EXE')], check=True)
     win16_fixture.assemble(ROOT / 'tools/box_sound_win16_fixture.asm', drive / 'BOX16.EXE', 'BOX16',
-                           neo98.tool_environment())
+                           neo.tool_environment())
     # Windows 95 set up on a machine without a sound card has no sounds in
     # MEDIA but the startup sound, which lasts longer than a session waits:
     # the events get a tone of 0.6 s of this test's own there.

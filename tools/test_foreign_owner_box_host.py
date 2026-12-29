@@ -31,7 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import first_logon  # noqa: E402
 import win98_c  # noqa: E402
@@ -66,7 +66,7 @@ def main():
     if not (SOURCE / 'WLOADER.EXE').is_file():
         print(f'SKIP: {SOURCE} is not there (program collection)')
         raise SystemExit(77)
-    out = neo98.output_directory('foreign-owner-box-host')
+    out = neo.output_directory('foreign-owner-box-host')
     shutil.rmtree(out / 'drive-d', ignore_errors=True)
     drive_c, registry = first_logon.clone(out)
     drive_d = out / 'drive-d'

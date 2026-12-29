@@ -14,17 +14,17 @@ import subprocess
 import sys
 
 P = Path(__file__).resolve()
-ROOT = next(p for p in P.parents if (p / 'neo98.py').exists() and (p / 'build/analysis-venv').exists())
+ROOT = next(p for p in P.parents if (p / 'neo.py').exists() and (p / 'build/analysis-venv').exists())
 sys.path.insert(0, str(ROOT))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--out', type=Path, default=None)
 args = parser.parse_args()
-OUT = (args.out or neo98.output_directory('host-network')).resolve()
+OUT = (args.out or neo.output_directory('host-network')).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 
-env = neo98.tool_environment()
+env = neo.tool_environment()
 env['UBSAN_OPTIONS'] = 'halt_on_error=1:print_stacktrace=1'
 env['ASAN_OPTIONS'] = 'halt_on_error=1'
 for name in ('host_ethernet', 'host_modem'):

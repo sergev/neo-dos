@@ -6,7 +6,7 @@ import os
 import subprocess
 import sys
 from native_app import ROOT, linux_gtk_flags
-import neo98
+import neo
 from linux_x11_test import X11
 import win98_c
 
@@ -23,7 +23,7 @@ def main():
     sdl_libs = subprocess.check_output(['pkg-config','--libs','sdl2'],text=True).split()
     helper = out / 'test-canvas'
     subprocess.run(['clang++','-std=c++17','-O1','-g',*flags,*sdl_flags,str(ROOT/'tools/test_canvas_wayland.cpp'),
-                    *libs,*sdl_libs,'-o',str(helper)],env=neo98.tool_environment(),check=True)
+                    *libs,*sdl_libs,'-o',str(helper)],env=neo.tool_environment(),check=True)
     env = dict(os.environ, SDL_VIDEODRIVER='wayland', GDK_BACKEND='wayland', SDL_AUDIODRIVER='dummy',
                NEO98_CLIPBOARD='private', WAYLAND_DEBUG='1', GDK_SCALE='1', GDK_DPI_SCALE='1')
     with (out / 'canvas.log').open('w') as stream:

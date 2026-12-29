@@ -17,7 +17,7 @@ import struct
 import subprocess
 import time
 from native_app import ROOT
-import neo98
+import neo
 import win98_c
 
 
@@ -73,7 +73,7 @@ int main(int argc,char **argv) {
  if(!HostGameMachine::Create(make,argv[2],result)) { fprintf(stderr,"%s\\n",result.error.c_str()); return 1; }
  puts(result.folder.c_str());
 }''')
-    subprocess.run(['clang++','-std=c++17','-O1','-I'+str(ROOT),str(cpp),'-o',str(helper)], env=neo98.tool_environment(),check=True)
+    subprocess.run(['clang++','-std=c++17','-O1','-I'+str(ROOT),str(cpp),'-o',str(helper)], env=neo.tool_environment(),check=True)
     def run(program):
         result = dict(program); key = hashlib.sha256(program['path'].encode()).hexdigest()[:16]
         folder = out/key; folder.mkdir(exist_ok=True)

@@ -37,7 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win98_c  # noqa: E402
 from linux_x11_test import X11  # noqa: E402
@@ -47,7 +47,7 @@ POSITIONS = [100 + STEP * i for i in range(MOVES)]
 
 
 def main():
-    out = neo98.output_directory('seamless-trails')
+    out = neo.output_directory('seamless-trails')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()

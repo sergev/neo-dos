@@ -8,7 +8,7 @@ import subprocess
 import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 
 
 def test():
@@ -25,7 +25,7 @@ def test():
         library = out / (stem + '.dylib')
         compiler = ['clang++', '-std=c++17', '-O1', '-Wall', '-Wextra', str(source)]
         subprocess.run(compiler + ['-dynamiclib', '-o', str(library)], check=True)
-        subprocess.run([str(neo98.analysis_python()), str(ROOT/'tools'/('test_'+stem+'.py')),
+        subprocess.run([str(neo.analysis_python()), str(ROOT/'tools'/('test_'+stem+'.py')),
                         str(library), str(out/report)], check=True)
         binary = out / (stem + '-asan')
         subprocess.run(compiler + ['-g', '-fsanitize=address,undefined', '-D'+define,
@@ -34,7 +34,7 @@ def test():
         reports[stem] = json.loads((out/report).read_text())
         reports[stem]['sanitizers'] = 'ASan/UBSan PASS'
     for stem, directory in (('bitmap_thunk', 'bitmap-thunk'), ('pattern_brush', 'pattern-brush')):
-        subprocess.run([str(neo98.analysis_python()), str(ROOT/'tools'/('test_'+stem+'.py'))], check=True)
+        subprocess.run([str(neo.analysis_python()), str(ROOT/'tools'/('test_'+stem+'.py'))], check=True)
         reports[stem] = json.loads((ROOT/'build'/directory/'results.json').read_text())
     return reports
 

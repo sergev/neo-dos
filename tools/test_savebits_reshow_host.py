@@ -13,11 +13,11 @@ import shutil
 import subprocess
 import sys
 
-from test_savebits_restore_host import ROOT, neo98, build_host, fixture, image, RED, win98_c
+from test_savebits_restore_host import ROOT, neo, build_host, fixture, image, RED, win98_c
 
 
 def main():
-    out = neo98.output_directory('savebits-reshow-host')
+    out = neo.output_directory('savebits-reshow-host')
     drive = out / 'drive-c'
     shutil.rmtree(drive, ignore_errors=True)
     for path in out.glob('*.ppm'):

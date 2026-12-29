@@ -9,7 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 
 
 def test():
@@ -19,8 +19,8 @@ def test():
     for name, report in (('dc_map', 'core-results.json'),
                          ('dc_map_public', 'public-results.json'),
                          ('dc_map_native', 'native-results.json')):
-        result = subprocess.run([str(neo98.analysis_python()), str(ROOT/'tools'/f'test_{name}.py')],
-                                capture_output=True, text=True, env=neo98.tool_environment())
+        result = subprocess.run([str(neo.analysis_python()), str(ROOT/'tools'/f'test_{name}.py')],
+                                capture_output=True, text=True, env=neo.tool_environment())
         (out/f'component-{name}.log').write_text(result.stdout + result.stderr)
         if result.returncode:
             print(result.stdout + result.stderr)

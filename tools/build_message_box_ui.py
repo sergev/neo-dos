@@ -16,8 +16,8 @@ IMPORTS = {
 
 def build(project_root, source_root, out):
     sys.path.insert(0, str(project_root))
-    import neo98
-    env = neo98.tool_environment()
+    import neo
+    env = neo.tool_environment()
     out.mkdir(parents=True, exist_ok=True)
     def run(args):
         subprocess.run(list(map(str, args)), env=env, check=True)

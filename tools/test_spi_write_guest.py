@@ -51,10 +51,10 @@ def _runner_font():
 
 
 P = Path(__file__).resolve()
-ROOT = next(p for p in P.parents if (p / 'neo98.py').exists() and (p / 'build/analysis-venv').exists())
+ROOT = next(p for p in P.parents if (p / 'neo.py').exists() and (p / 'build/analysis-venv').exists())
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98
+import neo
 from native_build import compile_objects
 
 parser = argparse.ArgumentParser()
@@ -65,7 +65,7 @@ RUN = args.source_root.resolve()
 OUT = args.out.resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
-env = neo98.tool_environment()
+env = neo.tool_environment()
 env['UBSAN_OPTIONS'] = 'halt_on_error=1:print_stacktrace=1'
 FLAGS = ['-std=c++17', '-O1', '-g', '-fsanitize=address,undefined', *_native_app().engine_flags(),*_runner_windows().FLAGS]
 
@@ -100,7 +100,7 @@ names = next(_native_app().runtime_names(ast.literal_eval(n.value)) for n in ast
              if isinstance(n, ast.Assign) and any(getattr(t, 'id', '') == 'sources' for t in n.targets))
 objects = compile_objects(RUN, [RUN / ('src/fiber_x86_64.S' if __import__('platform').machine() == 'x86_64' else 'src/fiber_aarch64.S'), *[RUN / 'src' / (s + '.cpp') for s in names]],
                           FLAGS, env, ROOT / 'build/native-app/object-cache')
-package = Path(subprocess.check_output([str(neo98.analysis_python()), '-c',
+package = Path(subprocess.check_output([str(neo.analysis_python()), '-c',
                                         'import unicorn; print(unicorn.__file__)'], text=True).strip()).parent
 library = package / 'lib' / ('libunicorn.2.dylib' if sys.platform == 'darwin' else 'libunicorn.so.2')
 binary = OUT / 'test-spi-write'

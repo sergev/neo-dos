@@ -10,7 +10,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tools')]
-import neo98
+import neo
 import arm64_run
 import pefile
 import win98_c
@@ -18,7 +18,7 @@ from native_app import build_host
 
 out = ROOT / 'build/image-data-guest'
 out.mkdir(exist_ok=True)
-env = neo98.tool_environment()
+env = neo.tool_environment()
 imports = {'ExitProcess': 4, 'GetModuleHandleA': 4, 'GetCommandLineA': 0,
            'VirtualProtect': 16, 'VirtualQuery': 12, 'VirtualAlloc': 16}
 definition = out / 'KERNEL32.def'

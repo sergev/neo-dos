@@ -47,7 +47,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import plain_fixture  # noqa: E402
 import win16_fixture  # noqa: E402
@@ -78,7 +78,7 @@ def name_table():
 def files(folder: Path):
     """The programs and libraries of the fixture in `folder`."""
     source = ROOT / 'tools/modules_win16_fixture.asm'
-    environment = neo98.tool_environment()
+    environment = neo.tool_environment()
     resources = [(10, number, bytes(16)) for number in range(1, 201)]
     resources += [(10, 777, bytes(48)), (5000, 1000, bytes(1024)), (15, 1, name_table())]
     (folder / 'SUB').mkdir(parents=True)
@@ -91,7 +91,7 @@ def files(folder: Path):
 
 
 def main():
-    out = neo98.output_directory('win16-modules')
+    out = neo.output_directory('win16-modules')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()

@@ -29,7 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import plain_fixture  # noqa: E402
 
@@ -39,7 +39,7 @@ def main():
     parser.add_argument('--no-build', action='store_true')
     parser.add_argument('--binary', type=Path)
     args = parser.parse_args()
-    out = neo98.output_directory('linux-folders-host')
+    out = neo.output_directory('linux-folders-host')
     shutil.rmtree(out, ignore_errors=True)
     start, home = out / 'start', out / 'home'
     start.mkdir(parents=True)

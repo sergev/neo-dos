@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Install MS-DOS 7.1 from its two installation disks into a disk image.
 
-    python3 neo98.py setup --floppy1 disk1.img --floppy2 disk2.img
+    python3 neo.py setup --floppy1 disk1.img --floppy2 disk2.img
 
 Makes the disk the "Full installation" of the installer makes, with its
 default answers, but nobody has to answer: the files come out of the packages

@@ -15,7 +15,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tools')]
-import neo98
+import neo
 import arm64_run
 import native_app
 
@@ -36,7 +36,7 @@ library = ROOT / 'build/unicorn-host/lib/libunicorn.2.dylib'
 binary = out / ('test-fex' if fex else 'test-unicorn')
 subprocess.run(['clang++', *flags, *map(str, sources), *extra, str(library),
                 '-Wl,-rpath,' + str(library.parent), '-o', str(binary)],
-               cwd=ROOT, env=neo98.tool_environment(), check=True)
+               cwd=ROOT, env=neo.tool_environment(), check=True)
 for dual in [0, 1]:
     for mode in [*range(7), *range(10, 18)]:
         result = arm64_run.run([str(binary), str(mode), str(dual)], timeout=30,

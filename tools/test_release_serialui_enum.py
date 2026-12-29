@@ -9,13 +9,13 @@ import subprocess
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(1, str(Path(__file__).resolve().parent))
-import neo98
+import neo
 import native_app
 from test_release_smoke import run, ROOT
 
 
 def build(case):
- env=neo98.tool_environment();drive=case/'drive-d';drive.mkdir(exist_ok=True)
+ env=neo.tool_environment();drive=case/'drive-d';drive.mkdir(exist_ok=True)
  kernel={'ExitProcess':1,'LoadLibrary16':1,'GetProcAddress16':2,'FreeLibrary16':1,'QT_Thunk':0,'MapLS':1,
          'UnMapLS':1,'GetDefaultCommConfigA':3,'GetModuleHandleA':1}
  user={'RegisterClassA':1,'CreateWindowExA':12,'DefWindowProcA':4,'FindWindowA':2,'FindWindowExA':4,

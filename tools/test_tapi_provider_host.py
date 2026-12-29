@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import sys
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
-import neo98
+import neo
 from native_app import ROOT, build_host
 import native_app
 from ui_clipboard_test_support import fixture
@@ -27,7 +27,7 @@ def main():
         __import__('test_support').skip(f'this Windows has no TSP3216L.TSP ({pristine})')
     out = ROOT / 'build/tapi-provider-host'
     out.mkdir(parents=True, exist_ok=True)
-    env = dict(neo98.tool_environment(), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
+    env = dict(neo.tool_environment(), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
                NEO98_HOST_DEADLINE='40', NEO98_SETTINGS_DIR=str(out/'settings'), NEO98_LOG_DIR=str(out/'logs'))
     imports = {'KERNEL32': ['ExitProcess@4', 'LoadLibraryA@4', 'GetProcAddress@8', 'FreeLibrary@4'],
                'USER32': ['SendMessageA@16']}
@@ -71,7 +71,7 @@ def main():
         results.append({'cpu': cpu, 'empty_provider_list': empty, 'guest_exit': expected, 'status': 'PASS'})
         print(case, 'TAPI provider PASS', flush=True)
     (out/'results.json').write_text(json.dumps({'host_sha256': hashlib.sha256(host.read_bytes()).hexdigest(),
-        'revision': neo98.source_revision(),
+        'revision': neo.source_revision(),
         'tests': results}, indent=2)+'\n')
 
 

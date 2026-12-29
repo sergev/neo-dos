@@ -58,10 +58,10 @@ IMPORTS = {'KERNEL32': {'GetProcessHeap': 0, 'HeapAlloc': 12, 'HeapFree': 12, 'E
 
 def test(source_root=SOURCE):
     sys.path.insert(0, str(SOURCE))
-    import neo98
+    import neo
     source_root = Path(source_root).resolve()
     OUT.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     dlltool = shutil.which('llvm-dlltool', path=env['PATH'])
     assert dlltool
     libs = []
@@ -86,7 +86,7 @@ def test(source_root=SOURCE):
                    if isinstance(n, ast.Assign)
                    and any(isinstance(t, ast.Name) and t.id == 'sources' for t in n.targets))
     package = Path(subprocess.check_output(
-        [str(neo98.analysis_python()), '-c', 'import unicorn;print(unicorn.__file__)'], text=True).strip()).parent
+        [str(neo.analysis_python()), '-c', 'import unicorn;print(unicorn.__file__)'], text=True).strip()).parent
     library = package / 'lib' / ('libunicorn.2.dylib' if sys.platform == 'darwin' else 'libunicorn.so.2')
     binary = OUT / 'test-interrupts32-native'
     command = ['clang++', '-std=c++17', '-O1', '-g', '-fsanitize=address,undefined', *_native_app().engine_flags(),*_runner_windows().FLAGS,

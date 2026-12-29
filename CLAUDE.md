@@ -8,17 +8,17 @@ Read `ARCHITECTURE.md` for the overview and `docs/BUILDING.md` for the full buil
 
 ## Commands
 
-Everything is built by Python, through `neo98.py`. The top-level `CMakeLists.txt` only builds a few native CPU, fiber and Vulkan tests on Linux x64; it is not the product build.
+Everything is built by Python, through `neo.py`. The top-level `CMakeLists.txt` only builds a few native CPU, fiber and Vulkan tests on Linux x64; it is not the product build.
 
 ```sh
-python3 neo98.py setup --floppy1 disk1.img --floppy2 disk2.img  # MS-DOS 7.1 into build/msdos71 (docs/MSDOS.md)
-python3 neo98.py run                                      # start MS-DOS; build: only build the program; dos-app: package it
+python3 neo.py setup --floppy1 disk1.img --floppy2 disk2.img  # MS-DOS 7.1 into build/msdos71 (docs/MSDOS.md)
+python3 neo.py run                                      # start MS-DOS; build: only build the program; dos-app: package it
 
-python3 neo98.py win98-build                              # build/native-app/neo98-host
-python3 neo98.py app                                      # build/Neo98.app (Linux: add --target linux-x64, build/Neo98.AppDir)
-python3 neo98.py win98-setup --iso '/path/to/Win98SE.iso' # install Windows into build/win98-c
-python3 neo98.py win98-run --app mspaint                  # or --exe 'C:\WINDOWS\NOTEPAD.EXE'; no option: the desktop
-python3 neo98.py build-cli                                # headless terminal runtime, Linux x64 only
+python3 neo.py win98-build                              # build/native-app/neo98-host
+python3 neo.py app                                      # build/Neo98.app (Linux: add --target linux-x64, build/Neo98.AppDir)
+python3 neo.py win98-setup --iso '/path/to/Win98SE.iso' # install Windows into build/win98-c
+python3 neo.py win98-run --app mspaint                  # or --exe 'C:\WINDOWS\NOTEPAD.EXE'; no option: the desktop
+python3 neo.py build-cli                                # headless terminal runtime, Linux x64 only
 
 python3 tools/test_public.py --jobs 4               # what CI runs; needs no Windows installation
 python3 tools/test_public.py --only savestate       # tests whose file name contains the text (--list: only show them)
@@ -27,7 +27,7 @@ python3 tools/check_release.py                      # release check of every tra
 git config core.hooksPath .githooks                 # once per checkout: release check of staged files on commit
 ```
 
-- `neo98.py test`, `test-host` and the `import-*` commands need private tools that are not in this repository. Use `tools/test_public.py` or single tests.
+- `neo.py test`, `test-host` and the `import-*` commands need private tools that are not in this repository. Use `tools/test_public.py` or single tests.
 - On Linux set `NEO98_LLVM_BIN=/usr/lib/llvm-18/bin`. The first build downloads pinned dependencies and creates `build/analysis-venv`, which many tests need.
 - `win98-run` writes to the real drive C:. To experiment, pass `--drive-c` a copy.
 - `NEO98_CPU=unicorn` on the Mac runs 32-bit code on the second backend, which helps to tell a CPU backend bug from a runtime bug.

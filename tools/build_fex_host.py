@@ -138,8 +138,8 @@ def prepare_source():
 
 def libraries(force=False, jobs=None):
     """The static libraries of the patched FEXCore, rebuilt when the stamp changes."""
-    import neo98
-    env = neo98.tool_environment()
+    import neo
+    env = neo.tool_environment()
     env['CC'], env['CXX'] = 'clang', 'clang++'
     want = identity(env)
     stamp = OUT / 'stamp.json'

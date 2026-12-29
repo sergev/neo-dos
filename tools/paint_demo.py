@@ -80,7 +80,7 @@ def main():
     if args.timeout <= 0:
         parser.error('--timeout must be positive')
     source = Path(__file__).resolve()
-    root = next((p for p in source.parents if (p / 'neo98.py').is_file()), None)
+    root = next((p for p in source.parents if (p / 'neo.py').is_file()), None)
     if root is None:
         parser.error('Place this tool inside the neo98 repository')
     out, objects_dir = args.out.resolve(), args.objects.resolve()
@@ -88,8 +88,8 @@ def main():
         parser.error('--out must be empty to keep earlier evidence intact')
     out.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(root))
-    import neo98
-    env = neo98.tool_environment()
+    import neo
+    env = neo.tool_environment()
     env['UBSAN_OPTIONS'] = 'halt_on_error=1:print_stacktrace=1'
     report = {'status': 'FAIL', 'runtime_scope': 'Current canonical headers and caller-supplied native objects on the host; not a Pi boot test.',
               'source_object_provenance': 'Source and object hashes are recorded separately; use objects built from these canonical sources.',

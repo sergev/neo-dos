@@ -40,7 +40,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 
 OUT = ROOT / 'build/media-change'
@@ -106,7 +106,7 @@ def main():
         raise SystemExit(f'{OUT} is a link into another checkout')
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     fixture = build_fixture(env)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     checks = {}

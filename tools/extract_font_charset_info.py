@@ -12,7 +12,7 @@ except ImportError:
     from tools.generated_file import write_text
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import win98_c  # noqa: E402
-ROOT=next(p for p in Path(__file__).resolve().parents if(p/'neo98.py').is_file())
+ROOT=next(p for p in Path(__file__).resolve().parents if(p/'neo.py').is_file())
 EXPECTED='8d19211138ad53f473bd276832af1d75289f074a2428f5f814c2ae53fe0bbe21'
 def extract(source,target):
  data=Path(source).read_bytes();assert hashlib.sha256(data).hexdigest()==EXPECTED

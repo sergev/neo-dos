@@ -15,13 +15,13 @@ if __name__ == '__main__':
 import argparse,json,os,shutil,struct,subprocess,sys
 from pathlib import Path
 sys.path[:0]=[str(Path(__file__).resolve().parent),str(Path(__file__).resolve().parents[1])]
-import neo98
+import neo
 from native_app import ROOT
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--host',type=Path,default=ROOT/'build/native-app/neo98-host');p.add_argument('--source',choices=['sine','silence'],default='sine');a=p.parse_args()
  out=ROOT/'build/dos-adc-host'/a.source;out.mkdir(parents=True,exist_ok=True)
- env=dict(neo98.tool_environment(),SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',NEO98_TEST_MICROPHONE=a.source,NEO98_HOST_DEADLINE='40',NEO98_HOST_INPUT='15:menu=quit',NEO98_SETTINGS_DIR=str(out/'settings'),NEO98_LOG_DIR=str(out/'logs'))
+ env=dict(neo.tool_environment(),SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',NEO98_TEST_MICROPHONE=a.source,NEO98_HOST_DEADLINE='40',NEO98_HOST_INPUT='15:menu=quit',NEO98_SETTINGS_DIR=str(out/'settings'),NEO98_LOG_DIR=str(out/'logs'))
  exe=out/'SBADC.COM'
  subprocess.run(['nasm','-f','bin',str(ROOT/'tools/dos_programs/sb_adc.asm'),'-o',str(exe)],env=env,check=True)
  private=out/'c'

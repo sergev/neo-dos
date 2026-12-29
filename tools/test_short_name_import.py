@@ -21,7 +21,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import win98_c  # noqa: E402
 import win98_short_names as names  # noqa: E402
 
@@ -110,7 +110,7 @@ def main():
     binary = out / 'test-short-name-import'
     subprocess.run(['clang++', '-std=c++17', '-O1', '-g', '-fsanitize=address,undefined',
                     str(ROOT / 'tools/test_short_name_import.cpp'), '-o', str(binary)],
-                   check=True, env=neo98.tool_environment(), cwd=ROOT)
+                   check=True, env=neo.tool_environment(), cwd=ROOT)
     result = subprocess.run([str(binary), str(drive)], cwd=ROOT, capture_output=True, text=True, timeout=60)
     print(result.stdout, end='')
     if result.returncode: print(result.stderr[-4000:])

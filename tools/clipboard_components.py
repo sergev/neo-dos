@@ -12,11 +12,11 @@ def test():
     from pathlib import Path
     root=Path(__file__).resolve().parents[1]
     sys.path.insert(0,str(root))
-    import neo98
+    import neo
     out=root/'build/clipboard-family';out.mkdir(exist_ok=True)
     reports={}
     for name,report in (('clipboard','results.json'),('clipboard_public','public-results.json'),('clipboard_native','native/results.json')):
-        result=subprocess.run([str(neo98.analysis_python()),str(root/'tools'/f'test_{name}.py')],capture_output=True,text=True,env=neo98.tool_environment())
+        result=subprocess.run([str(neo.analysis_python()),str(root/'tools'/f'test_{name}.py')],capture_output=True,text=True,env=neo.tool_environment())
         (out/f'component-{name}.log').write_text(result.stdout+result.stderr)
         if result.returncode:print(result.stdout+result.stderr)
         result.check_returncode();reports[name]=json.loads((out/report).read_text());print(name+': PASS',flush=True)

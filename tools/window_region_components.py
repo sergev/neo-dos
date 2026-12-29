@@ -4,10 +4,10 @@
 """Window-region original comparisons, sanitizer replay and native functional test."""
 from pathlib import Path
 import argparse,hashlib,json,subprocess,sys
-P=Path(__file__).resolve();ROOT=P.parents[1];sys.path.insert(0,str(ROOT));import neo98
+P=Path(__file__).resolve();ROOT=P.parents[1];sys.path.insert(0,str(ROOT));import neo
 def test(source_root,out):
  source_root=Path(source_root).resolve();out=Path(out).resolve();out.mkdir(parents=True,exist_ok=True)
- env=neo98.tool_environment();env['UBSAN_OPTIONS']='halt_on_error=1:print_stacktrace=1'
+ env=neo.tool_environment();env['UBSAN_OPTIONS']='halt_on_error=1:print_stacktrace=1'
  def run(name,args):
   p=subprocess.run(list(map(str,args)),env=env,capture_output=True,text=True)
   (out/(name+'.log')).write_text(p.stdout+p.stderr)
@@ -16,7 +16,7 @@ def test(source_root,out):
  run('bridge-build',['clang++','-std=c++17','-O1','-dynamiclib',source_root/'tools/window_region_bridge.cpp',
                      '-o',out/'window-region.dylib'])
  for tool in('window_region_audit','test_window_region_original','test_window_region_wrappers'):
-  run(tool,[neo98.analysis_python(),source_root/'tools'/(tool+'.py'),'--out',out])
+  run(tool,[neo.analysis_python(),source_root/'tools'/(tool+'.py'),'--out',out])
  run('replay-build',['clang++','-std=c++17','-O1','-g','-fsanitize=address,undefined','-fno-omit-frame-pointer',
                      source_root/'tools/test_window_region_replay.cpp','-o',out/'replay'])
  result={name:json.loads((out/(name+'-results.json')).read_text())for name in('audit','original','wrapper')}

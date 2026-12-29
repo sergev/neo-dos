@@ -15,7 +15,7 @@ This importer reads `WINDOWS\\Start Menu` out of the Win98 folder of setup
   * `build/start-menu/originals/**` the extracted files, not committed,
   * `build/start-menu/seed-manifest.txt` guest path per line for the host probe,
   * `build/generated/start_menu_tree.h` the same tree embedded for the kernel,
-  * `build/generated/start-menu-provenance.json` the hashes `neo98.py win98-build` checks,
+  * `build/generated/start-menu-provenance.json` the hashes `neo.py win98-build` checks,
   * `build/start-menu/start-menu-import.json` the full per-entry report.
 
 Nothing is invented: the names, the nesting and the shortcut payloads are the
@@ -29,7 +29,7 @@ import os
 import shutil
 import sys
 
-ROOT = next(p for p in Path(__file__).resolve().parents if (p / 'neo98.py').is_file())
+ROOT = next(p for p in Path(__file__).resolve().parents if (p / 'neo.py').is_file())
 sys.path.insert(0, str(ROOT / 'tools'))
 import win98_c    # noqa: E402
 # Files::Store keeps 256 nodes. C:\WINDOWS and C:\WINDOWS\SYSTEM plus the ten

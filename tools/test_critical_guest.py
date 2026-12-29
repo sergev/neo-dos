@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'build/critical-guest'
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import native_app  # noqa: E402
 
 IMPORTS = {'KERNEL32': {'InitializeCriticalSection': 4, 'DeleteCriticalSection': 4,
@@ -50,7 +50,7 @@ def run(name, command, env, check=True):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     env['UBSAN_OPTIONS'] = 'halt_on_error=1:print_stacktrace=1'
     dlltool = shutil.which('llvm-dlltool', path=env['PATH'])
     libraries = []

@@ -31,7 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT)]
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import native_app  # noqa: E402
 import win98_c  # noqa: E402
 
@@ -60,7 +60,7 @@ def main():
     subprocess.run(['i686-w64-mingw32-gcc', '-O1', '-ffreestanding', '-fno-builtin', '-nostdlib',
                     '-Wl,--entry,_mainCRTStartup', '-Wl,--no-insert-timestamp', '-o', str(exe),
                     str(ROOT / 'tools/host_size_mode_fixture.c'), '-luser32', '-lkernel32'],
-                   env=neo98.tool_environment(), check=True, stdin=subprocess.DEVNULL)
+                   env=neo.tool_environment(), check=True, stdin=subprocess.DEVNULL)
     drive = WORK / 'c'
     pristine = win98_c.use_pristine()
     subprocess.run(['cp', '-a', '--reflink=auto', str(pristine), str(drive)], check=True)

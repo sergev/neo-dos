@@ -34,7 +34,7 @@ def _generate():
  (OUT/'resource-icon-group.bin').write_bytes(struct.pack('<3H4B2HIH',0,1,1,2,2,0,0,1,32,len(images['icon']),8301))
  (OUT/'resource-cursor-group.bin').write_bytes(struct.pack('<3H4HIH',0,2,1,2,4,1,1,len(images['cur'])-18,8302))
  rc=OUT/'fixture.rc';rc.write_text('8301 3 "resource-icon.bin"\n8302 1 "resource-cursor.bin"\n101 14 "resource-icon-group.bin"\nNAMED_ICON 14 "resource-icon-group.bin"\n201 12 "resource-cursor-group.bin"\nNAMED_CURSOR 12 "resource-cursor-group.bin"\n301 2 "resource-bitmap.bin"\nNAMED_BITMAP 2 "resource-bitmap.bin"\n')
- sys.path.insert(0,str(ROOT));import neo98;env=neo98.tool_environment()
+ sys.path.insert(0,str(ROOT));import neo;env=neo.tool_environment()
  subprocess.run(['llvm-rc','/fo','fixture.res','fixture.rc'],cwd=OUT,env=env,check=True)
  subprocess.run(['lld-link','/dll','/noentry','/base:0x58000000','/timestamp:0','/machine:x86','/out:'+str(OUT/'IMAGERES.DLL'),str(OUT/'fixture.res')],env=env,check=True)
  dll=(OUT/'IMAGERES.DLL').read_bytes()
@@ -42,11 +42,11 @@ def _generate():
  (OUT/'fixture-images.h').write_text('\n'.join(text)+'\n')
  return images
 def test():
- sys.path.insert(0,str(ROOT));import neo98
+ sys.path.insert(0,str(ROOT));import neo
  reports={}
  for suffix,report in [('directory','directory-results.json'),('probe','probe-results.json'),('public','public-results.json'),('', 'resource-results.json'),('native','native-results.json')]:
   name='test_image_resource'+('_'+suffix if suffix else '')
-  run=subprocess.run([str(neo98.analysis_python()),str(ROOT/'tools'/f'{name}.py')],capture_output=True,text=True,env=neo98.tool_environment());(OUT/f'{name}.log').write_text(run.stdout+run.stderr)
+  run=subprocess.run([str(neo.analysis_python()),str(ROOT/'tools'/f'{name}.py')],capture_output=True,text=True,env=neo.tool_environment());(OUT/f'{name}.log').write_text(run.stdout+run.stderr)
   if run.returncode:print(run.stdout+run.stderr)
   run.check_returncode();reports[name]=json.loads((OUT/report).read_text());print(name+': PASS',flush=True)
  return reports

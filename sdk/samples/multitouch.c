@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * python3 neo98.py sdk-build sdk/samples/multitouch.c --gui -o build/MULTITOUCH.EXE */
+ * python3 neo.py sdk-build sdk/samples/multitouch.c --gui -o build/MULTITOUCH.EXE */
 #include <windows.h>
 #include <neo98_touch.h>
 static NEO98_TOUCH touch;

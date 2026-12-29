@@ -25,11 +25,11 @@ def _native_app():
     return _native_app
 
 
-sys.path.insert(0,str(ROOT));import neo98
+sys.path.insert(0,str(ROOT));import neo
 sys.path.insert(0,str(ROOT/'tools'));import runner_windows
 
 def test(source_root=ROOT):
- OUT.mkdir(exist_ok=True);env=neo98.tool_environment();libs=[];dlltool=shutil.which('llvm-dlltool',path=env['PATH']);assert dlltool
+ OUT.mkdir(exist_ok=True);env=neo.tool_environment();libs=[];dlltool=shutil.which('llvm-dlltool',path=env['PATH']);assert dlltool
  for dll,functions in IMPORTS.items():
   definition=OUT/(dll+'.def');lib=OUT/(dll+'.lib');definition.write_text('LIBRARY '+dll+'.DLL\nEXPORTS\n'+''.join(f'{n}@{b}\n'for n,b in functions.items()));subprocess.run([dlltool,'-m','i386','-k','-d',str(definition),'-l',str(lib)],env=env,check=True);libs.append(str(lib))
  obj=OUT/'fixture.obj';exe=OUT/'MENUPOP.EXE';subprocess.run(['clang','--target=i686-pc-windows-msvc','-O1','-ffreestanding','-fno-builtin','-fno-stack-protector','-DMENU_TRACKING_STANDALONE','-c',str(ROOT/'tools/menu_tracking_fixture.c'),'-o',str(obj)],env=env,check=True);subprocess.run(['lld-link','/entry:mainCRTStartup','/subsystem:console','/timestamp:0','/nodefaultlib','/machine:x86','/out:'+str(exe),str(obj),*libs],env=env,check=True)
@@ -39,7 +39,7 @@ def test(source_root=ROOT):
  tree=ast.parse((ROOT/'tools/native_app.py').read_text());sources=next(_native_app().runtime_names(ast.literal_eval(n.value))for n in ast.walk(tree)if isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id=='sources'for t in n.targets))
  if (source_root/'native-sources.json').exists():sources=json.loads((source_root/'native-sources.json').read_text())
  sources=[s for s in sources if s!='user']
- package=Path(subprocess.check_output([str(neo98.analysis_python()),'-c','import unicorn;print(unicorn.__file__)'],text=True).strip()).parent;library=package/'lib'/('libunicorn.2.dylib'if sys.platform=='darwin'else'libunicorn.so.2');binary=OUT/'test-menu-tracking-native'
+ package=Path(subprocess.check_output([str(neo.analysis_python()),'-c','import unicorn;print(unicorn.__file__)'],text=True).strip()).parent;library=package/'lib'/('libunicorn.2.dylib'if sys.platform=='darwin'else'libunicorn.so.2');binary=OUT/'test-menu-tracking-native'
  # The tables of src/ come from setup's drive C: when the runner starts, as
  # in the hosts (tools/runner_windows.py).
  windows,font=runner_windows.prepare(OUT)

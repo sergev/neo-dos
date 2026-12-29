@@ -33,7 +33,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import plain_fixture  # noqa: E402
 import win16_fixture  # noqa: E402
@@ -46,13 +46,13 @@ def colours(path):
 
 
 def main():
-    out = neo98.output_directory('old-program-box')
+    out = neo.output_directory('old-program-box')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     drive = plain_fixture.drive_for(out)
     win16_fixture.assemble(ROOT / 'tools/old_box_win16_fixture.asm', out / 'OLDBOX16.EXE', 'OLDBOX16',
-                           neo98.tool_environment())
+                           neo.tool_environment())
     subprocess.run(['i686-w64-mingw32-gcc', *plain_fixture.FLAGS, str(ROOT / 'tools/old_box_fixture.c'),
                     '-Wl,-e,_mainCRTStartup', '-mwindows',
                     '-Wl,--major-subsystem-version,3,--minor-subsystem-version,10', '-lkernel32', '-luser32',

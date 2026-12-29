@@ -37,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from ui_clipboard_test_support import ROOT, serial, machine, host  # noqa: E402
 from test_support import welcome_off  # noqa: E402
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import build_host  # noqa: E402
 import win98_c  # noqa: E402
 
@@ -45,7 +45,7 @@ import win98_c  # noqa: E402
 def compile_fixture(target):
     subprocess.run(['i686-w64-mingw32-gcc', str(ROOT / 'tools/taskbar_menu_fixture.c'), '-O1', '-nostartfiles',
                     '-Wl,-e,_mainCRTStartup', '-mwindows', '-luser32', '-lkernel32', '-o', str(target)],
-                   env=neo98.tool_environment(), check=True)
+                   env=neo.tool_environment(), check=True)
 
 
 def parse(lines):
@@ -101,7 +101,7 @@ def alone(out):
 def main():
     if '--no-build' not in sys.argv:
         build_host()
-    out = neo98.output_directory('taskbar-system-menu')
+    out = neo.output_directory('taskbar-system-menu')
     shutil.rmtree(out, ignore_errors=True)
     with serial():
         shell_lines = with_explorer(out / 'explorer')

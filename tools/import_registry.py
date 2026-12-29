@@ -14,7 +14,7 @@ from provenance import stamp as stamp_provenance    # noqa: E402
 import win98_c    # noqa: E402
 
 # Outside a checkout (the setup files of the app bundle) the folder above tools/.
-ROOT = next((p for p in Path(__file__).resolve().parents if (p / 'neo98.py').is_file()),
+ROOT = next((p for p in Path(__file__).resolve().parents if (p / 'neo.py').is_file()),
             Path(__file__).resolve().parents[1])
 # Destination indices in Registry::Store::roots.
 HKCR, HKCU, HKLM, HKU, HKCC = 0, 1, 2, 3, 5

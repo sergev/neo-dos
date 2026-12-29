@@ -46,7 +46,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win98_c  # noqa: E402
 import first_logon
@@ -61,7 +61,7 @@ NAMES = 'ABCD'
 
 
 def fixtures(out):
-    environment = neo98.tool_environment()
+    environment = neo.tool_environment()
     dlltool = shutil.which('llvm-dlltool', path=environment['PATH'])
     assert dlltool, 'llvm-dlltool not found'
     libraries = []
@@ -242,7 +242,7 @@ def scenario_handover(binary, out, programs):
 
 
 def main():
-    out = neo98.output_directory(os.environ.get('NEO98_MULTI_APP_OUT', 'multi-app-host'))
+    out = neo.output_directory(os.environ.get('NEO98_MULTI_APP_OUT', 'multi-app-host'))
     for old in list(out.glob('*.log')):
         old.unlink()
     folder = out / 'programs'

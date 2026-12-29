@@ -14,7 +14,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--baseline', type=Path)
@@ -24,7 +24,7 @@ args = parser.parse_args()
 out = ROOT / 'build/d3d-alpha-test'
 out.mkdir(exist_ok=True)
 # GPU shader instrumentation hides the original miscompile. API validation stays on.
-env = dict(neo98.tool_environment(), MTL_DEBUG_LAYER='1', MTL_SHADER_VALIDATION='0',
+env = dict(neo.tool_environment(), MTL_DEBUG_LAYER='1', MTL_SHADER_VALIDATION='0',
            SDL_AUDIODRIVER='dummy')
 binary = out / ('before' if args.baseline else 'after')
 subprocess.run([

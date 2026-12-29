@@ -11,7 +11,7 @@ if sys.platform != 'linux':
     sys.exit(77)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import neo98
+import neo
 
 SOURCE = r'''
 #include "host_state_alloc_linux.cpp"
@@ -63,7 +63,7 @@ def main():
         source.write_text(SOURCE)
         subprocess.run(['clang++', '-std=c++17', '-O2', '-pthread', '-I',
                         str(Path(__file__).resolve().parent), str(source), '-o', str(binary)],
-                       env=neo98.tool_environment(), check=True)
+                       env=neo.tool_environment(), check=True)
         subprocess.run([str(binary)], timeout=10, check=True)
     print('ok aligned service pages preserve aliases; fork permits child allocations')
 

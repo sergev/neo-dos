@@ -25,7 +25,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 import arm64_run
 IMPORTS = {
     'KERNEL32': {'ExitProcess': 4, 'GetModuleFileNameA': 12, 'CreateProcessA': 40, 'CreateFileMappingA': 24,
@@ -56,9 +56,9 @@ def run(binary, out, drive, engine):
 
 
 def main():
-    out = neo98.output_directory('dib-section-shared')
+    out = neo.output_directory('dib-section-shared')
     (out / 'e').mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     dlltool = shutil.which('llvm-dlltool', path=env['PATH'])
     assert dlltool
     libraries = []

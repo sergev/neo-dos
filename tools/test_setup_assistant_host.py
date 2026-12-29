@@ -21,7 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import mac_app  # noqa: E402
 import win98_c  # noqa: E402
 import win98_cabs  # noqa: E402
@@ -55,7 +55,7 @@ def expected_checksums(pristine, iso):
 
 
 def main():
-    out = neo98.output_directory('setup-assistant')
+    out = neo.output_directory('setup-assistant')
     for name in os.listdir(out):
         if name != 'results.json':
             path = out / name

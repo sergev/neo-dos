@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'build/dib-api'
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 
 IMPORTS = {
     'KERNEL32': {'ExitProcess': 4, 'GetLastError': 0, 'SetLastError': 4, 'VirtualQuery': 12},
@@ -30,10 +30,10 @@ def test(source=None):
     """Use current sources, or an isolated runtime overlay; generate no shared assets."""
     source = Path(source).resolve() if source else ROOT / 'src'
     OUT.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     env['NEO98_BRIDGE_SOURCE'] = str(source)  # the bridges the tests build (native_build.load_bridge)
     env['UBSAN_OPTIONS'] = 'halt_on_error=1:print_stacktrace=1'
-    python = str(neo98.analysis_python())
+    python = str(neo.analysis_python())
     reports = {}
 
     def run(name, command):

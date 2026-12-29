@@ -13,11 +13,11 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 
 def main():
-    out = neo98.output_directory('code-page-import')
+    out = neo.output_directory('code-page-import')
     binary = out / 'test'
     subprocess.run(['clang++', '-std=c++20', '-O1', '-g', '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined',
                     '-fno-sanitize-recover=all', '-DNEO98_RUNTIME_CONTENT', str(ROOT / 'tools/test_code_page_import.cpp'),

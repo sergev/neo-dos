@@ -32,7 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win16_fixture  # noqa: E402
 import win98_c  # noqa: E402
@@ -42,7 +42,7 @@ EXPECTED = 'tasks=others 1,found 1,instance 1,module 1,name 1,find 1,same 1,size
 
 def main():
     pristine = win98_c.use_pristine()
-    out = neo98.output_directory('task-list')
+    out = neo.output_directory('task-list')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()

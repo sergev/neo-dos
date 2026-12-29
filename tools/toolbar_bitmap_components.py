@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Andreas Horvath
 from pathlib import Path
 import shutil,struct,subprocess,sys
-ROOT=next(p for p in Path(__file__).resolve().parents if(p/'neo98.py').is_file());OUT=ROOT/'build/toolbar-bitmap';sys.path.insert(0,str(ROOT));import neo98
+ROOT=next(p for p in Path(__file__).resolve().parents if(p/'neo.py').is_file());OUT=ROOT/'build/toolbar-bitmap';sys.path.insert(0,str(ROOT));import neo
 IMPORTS={'KERNEL32':{'ExitProcess':4,'GetModuleHandleA':4},'COMCTL32':{'InitCommonControls':0,'ImageList_GetImageCount':4,'ImageList_Destroy':4},'USER32':{'CreateWindowExA':48,'DestroyWindow':4,'SendMessageA':16,'GetWindowLongA':8,'LoadBitmapA':8,'GetDC':4,'UpdateWindow':4,'ReleaseDC':8,'ScreenToClient':8},'GDI32':{'DeleteObject':4,'GetPixel':12}}
 def build_resource(env, output=None):
  output=Path(output) if output is not None else OUT

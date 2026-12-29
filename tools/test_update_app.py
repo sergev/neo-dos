@@ -42,7 +42,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import make_update_feed  # noqa: E402
 import update_app  # noqa: E402
 from native_app import FLAGS, ROOT  # noqa: E402
@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
 
 
 def compile_c(*arguments):
-    subprocess.run([str(word) for word in arguments], cwd=ROOT, env=neo98.tool_environment(), check=True)
+    subprocess.run([str(word) for word in arguments], cwd=ROOT, env=neo.tool_environment(), check=True)
 
 
 class Packages:
@@ -753,7 +753,7 @@ class Host(Case):
 
 REAL = update_app.team, update_app.requirement
 if __name__ == '__main__':
-    WORK = neo98.output_directory('update-app')
+    WORK = neo.output_directory('update-app')
     shutil.rmtree(WORK, ignore_errors=True)
     WORK.mkdir(parents=True)
     PACKAGES = Packages(WORK)

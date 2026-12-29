@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 import subprocess
 from native_app import ROOT
-import neo98
+import neo
 
 root = Path(__file__).resolve().parents[1]
 out = root / 'build/ddhal-shade-caps'
@@ -32,5 +32,5 @@ static_assert(Win98DDHal::PrimCaps::ShadeValue == expected, "incorrect Direct3D 
 static_assert(!(Win98DDHal::PrimCaps::ShadeValue & D3DPSHADECAPS_ALPHAPHONGBLEND), "Phong is not implemented");
 ''')
 subprocess.run(['clang++', '--target=i686-w64-windows-gnu', f'--sysroot={mingw}', '-std=c++17',
-                '-fsyntax-only', '-I' + str(root / 'src'), str(source)], env=neo98.tool_environment(), check=True)
+                '-fsyntax-only', '-I' + str(root / 'src'), str(source)], env=neo.tool_environment(), check=True)
 print('PASS: HAL shading capabilities match named Direct3D flags in mingw-w64')

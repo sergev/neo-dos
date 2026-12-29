@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 from native_app import ROOT, build_host
-import neo98
+import neo
 import win98_c
 
 
@@ -22,7 +22,7 @@ def main():
         __import__('test_support').skip('the release runners of the Mac app')
     out = ROOT / 'build/release-content-tests'
     out.mkdir(exist_ok=True)
-    env = dict(neo98.tool_environment(), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
+    env = dict(neo.tool_environment(), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
                NEO98_HOST_DEADLINE='120')
     dll = win98_c.path(r'C:\WINDOWS\SYSTEM\COMDLG32.DLL')
     font = win98_c.path(r'C:\WINDOWS\FONTS\SSERIFE.FON')

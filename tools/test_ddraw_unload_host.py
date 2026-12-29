@@ -23,7 +23,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tools')]
 import native_app
-import neo98
+import neo
 
 
 def main():
@@ -36,7 +36,7 @@ def main():
     out = ROOT / 'build/ddraw-unload' / (args.cpu + ('-clean' if args.clean else '-orphan'))
     out.mkdir(parents=True, exist_ok=True)
     exe = out / 'DDUNLOAD.EXE'
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     subprocess.run(['i686-w64-mingw32-gcc', str(ROOT / 'tools/ddraw_unload_fixture.c'),
                     '-O1', '-nostartfiles', '-Wl,-e,_mainCRTStartup', '-mwindows',
                     '-lgdi32', '-luser32', '-lkernel32', '-o', str(exe)], check=True, env=env)

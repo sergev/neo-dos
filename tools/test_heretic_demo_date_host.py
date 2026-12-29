@@ -17,7 +17,7 @@ import pefile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 import native_app
 SHA = '29b27cc8cf013d16892f902b4de1c3fba3d743bb11db4602c72697901380be86'
 
@@ -42,7 +42,7 @@ def main():
                                                ','.join(str(b) for b in original) + '};\n')
     definition, library = out / 'KERNEL32.def', out / 'KERNEL32.lib'
     definition.write_text('LIBRARY KERNEL32.DLL\nEXPORTS\nVirtualAlloc@16\nExitProcess@4\n')
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     def run(*command):
         subprocess.run(list(map(str, command)), env=env, stdin=subprocess.DEVNULL, check=True)
     run('llvm-dlltool', '-m', 'i386', '-k', '-d', definition, '-l', library)

@@ -15,8 +15,8 @@ IMPORTS = {'KERNEL32': {'ExitProcess': 4, 'CreateProcessA': 40, 'GetCommandLineA
 
 def build():
     sys.path.insert(0, str(ROOT))
-    import neo98
-    env = neo98.tool_environment()
+    import neo
+    env = neo.tool_environment()
     OUT.mkdir(parents=True, exist_ok=True)
     libs = []
     for dll, functions in IMPORTS.items():

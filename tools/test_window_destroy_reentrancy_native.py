@@ -40,7 +40,7 @@ def _runner_windows():
 
 
 from native_app import ROOT
-import neo98
+import neo
 
 
 OUT = ROOT / 'build/window-destroy-reentrancy'
@@ -48,7 +48,7 @@ OUT = ROOT / 'build/window-destroy-reentrancy'
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     env['UBSAN_OPTIONS'] = 'halt_on_error=1:print_stacktrace=1'
     tree = ast.parse((ROOT / 'tools/native_app.py').read_text())
     sources = next(_native_app().runtime_names(ast.literal_eval(node.value)) for node in ast.walk(tree)
@@ -57,7 +57,7 @@ def main():
                        for target in node.targets))
     sources = [source for source in sources if source != 'user']
     package = Path(subprocess.check_output(
-        [str(neo98.analysis_python()), '-c', 'import unicorn;print(unicorn.__file__)'],
+        [str(neo.analysis_python()), '-c', 'import unicorn;print(unicorn.__file__)'],
         text=True).strip()).parent
     library = package / 'lib' / ('libunicorn.2.dylib' if sys.platform == 'darwin' else 'libunicorn.so.2')
     binary = OUT / 'test-window-destroy-reentrancy'

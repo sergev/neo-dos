@@ -50,10 +50,10 @@ def generate():
         text.append('};')
     (OUT/'fixture-images.h').write_text('\n'.join(text)+'\n')
 def test():
-    sys.path.insert(0,str(ROOT));import neo98
+    sys.path.insert(0,str(ROOT));import neo
     reports={}
     for name,report in [('shell_icons','results.json'),('shell_icons_native','native/results.json')]:
-        run=subprocess.run([str(neo98.analysis_python()),str(ROOT/'tools'/f'test_{name}.py')],capture_output=True,text=True,env=neo98.tool_environment())
+        run=subprocess.run([str(neo.analysis_python()),str(ROOT/'tools'/f'test_{name}.py')],capture_output=True,text=True,env=neo.tool_environment())
         (OUT/f'component-{name}.log').write_text(run.stdout+run.stderr)
         if run.returncode:print(run.stdout+run.stderr)
         run.check_returncode();reports[name]=json.loads((OUT/report).read_text());print(name+': PASS',flush=True)

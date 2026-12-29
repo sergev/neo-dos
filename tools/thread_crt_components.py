@@ -9,7 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 
 
 def test():
@@ -21,8 +21,8 @@ def test():
         ('thread_crt_native', 'build/thread-crt/native/results.json'),
         ('thread_crt_family_native', 'build/thread-crt/family/native/results.json'),
     ):
-        result = subprocess.run([str(neo98.analysis_python()), str(ROOT/'tools'/f'test_{name}.py')],
-                                capture_output=True, text=True, env=neo98.tool_environment())
+        result = subprocess.run([str(neo.analysis_python()), str(ROOT/'tools'/f'test_{name}.py')],
+                                capture_output=True, text=True, env=neo.tool_environment())
         (out/f'{name}.log').write_text(result.stdout + result.stderr)
         if result.returncode:
             print(result.stdout + result.stderr)

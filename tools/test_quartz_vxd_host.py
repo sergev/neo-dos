@@ -41,7 +41,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tools')]
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import shell_fixture  # noqa: E402
 import win98_c  # noqa: E402
 from native_app import build_host  # noqa: E402
@@ -97,7 +97,7 @@ def state_case(out, binary):
 
 
 def main():
-    out = neo98.output_directory('quartz-vxd')
+    out = neo.output_directory('quartz-vxd')
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     got = shell_fixture.run_alone(out, binary, 'quartz_vxd_fixture.c', 'QTZVXD.EXE', 'QTZVXD',
                       ('kernel32', 'user32'))

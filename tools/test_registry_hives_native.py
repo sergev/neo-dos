@@ -39,7 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import import_registry  # noqa: E402
 import win98_c  # noqa: E402
 
@@ -63,7 +63,7 @@ def python_dump(files, target):
 
 
 def main():
-    out = neo98.output_directory('registry-hives')
+    out = neo.output_directory('registry-hives')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     pristine = win98_c.use_pristine()
@@ -71,7 +71,7 @@ def main():
     # for FilterGraph, no BROWSEUI, and no Microsoft Family Logon, so the
     # import adds no LAN card (src/registry_hives.h, Network).
     windows95 = win98_c.kernel_version(pristine) < (4, 10)
-    environment = neo98.tool_environment()
+    environment = neo.tool_environment()
     checks = {}
 
     def check(name, condition):

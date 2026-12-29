@@ -18,7 +18,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 
 
 def main():
@@ -42,7 +42,7 @@ def main():
         source = args.output / 'baseline.mm'
         source.write_text(text)
     binary = args.output / 'test-metal-passes'
-    env = dict(neo98.tool_environment(), MTL_DEBUG_LAYER='1', NEO98_METAL_STATS='1')
+    env = dict(neo.tool_environment(), MTL_DEBUG_LAYER='1', NEO98_METAL_STATS='1')
     subprocess.run(['clang++', '-std=c++17', '-O1', '-fsanitize=address,undefined', '-fobjc-arc',
                     '-I', str(ROOT / 'tools'), str(ROOT / 'tools/test_metal_passes.cpp'),
                     '-x', 'objective-c++', str(source), '-x', 'c++', str(ROOT / 'src/d3d_shader_msl.cpp'),

@@ -24,15 +24,15 @@ def _native_app():
     return _native_app
 
 
-ROOT=Path(__file__).resolve().parents[4] if 'runtime' in str(Path(__file__).parent) else Path(__file__).resolve().parents[1];OUT=ROOT/'build/menu-help';sys.path.insert(0,str(ROOT));import neo98
+ROOT=Path(__file__).resolve().parents[4] if 'runtime' in str(Path(__file__).parent) else Path(__file__).resolve().parents[1];OUT=ROOT/'build/menu-help';sys.path.insert(0,str(ROOT));import neo
 sys.path.insert(0,str(Path(__file__).resolve().parent));import runner_windows
 IMPORTS={'KERNEL32':{'ExitProcess':4,'GetModuleHandleA':4,'WideCharToMultiByte':32},'USER32':{'CreateWindowExA':48,'SendMessageA':16,'DestroyWindow':4,'CreateMenu':0,'AppendMenuA':16,'DestroyMenu':4},'COMCTL32':{'MenuHelp':28}}
 def test(source_root=ROOT):
- source_root=Path(source_root).resolve();OUT.mkdir(exist_ok=True);env=neo98.tool_environment();libs=[];dlltool=shutil.which('llvm-dlltool',path=env['PATH']);assert dlltool
+ source_root=Path(source_root).resolve();OUT.mkdir(exist_ok=True);env=neo.tool_environment();libs=[];dlltool=shutil.which('llvm-dlltool',path=env['PATH']);assert dlltool
  for dll,names in IMPORTS.items():
   definition=OUT/(dll+'.def');lib=OUT/(dll+'.lib');definition.write_text('LIBRARY '+dll+'.DLL\nEXPORTS\n'+''.join(f'{n}@{b}\n'for n,b in names.items()));subprocess.run([dlltool,'-m','i386','-k','-d',str(definition),'-l',str(lib)],env=env,check=True);libs.append(str(lib))
  folder=Path(__file__).parent;obj=OUT/'fixture.obj';exe=OUT/'MENUHELP.EXE';subprocess.run(['clang','--target=i686-pc-windows-msvc','-O1','-ffreestanding','-fno-builtin','-fno-stack-protector','-c',str(folder/'menu_help_fixture.c'),'-o',str(obj)],env=env,check=True);subprocess.run(['lld-link','/entry:mainCRTStartup','/subsystem:console','/timestamp:0','/nodefaultlib','/machine:x86','/out:'+str(exe),str(obj),*libs],env=env,check=True)
- tree=ast.parse((ROOT/'tools/native_app.py').read_text());sources=next(_native_app().runtime_names(ast.literal_eval(n.value))for n in ast.walk(tree)if isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id=='sources'for t in n.targets));package=Path(subprocess.check_output([str(neo98.analysis_python()),'-c','import unicorn;print(unicorn.__file__)'],text=True).strip()).parent;library=package/'lib'/('libunicorn.2.dylib'if sys.platform=='darwin'else'libunicorn.so.2');binary=OUT/'test-menu-help-native'
+ tree=ast.parse((ROOT/'tools/native_app.py').read_text());sources=next(_native_app().runtime_names(ast.literal_eval(n.value))for n in ast.walk(tree)if isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id=='sources'for t in n.targets));package=Path(subprocess.check_output([str(neo.analysis_python()),'-c','import unicorn;print(unicorn.__file__)'],text=True).strip()).parent;library=package/'lib'/('libunicorn.2.dylib'if sys.platform=='darwin'else'libunicorn.so.2');binary=OUT/'test-menu-help-native'
  # The tables of src/ come from setup's drive C: when the runner starts, as
  # in the hosts (tools/runner_windows.py).
  windows,font=runner_windows.prepare(OUT)

@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import setup_win98  # noqa: E402
 from test_support import skip  # noqa: E402
 
@@ -45,11 +45,11 @@ def main():
              *(label for language in setup_win98.LANGUAGES.values() for *_, label in language['dialogs'])]
     for text in said:
         assert text in texts, f'no Spanish text for {text!r}'
-    out = neo98.output_directory('host-text-mac')
+    out = neo.output_directory('host-text-mac')
     out.mkdir(parents=True, exist_ok=True)
     binary = out / 'test-host-text-mac'
     subprocess.run(['clang++', '-std=c++17', '-fobjc-arc', '-Wall', '-Werror', str(TOOLS / 'test_host_text_mac.mm'),
-                    '-framework', 'Foundation', '-o', str(binary)], env=neo98.tool_environment(), check=True)
+                    '-framework', 'Foundation', '-o', str(binary)], env=neo.tool_environment(), check=True)
 
     def run(**settings):
         env = {key: value for key, value in os.environ.items() if key != 'NEO98_LANGUAGE'}

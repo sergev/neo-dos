@@ -17,14 +17,14 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98
+import neo
 import native_app
 
 
 def main():
     out = ROOT / 'build/native-linux'
     out.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     exports = {'GetStdHandle': 4, 'WriteFile': 20, 'ReadFile': 20, 'ExitProcess': 4,
                'GetCommandLineA': 0, 'GetCurrentDirectoryA': 8}
     definition = out / 'cli-kernel32.def'

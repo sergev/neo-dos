@@ -46,7 +46,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import mac_app  # noqa: E402
 import win98_c  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
@@ -133,7 +133,7 @@ def main():
         assert not found, found
         print(f'MAC APP PRIVACY PASS: {len(wanted)} nontrivial probes')
         return 0
-    out = neo98.output_directory('mac-app')
+    out = neo.output_directory('mac-app')
     for name in ('settings', 'logs', 'outside', 'drive-d', 'iso-source', 'copy', 'tmp', 'Neo98.app', 'dmg-mount'):
         shutil.rmtree(out / name, ignore_errors=True)
     binary = ROOT / 'build/native-app/neo98-host'
@@ -289,7 +289,7 @@ def main():
                        + ''.join(f'(deny file-read-data (subpath "{path}"))\n' for path in denied)
                        + f'(allow file-read-data (subpath "{out}"))\n')
     sandbox = ['/usr/bin/sandbox-exec', '-f', str(profile)]
-    probe = subprocess.run([*sandbox, '/bin/cat', str(ROOT / 'neo98.py')], capture_output=True)
+    probe = subprocess.run([*sandbox, '/bin/cat', str(ROOT / 'neo.py')], capture_output=True)
     check('the sandbox denies the checkout', probe.returncode != 0)
     settings.write_text(f'machine = {machine}\nscale = 1\n')
     steps = ['0:wait=Shell_TrayWnd', '1:idle=1500', f'1:open={edit}', '0:wait=|EDIT', '1:idle=1000',

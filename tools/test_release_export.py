@@ -19,7 +19,7 @@ class ExportTest(unittest.TestCase):
             (root / 'tools/release_exclusions.json').write_text('{}')
             (root / 'tools/state_corpus').mkdir()
             (root / 'tools/state_corpus/private.xz').write_bytes(b'private')
-            (root / 'neo98.py').write_text('print("Neo98")')
+            (root / 'neo.py').write_text('print("Neo98")')
             (root / 'docs' / 'bugs').mkdir(parents=True)
             (root / 'docs' / 'bugs' / 'private.txt').write_text('private evidence')
             git = ['git', '-C', str(root), '-c', 'user.name=t', '-c', 'user.email=t@t']
@@ -28,7 +28,7 @@ class ExportTest(unittest.TestCase):
             (root / 'tools/untracked.d').write_text('build output, not tracked')
             target = Path(work) / 'export'
             release.export(root, target)
-            self.assertTrue((target / 'neo98.py').exists())
+            self.assertTrue((target / 'neo.py').exists())
             self.assertFalse((target / 'docs').exists())
             self.assertFalse((target / '.git').exists())
             self.assertFalse((target / 'tools/state_corpus').exists())
@@ -214,17 +214,17 @@ def run():
         import sys
         checkout = Path(__file__).resolve().parents[1]
         sys.path.insert(0, str(checkout))
-        import neo98
+        import neo
         from unittest.mock import patch
-        with patch.object(neo98, 'ROOT', Path('/nonexistent-release-checkout')):
+        with patch.object(neo, 'ROOT', Path('/nonexistent-release-checkout')):
             with self.assertRaisesRegex(RuntimeError, 'unavailable in the public release'):
-                neo98.winmine_assets()
+                neo.winmine_assets()
             for command in ('import-winmine', 'import-dibeng', 'import-text', 'import-user'):
-                with self.subTest(command=command), patch.object(sys, 'argv', ['neo98.py', command]), contextlib.redirect_stderr(io.StringIO()):
+                with self.subTest(command=command), patch.object(sys, 'argv', ['neo.py', command]), contextlib.redirect_stderr(io.StringIO()):
                     with self.assertRaises(SystemExit) as error:
-                        neo98.main()
+                        neo.main()
                     self.assertEqual(error.exception.code, 2)
-        text = (checkout / 'neo98.py').read_text()
+        text = (checkout / 'neo.py').read_text()
         self.assertNotIn('ghid' + 'ra', text.lower())
         excluded = json.loads((checkout / 'tools/release_exclusions.json').read_text())
         for name in ('import_dibeng.py', 'import_text.py', 'import_winmine.py',

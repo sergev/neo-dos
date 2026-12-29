@@ -9,7 +9,7 @@ bring the first to the front and hand it the program they were asked for:
 - the app without arguments (nothing to hand over, the window comes forward),
 - the app with --exe and a guest path,
 - the command line of the development with a program outside the drives,
-- `tools/host_run.py` (`neo98.py win98-run`) with --drive-c,
+- `tools/host_run.py` (`neo.py win98-run`) with --drive-c,
 - once more after the first host restarted the machine (the lock holds across
   the execv).
 
@@ -41,7 +41,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import win98_c  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 from test_mac_app_host import clone_machine  # noqa: E402
@@ -71,7 +71,7 @@ def locked(path):
 
 
 def main():
-    out = neo98.output_directory('single-host')
+    out = neo.output_directory('single-host')
     for name in ('settings', 'logs', 'outside', 'other-c', 'tmp', 'machine'):
         shutil.rmtree(out / name, ignore_errors=True)
     binary = ROOT / 'build/native-app/neo98-host'
@@ -146,7 +146,7 @@ def main():
         check('first host mounts the folder and starts it',
               wait_for(first_log, r'^NEO98 HOST input wait=SciCalc reached', 260))
 
-        # neo98.py win98-run; its session log stays as it is.
+        # neo.py win98-run; its session log stays as it is.
         session = ROOT / 'build/host-session.log'
         before = session.read_bytes() if session.exists() else None
         environment = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy')

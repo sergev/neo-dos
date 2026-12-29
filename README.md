@@ -140,7 +140,7 @@ You need the Xcode Command Line Tools (`xcode-select --install`) and a few packa
 brew install llvm lld cmake ninja pkg-config sdl2 qemu mtools cabextract tesseract
 git clone https://github.com/horvath456/neo98.git
 cd neo98
-python3 neo98.py app
+python3 neo.py app
 ```
 
 This builds `build/Neo98.app`. The first build fetches and compiles a few dependencies, so give it some time.
@@ -157,7 +157,7 @@ sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev libgtk-3-dev \
 git clone https://github.com/horvath456/neo98.git
 cd neo98
 export NEO98_LLVM_BIN=/usr/lib/llvm-18/bin
-python3 neo98.py app --target linux-x64
+python3 neo.py app --target linux-x64
 build/Neo98.AppDir/AppRun
 ```
 

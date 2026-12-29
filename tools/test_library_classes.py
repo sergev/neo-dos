@@ -19,7 +19,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98
+import neo
 import native_app
 import win98_c
 
@@ -27,7 +27,7 @@ import win98_c
 def main():
     out = ROOT / 'build/library-classes'
     out.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     imports = {'KERNEL32': {'LoadLibraryA': 4, 'FreeLibrary': 4, 'GetProcAddress': 8, 'GetModuleHandleA': 4, 'ExitProcess': 4},
                'USER32': {'RegisterClassA': 4, 'DefWindowProcA': 16}}
     libraries = []

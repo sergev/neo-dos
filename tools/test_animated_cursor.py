@@ -17,15 +17,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 
 def main():
-    out = neo98.output_directory('animated-cursor')
+    out = neo.output_directory('animated-cursor')
     binary = out / 'test-animated-cursor'
     subprocess.run(['clang++', '-std=c++20', '-O1', '-g', '-fsanitize=address,undefined', '-fno-sanitize-recover=all',
                     str(ROOT / 'tools/test_animated_cursor.cpp'), '-o', str(binary)],
-                   cwd=ROOT, env=neo98.tool_environment(), check=True)
+                   cwd=ROOT, env=neo.tool_environment(), check=True)
     result = subprocess.run([str(binary)], cwd=ROOT, capture_output=True, text=True)
     print(result.stdout + result.stderr, end='')
     if result.returncode or 'ANIMATED CURSOR PASS' not in result.stdout:

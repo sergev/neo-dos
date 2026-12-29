@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 
 
 def generate():
-    from neo98 import win98_assets
+    from neo import win98_assets
     source = win98_assets()['source']
     out = ROOT / 'build/nls'
     out.mkdir(exist_ok=True)

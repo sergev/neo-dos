@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(neo98_native_linux LANGUAGES CXX ASM)
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$")
-    message(FATAL_ERROR "This build requires Linux x86_64. The macOS build uses neo98.py.")
+    message(FATAL_ERROR "This build requires Linux x86_64. The macOS build uses neo.py.")
 endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

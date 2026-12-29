@@ -21,7 +21,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 IMPORTS = {
     'KERNEL32': {'ExitProcess': 4, 'GetModuleHandleA': 4, 'GetTickCount': 0, 'Sleep': 4},
     'USER32': {'CreateWindowExA': 48, 'PeekMessageA': 20, 'TranslateMessage': 4, 'DispatchMessageA': 4,
@@ -51,9 +51,9 @@ def run(binary, out, drive, engine):
 
 
 def main():
-    out = neo98.output_directory('sibling-label-paint')
+    out = neo.output_directory('sibling-label-paint')
     (out / 'e').mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     dlltool = shutil.which('llvm-dlltool', path=env['PATH'])
     assert dlltool
     libraries = []

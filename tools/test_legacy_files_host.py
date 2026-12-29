@@ -15,16 +15,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import neo98
+import neo
 import win98_c
 from native_app import ROOT, build_host
 from test_device_manager_host import host, failures
 
 
 def main():
-    out = neo98.output_directory('legacy-files-host')
+    out = neo.output_directory('legacy-files-host')
     out.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     names = {}
     objects = []
     checks = 0

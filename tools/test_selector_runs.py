@@ -21,12 +21,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     sys.path.insert(0, str(ROOT))
-    import neo98
+    import neo
     out = ROOT / 'build/selector-runs'
     out.mkdir(parents=True, exist_ok=True)
     binary = out / 'selector-runs'
     subprocess.run(['clang++', '-std=c++17', '-O1', '-g', str(ROOT / 'tools/test_selector_runs.cpp'), '-o',
-                    str(binary)], cwd=ROOT, env=neo98.tool_environment(), check=True)
+                    str(binary)], cwd=ROOT, env=neo.tool_environment(), check=True)
     result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=120)
     print((result.stdout + result.stderr).rstrip())
     return 0 if not result.returncode and 'SELECTOR RUNS PASS' in result.stdout else 1

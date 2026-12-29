@@ -20,7 +20,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 
 IMPORTS = {
     'KERNEL32': {'GetModuleHandleA': 4, 'ExitProcess': 4},
@@ -32,7 +32,7 @@ IMPORTS = {
 
 
 def fixture(out):
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     libraries = []
     for dll, names in IMPORTS.items():
         definition, library = out / (dll + '.def'), out / (dll + '.lib')
@@ -67,7 +67,7 @@ def main():
     case = args.engine + '-' + args.mode
     case += '-native' if args.native else ''
     case += '-resize' if args.resize else ''
-    out = neo98.output_directory('seamless-exposure') / case
+    out = neo.output_directory('seamless-exposure') / case
     out.mkdir(parents=True, exist_ok=True)
     exe = fixture(out)
     drive = out / 'c'

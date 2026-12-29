@@ -25,11 +25,11 @@ def _native_app():
     return _native_app
 
 
-sys.path.insert(0,str(ROOT));import neo98
+sys.path.insert(0,str(ROOT));import neo
 sys.path.insert(0,str(ROOT/'tools'));import runner_windows
 
 def test(source_root=ROOT):
- OUT.mkdir(exist_ok=True);env=neo98.tool_environment();libs=[]
+ OUT.mkdir(exist_ok=True);env=neo.tool_environment();libs=[]
  dlltool=shutil.which('llvm-dlltool',path=env['PATH']);assert dlltool
  for dll,functions in IMPORTS.items():
   definition=OUT/(dll+'.def');lib=OUT/(dll+'.lib')
@@ -50,7 +50,7 @@ def test(source_root=ROOT):
               if isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id=='sources'for t in n.targets))
  if (source_root/'native-sources.json').exists():sources=json.loads((source_root/'native-sources.json').read_text())
  sources=[s for s in sources if s!='user']
- package=Path(subprocess.check_output([str(neo98.analysis_python()),'-c','import unicorn;print(unicorn.__file__)'],text=True).strip()).parent
+ package=Path(subprocess.check_output([str(neo.analysis_python()),'-c','import unicorn;print(unicorn.__file__)'],text=True).strip()).parent
  library=package/'lib'/('libunicorn.2.dylib'if sys.platform=='darwin'else'libunicorn.so.2')
  binary=OUT/'test-menu-ownerdraw-native'
  # The tables of src/ come from setup's drive C: when the runner starts, as

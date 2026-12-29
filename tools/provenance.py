@@ -11,7 +11,7 @@ until somebody deleted the record by hand.
 
 The table below closes that: each provenance file names its generator scripts
 and the local inputs they read. `stamp` writes their hashes into the record,
-`changed` answers whether any of them differs today. neo98.py regenerates in
+`changed` answers whether any of them differs today. neo.py regenerates in
 that case and still treats a header that differs while the generators are
 unchanged as a hand edit, which stays an error.
 
@@ -25,7 +25,7 @@ import json
 from pathlib import Path
 
 # Outside a checkout (the setup files of the app bundle) the folder above tools/.
-ROOT = next((p for p in Path(__file__).resolve().parents if (p / 'neo98.py').is_file()),
+ROOT = next((p for p in Path(__file__).resolve().parents if (p / 'neo.py').is_file()),
             Path(__file__).resolve().parents[1])
 
 # provenance file -> (generator scripts, local inputs), both relative to ROOT.

@@ -18,7 +18,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-import neo98
+import neo
 from native_app import ROOT
 import win16_fixture
 import win98_c
@@ -31,7 +31,7 @@ def run(binary, out, pristine, source, program, modules, written_name, deadline=
     subprocess.run(['cp', '-a', '--reflink=auto', f'{pristine}/.', str(drive)], check=True)
     if drive.is_symlink():
         raise SystemExit(f'{drive} is a link')
-    win16_fixture.assemble(ROOT / 'tools' / source, out / program, program.split('.')[0], neo98.tool_environment(),
+    win16_fixture.assemble(ROOT / 'tools' / source, out / program, program.split('.')[0], neo.tool_environment(),
                            modules=modules, stack=0x2000)
     shutil.copyfile(out / program, drive / program)
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', NEO98_HOST_DEADLINE=deadline,

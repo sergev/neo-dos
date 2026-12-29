@@ -10,7 +10,7 @@ this child's CPU time. test_user_scanout separately verifies direct writes.
 import argparse, hashlib, json, os, resource, shutil, subprocess, sys, time
 from pathlib import Path
 sys.path[:0]=[str(Path(__file__).resolve().parent),str(Path(__file__).resolve().parents[1])]
-import neo98
+import neo
 from native_app import ROOT
 from ui_clipboard_test_support import fixture
 
@@ -28,7 +28,7 @@ def main():
   samples=[]
   for n in range(3):
    log=out/f'{a.name}-{n}.log'
-   env=dict(neo98.tool_environment(),SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',NEO98_HOST_DEADLINE='45',NEO98_CPU='fex' if sys.platform == 'darwin' else 'native',NEO98_SETTINGS_DIR=str(out/'settings'),NEO98_LOG_DIR=str(out/'logs'))
+   env=dict(neo.tool_environment(),SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',NEO98_HOST_DEADLINE='45',NEO98_CPU='fex' if sys.platform == 'darwin' else 'native',NEO98_SETTINGS_DIR=str(out/'settings'),NEO98_LOG_DIR=str(out/'logs'))
    with log.open('w') as stream:
     before=resource.getrusage(resource.RUSAGE_CHILDREN);started=time.monotonic()
     proc=subprocess.Popen([a.host,'-',ROOT/'build/generated/notepad-fixedsys.fnt','--exe','C:\\SCANCPU.EXE','--system-tree',private,'--drive-c',private,'--no-registry-file','--quiet'],stdout=stream,stderr=subprocess.STDOUT,env=env)

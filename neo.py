@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """NEO98 on macOS ARM64 and Linux x64: MS-DOS 7.1 on a machine of its own.
 
-`python3 neo98.py setup` installs it from the two installation disks, `run`
+`python3 neo.py setup` installs it from the two installation disks, `run`
 (or no command) starts it, `build` only builds the program. The commands for
 Windows 98 programs, until that code goes, begin with win98-.
 """
@@ -115,7 +115,7 @@ def winmine_assets():
         if not exe.exists() and (BUILD / "winmine/WINMINE.EXE").exists():
             exe = BUILD / "winmine/WINMINE.EXE"
         if not exe.exists():
-            raise RuntimeError("Import WINMINE 4.0.0.950 first: python3 neo98/neo98.py "
+            raise RuntimeError("Import WINMINE 4.0.0.950 first: python3 neo98/neo.py "
                                "import-winmine --winmine-exe /path/to/winmine.exe")
         import_winmine(exe)
     return generated_assets("winmine-provenance.json", regenerate,
@@ -319,7 +319,7 @@ def source_revision(short=False):
 
 def tool_environment():
     env = os.environ.copy()
-    # Tests and tools play no sound; the user hears only `neo98.py run`.
+    # Tests and tools play no sound; the user hears only `neo.py run`.
     env.setdefault("SDL_AUDIODRIVER", "dummy")
     candidates = []
     if env.get("NEO98_LLVM_BIN"):
@@ -487,7 +487,7 @@ def dos_command(args):
         disks = [str(installed)]
     if not disks and not args.floppy:
         raise RuntimeError("MS-DOS is not installed yet. Install it with: "
-                           "python3 neo98.py setup --floppy1 disk1.img --floppy2 disk2.img")
+                           "python3 neo.py setup --floppy1 disk1.img --floppy2 disk2.img")
     command = [str(binary)]
     for option, values in (("--disk", disks), ("--floppy", args.floppy), ("--machine", args.machine)):
         for value in values:
@@ -501,10 +501,10 @@ def dos_command(args):
 
 def main():
     # The SDK for ARM64 applications has arguments of its own:
-    # neo98.py sdk-build source.c -o program.exe [--gui]. docs/ARM64-APPS.md.
+    # neo.py sdk-build source.c -o program.exe [--gui]. docs/ARM64-APPS.md.
     if len(sys.argv) > 1 and sys.argv[1] == "sdk-build":
         from tools import arm64_sdk
-        sys.argv = ["neo98.py sdk-build", *sys.argv[2:]]
+        sys.argv = ["neo.py sdk-build", *sys.argv[2:]]
         return arm64_sdk.main()
     parser = argparse.ArgumentParser(
         description="NEO98: MS-DOS 7.1 on macOS ARM64 or Linux x64. Without a command: run.",
@@ -623,7 +623,7 @@ def main():
             return test_host([])
         if args.command in ("app", "dmg"):
             if sys.platform.startswith("linux"):
-                if args.command == "dmg": raise RuntimeError("DMG is a macOS format. On Linux, use neo98.py app.")
+                if args.command == "dmg": raise RuntimeError("DMG is a macOS format. On Linux, use neo.py app.")
                 return subprocess.call([str(analysis_python()), str(ROOT / "tools/linux_app.py"),
                                         *(["--no-build"] if args.no_build else [])])
             # Runtime resources are imported only when the user runs setup.

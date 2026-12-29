@@ -1,6 +1,6 @@
 # Building Neo98
 
-Everything goes through one script, `neo98.py`, in the top folder of the
+Everything goes through one script, `neo.py`, in the top folder of the
 repository. It fetches the dependencies, builds the app and runs it.
 
 ## macOS
@@ -15,8 +15,8 @@ brew install llvm lld cmake ninja pkg-config sdl2
 Then, from the repository folder:
 
 ```sh
-python3 neo98.py app    # build/Neo98.app
-python3 neo98.py dmg    # build/Neo98.dmg, the disk image for the releases
+python3 neo.py app    # build/Neo98.app
+python3 neo.py dmg    # build/Neo98.dmg, the disk image for the releases
 ```
 
 The first build downloads FEX, Unicorn, DOSBox Pure and a few smaller
@@ -34,7 +34,7 @@ same installation runs with:
 
 ```sh
 brew install qemu mtools cabextract tesseract
-python3 neo98.py win98-setup --iso '/path/to/Windows 98 Second Edition.iso'
+python3 neo.py win98-setup --iso '/path/to/Windows 98 Second Edition.iso'
 ```
 
 Setup asks for the product key without showing it, installs Windows in the
@@ -44,11 +44,11 @@ somewhere else, set `NEO98_WIN98_ROOT` to it.
 ## Running from the command line
 
 ```sh
-python3 neo98.py win98-run                                # the Windows desktop
-python3 neo98.py win98-run --app mspaint                  # Paint
-python3 neo98.py win98-run --exe 'C:\WINDOWS\NOTEPAD.EXE' # any program by its Windows path
-python3 neo98.py win98-run --seamless                     # every program in its own Mac window
-python3 neo98.py win98-run --drive 'D=/path/to/folder' --cdrom /path/to/game.iso
+python3 neo.py win98-run                                # the Windows desktop
+python3 neo.py win98-run --app mspaint                  # Paint
+python3 neo.py win98-run --exe 'C:\WINDOWS\NOTEPAD.EXE' # any program by its Windows path
+python3 neo.py win98-run --seamless                     # every program in its own Mac window
+python3 neo.py win98-run --drive 'D=/path/to/folder' --cdrom /path/to/game.iso
 ```
 
 `win98-run` builds first when something changed; add `--no-build` to skip that.
@@ -165,8 +165,8 @@ sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev libgtk-3-dev \
     cmake python3-venv pkg-config zlib1g-dev xwayland \
     qemu-system-x86 mtools cabextract tesseract-ocr
 export NEO98_LLVM_BIN=/usr/lib/llvm-18/bin
-python3 neo98.py win98-setup --iso '/path/to/Windows 98 Second Edition.iso'
-python3 neo98.py win98-run --gpu none
+python3 neo.py win98-setup --iso '/path/to/Windows 98 Second Edition.iso'
+python3 neo.py win98-run --gpu none
 ```
 
 The window uses GTK and SDL 2 under X11 or XWayland.
@@ -190,10 +190,10 @@ well and drop `--gpu none`; Vulkan is the default on Linux:
 
 ```sh
 sudo apt install libvulkan-dev libshaderc-dev glslang-tools mesa-vulkan-drivers
-python3 neo98.py win98-run
+python3 neo.py win98-run
 ```
 
-`python3 neo98.py app --target linux-x64` packs everything into
+`python3 neo.py app --target linux-x64` packs everything into
 `build/Neo98.AppDir`, including shaderc, which the Vulkan renderer uses to
 compile shaders while a game runs. Start it with `build/Neo98.AppDir/AppRun`,
 or run `AppRun --install-launcher` once to add Neo98 to your desktop's app

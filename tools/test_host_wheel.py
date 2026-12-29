@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98
+import neo
 from native_app import build_host
 import win98_c
 import first_logon
@@ -19,8 +19,8 @@ win98_c.use_pristine()
 
 
 def main():
-    out = neo98.output_directory('host-wheel')
-    env = neo98.tool_environment()
+    out = neo.output_directory('host-wheel')
+    env = neo.tool_environment()
     libraries = []
     imports = {'KERNEL32': {'ExitProcess': 4}, 'USER32': {
         'RegisterClassA': 4, 'CreateWindowExA': 48, 'DefWindowProcA': 16,

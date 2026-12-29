@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import sys
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
-import neo98
+import neo
 from native_app import ROOT, build_host
 import native_app
 from ui_clipboard_test_support import fixture
@@ -19,7 +19,7 @@ from ui_clipboard_test_support import fixture
 def main():
     out = ROOT / 'build/desktop-wallpaper-host'
     out.mkdir(parents=True, exist_ok=True)
-    env = dict(neo98.tool_environment(), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
+    env = dict(neo.tool_environment(), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
                NEO98_HOST_DEADLINE='40', NEO98_SETTINGS_DIR=str(out/'settings'), NEO98_LOG_DIR=str(out/'logs'))
     imports = {'KERNEL32': ['ExitProcess@4', 'CreateFileA@28', 'WriteFile@20', 'CloseHandle@4',
                            'GetModuleFileNameA@12', 'GetCommandLineA@0', 'CreateProcessA@40',
@@ -58,7 +58,7 @@ def main():
         results.append({'cpu': cpu, 'status': 'PASS'})
         print(cpu, 'wallpaper PASS', flush=True)
     (out/'results.json').write_text(json.dumps({'host_sha256': hashlib.sha256(host.read_bytes()).hexdigest(),
-        'revision': neo98.source_revision(),
+        'revision': neo.source_revision(),
         'tests': results}, indent=2)+'\n')
 
 

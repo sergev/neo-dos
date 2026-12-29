@@ -8,7 +8,7 @@ import subprocess
 import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tools')]
-import neo98
+import neo
 from native_app import build_fast
 from ui_clipboard_test_support import fixture
 import win98_c
@@ -23,7 +23,7 @@ for mode, extra in [('direct', []), ('gated', ['--no-fast-gates']), ('traced', [
     path = out / (mode + '.log')
     with path.open('w') as log:
         p = subprocess.Popen([str(runner), str(exe), str(ROOT / 'build/generated/notepad-fixedsys.fnt'),
-                              '--time-limit', '15', *extra], env=neo98.tool_environment(),
+                              '--time-limit', '15', *extra], env=neo.tool_environment(),
                              stdout=log, stderr=subprocess.STDOUT)
         try: code = p.wait(timeout=45)
         except subprocess.TimeoutExpired:

@@ -15,7 +15,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98
+import neo
 import arm64_run
 import native_app
 
@@ -35,7 +35,7 @@ if fex:
 binary = out / ('test-fex' if fex else 'test-unicorn')
 subprocess.run(['clang++', *flags, *map(str, sources), *extra, str(library),
                 '-Wl,-rpath,' + str(library.parent), '-o', str(binary)],
-               cwd=ROOT, env=neo98.tool_environment(), check=True)
+               cwd=ROOT, env=neo.tool_environment(), check=True)
 for stride in [8192, 1048576]:
     result = arm64_run.run([str(binary), str(stride)], timeout=60,
                            env=dict(os.environ, NEO98_FEX_DEBUG='1'), cwd=ROOT)

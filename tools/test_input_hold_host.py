@@ -22,7 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import win98_c  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,7 +39,7 @@ STEPS = {
 
 
 def build_fixture(out):
-    env, libs = neo98.tool_environment(), []
+    env, libs = neo.tool_environment(), []
 
     def run(*args):
         subprocess.run(list(map(str, args)), env=env, check=True)
@@ -87,7 +87,7 @@ def main():
     parser.add_argument('--drive', type=Path, help='an installed drive C:, copied for the test')
     args = parser.parse_args()
     drive = args.drive or win98_c.use_pristine()
-    out = neo98.output_directory('input-hold-host')
+    out = neo.output_directory('input-hold-host')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     exe = build_fixture(out)

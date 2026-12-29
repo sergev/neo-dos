@@ -15,13 +15,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 out = ROOT / 'build/refresh-rate'
 out.mkdir(parents=True, exist_ok=True)
 binary = out / 'test-refresh-rate'
 subprocess.run(['clang++', '-std=c++17', '-O1', '-g', '-fsanitize=address,undefined',
                 str(ROOT / 'tools/test_refresh_rate.cpp'), '-o', str(binary)],
-               check=True, env=neo98.tool_environment(), cwd=ROOT)
+               check=True, env=neo.tool_environment(), cwd=ROOT)
 with tempfile.TemporaryDirectory(dir=out) as folder:
     sys.exit(subprocess.run([str(binary), folder], cwd=ROOT, timeout=60).returncode)

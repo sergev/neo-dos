@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,14 +26,14 @@ def main():
     if sys.platform != 'darwin':
         print('skipped: macOS only')
         return 0
-    out = neo98.output_directory('camera-frames')
+    out = neo.output_directory('camera-frames')
     out.mkdir(parents=True, exist_ok=True)
     binary = out / 'camera-frames'
     subprocess.run(['clang++', '-std=c++20', '-fobjc-arc', '-O1', '-g', '-I', str(ROOT / 'tools'), '-I', str(ROOT / 'src'),
                     str(ROOT / 'tools/test_camera_frames.mm'), '-o', str(binary),
                     '-framework', 'AppKit', '-framework', 'CoreWLAN', '-framework', 'CoreLocation', '-framework', 'IOKit',
                     '-framework', 'AVFoundation', '-framework', 'CoreMedia', '-framework', 'CoreVideo'],
-                   env=neo98.tool_environment(), check=True)
+                   env=neo.tool_environment(), check=True)
     result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=60)
     print(result.stdout + result.stderr)
     return 0 if result.returncode == 0 and 'CAMERA FRAMES PASS' in result.stdout else 1

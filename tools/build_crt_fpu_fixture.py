@@ -4,8 +4,8 @@
 """Build only the focused CRT FPU guest; runtime linkage belongs to integration."""
 from pathlib import Path
 import sys,subprocess,hashlib,json
-ROOT=next(p for p in Path(__file__).resolve().parents if(p/'neo98.py').is_file());OUT=ROOT/'build/crt-fpu';sys.path.insert(0,str(ROOT));import neo98
-OUT.mkdir(parents=True,exist_ok=True);env=neo98.tool_environment();libs=[]
+ROOT=next(p for p in Path(__file__).resolve().parents if(p/'neo.py').is_file());OUT=ROOT/'build/crt-fpu';sys.path.insert(0,str(ROOT));import neo
+OUT.mkdir(parents=True,exist_ok=True);env=neo.tool_environment();libs=[]
 for dll,names in {'KERNEL32':['ExitProcess@4','GetModuleHandleA@4','GetProcAddress@8'],'MSVCRT':['_ftol','_fpreset','_statusfp','_clearfp']}.items():
  d=OUT/(dll+'.def');lib=OUT/(dll+'.lib');d.write_text('LIBRARY '+dll+'.DLL\nEXPORTS\n'+'\n'.join(names)+'\n');cmd=['llvm-dlltool','-m','i386','-d',str(d),'-l',str(lib)];cmd+=['-k']if dll=='KERNEL32'else[];subprocess.run(cmd,env=env,check=True);libs.append(str(lib))
 source=Path(__file__).resolve().with_name('crt_fpu_fixture.c');obj=OUT/'fixture.obj';exe=OUT/'CRTFPU.EXE'

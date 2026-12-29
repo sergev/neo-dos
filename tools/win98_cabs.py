@@ -12,7 +12,7 @@ starts the Windows 98 Tour out of WINDOWS\\OPTIONS\\CABS\\TOUR, else out of
 TOUR below SourcePath, and asks for the CD when DISCOVER.EXE is in neither.
 A computer maker's preinstallation copies the WIN98 folder with its TOUR to
 C:\\WINDOWS\\OPTIONS\\CABS and points SourcePath at it; this
-step does the same with the checked ISO of `neo98.py win98-setup`, so no prompt for
+step does the same with the checked ISO of `neo.py win98-setup`, so no prompt for
 the CD comes. The value goes into the registry change journal beside the
 folder, the layer the runtime replays over the imported hives, and the step
 notes itself in the done-marker so it runs once. README.md.

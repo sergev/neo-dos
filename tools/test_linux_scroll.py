@@ -5,13 +5,13 @@ import os
 from pathlib import Path
 import subprocess
 from native_app import ROOT
-import neo98
+import neo
 import win98_c
 
 
 def main():
     win98_c.use_pristine();out=ROOT/'build/native-linux/scroll';out.mkdir(parents=True,exist_ok=True)
-    env=neo98.tool_environment();libraries=[]
+    env=neo.tool_environment();libraries=[]
     imports={'KERNEL32':{'ExitProcess':4},'USER32':{'RegisterClassA':4,'CreateWindowExA':48,'DefWindowProcA':16,
         'SetFocus':4,'SetCapture':4,'GetMessageA':16,'DispatchMessageA':4,'SetWindowTextA':8,'SetForegroundWindow':4}}
     for dll,names in imports.items():

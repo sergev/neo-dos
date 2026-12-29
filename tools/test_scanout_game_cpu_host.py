@@ -7,7 +7,7 @@ import hashlib,json,os,re,resource,shutil,subprocess,sys,time
 from test_support import require_file
 from pathlib import Path
 sys.path[:0]=[str(Path(__file__).resolve().parent),str(Path(__file__).resolve().parents[1])]
-import neo98
+import neo
 from native_app import ROOT
 
 def main():
@@ -22,7 +22,7 @@ def main():
  (private/'AC/settings.ini').write_text('[Audio]\nmaster_volume = 0\n')
  try:
   if subprocess.run(__import__('test_support').other_hosts_command(),capture_output=True).returncode==0:__import__('test_support').skip('exclusive host access is unavailable: another neo98-host is active')
-  env=dict(neo98.tool_environment(),SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',NEO98_CPU='fex',NEO98_HOST_STATS='1',NEO98_HOST_INPUT=f'28:shot={out}/frame.ppm;30:menu=quit',NEO98_HOST_DEADLINE='50',NEO98_SETTINGS_DIR=str(out/'settings'),NEO98_LOG_DIR=str(out/'logs'))
+  env=dict(neo.tool_environment(),SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy',NEO98_CPU='fex',NEO98_HOST_STATS='1',NEO98_HOST_INPUT=f'28:shot={out}/frame.ppm;30:menu=quit',NEO98_HOST_DEADLINE='50',NEO98_SETTINGS_DIR=str(out/'settings'),NEO98_LOG_DIR=str(out/'logs'))
   with (out/'host.log').open('w') as log:
    before=resource.getrusage(resource.RUSAGE_CHILDREN);started=time.monotonic()
    child=subprocess.Popen([a.host.resolve(),'-',ROOT/'build/generated/notepad-fixedsys.fnt','--exe','C:\\AC\\ACWIN.EXE','--command','ACWIN.EXE --profile --log','--system-tree',private,'--drive-c',private,'--no-registry-file','--quiet'],env=env,stdout=log,stderr=subprocess.STDOUT)

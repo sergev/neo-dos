@@ -7,7 +7,7 @@ import subprocess
 import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / 'tools'))
-import neo98
+import neo
 from native_app import build_host
 SOURCE = r'''
 /* No C library is linked (/nodefaultlib); some clang versions still call
@@ -74,7 +74,7 @@ void mainCRTStartup(void) {
 '''
 def main():
     out = ROOT / 'build/accelerator-module'; out.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     libs=[]
     imports={'KERNEL32':{'ExitProcess':4,'LoadLibraryExA':12,'GetModuleHandleA':4},
              'USER32':{'LoadAcceleratorsA':8,'CopyAcceleratorTableA':12,'DestroyAcceleratorTable':4,

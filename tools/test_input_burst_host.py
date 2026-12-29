@@ -26,7 +26,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import first_logon  # noqa: E402
 import win98_c  # noqa: E402
@@ -36,7 +36,7 @@ TEXT = ('Typing ahead of the program. ' * 14)[:400]
 
 def main():
     win98_c.use_pristine()
-    out = neo98.output_directory('input-burst-host')
+    out = neo.output_directory('input-burst-host')
     drive, registry = first_logon.clone(out / 'session')
     binary = ROOT / 'build/native-app/neo98-host'
     if '--no-build' not in sys.argv:
@@ -46,7 +46,7 @@ def main():
     steps = ['0:wait=Shell_TrayWnd', '0:idle=300', '0:guestopen=C:\\WINDOWS\\NOTEPAD.EXE', '0:wait=Notepad',
              '0:idle=300', f'0:type={TEXT}', '0:idle=300', f'0:shot={shot}', '0:wait=Notepad|Untitled - Notepad',
              '0:close=Untitled - Notepad', '0:wait=#32770|Notepad', '0:type=n', '0:idle=300', '0:menu=quit']
-    env = dict(neo98.tool_environment(), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
+    env = dict(neo.tool_environment(), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
                NEO98_HOST_INPUT=';'.join(steps), NEO98_HOST_DEADLINE='300',
                NEO98_SETTINGS_DIR=str(out / 'settings'), NEO98_LOG_DIR=str(out / 'logs'))
     for key in ('NEO98_HOST_ATTACHED', 'NEO98_HOST_MENU'):

@@ -73,7 +73,7 @@ def installed():
 
 
 def install(runner=None):
-    import neo98
+    import neo
     from native_app import build_fast
     installer = download()
     runner = runner or build_fast('probe_application.cpp', 'probe-smoke')
@@ -86,7 +86,7 @@ def install(runner=None):
                              '--drive-c', str(BASE / 'drive-c'), '--registry', str(BASE / 'registry.dat'),
                              '--drive-readonly', f'D={DOWNLOADS}', '--host-clock', '--no-idle-stop',
                              '--time-limit', '360', '--click-script', str(script)],
-                            env=neo98.tool_environment(), capture_output=True, text=True, timeout=3600)
+                            env=neo.tool_environment(), capture_output=True, text=True, timeout=3600)
     (BASE / 'install.log').write_text(result.stdout + result.stderr)
     if not (BASE / 'drive-c' / EXE).is_file():
         raise SystemExit(f'RetroZilla did not install; see {BASE / "install.log"}')

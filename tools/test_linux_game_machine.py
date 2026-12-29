@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 from native_app import ROOT
 from test_host_clipboard import build_fixture
-import neo98
+import neo
 import win98_c
 
 def main():
@@ -33,7 +33,7 @@ int main(int argc, char **argv) {
 }
 ''')
     helper=out/'create'; binary=ROOT/'build/native-app/neo98-host'
-    subprocess.run(['clang++','-std=c++17','-O1','-I'+str(ROOT),str(source),'-o',str(helper)],check=True,env=neo98.tool_environment())
+    subprocess.run(['clang++','-std=c++17','-O1','-I'+str(ROOT),str(source),'-o',str(helper)],check=True,env=neo.tool_environment())
     folder=Path(subprocess.check_output([str(helper),str(root),str(prog),str(binary)],text=True).strip())
     (out/'folder.txt').write_text(str(folder))
     env=dict(os.environ,NEO98_CLIPBOARD='private',NEO98_HOST_INPUT='2:menu=quit',NEO98_TRACE_CPU='1')

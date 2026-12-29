@@ -30,7 +30,7 @@ SHELL32 and COMDLG32, so the four small profiles carry `system_tree` as well.
 loader finds their DLLs in the imported Win98 tree the way Win98 searches, so
 the profile only names the program and the test steps. The runners mount that
 tree with `--system-tree`. An application needs no
-profile at all to start: `python3 neo98.py host --exe "C:\\WINDOWS\\SOL.EXE"`.
+profile at all to start: `python3 neo.py host --exe "C:\\WINDOWS\\SOL.EXE"`.
 """
 
 ACCESSORIES = '::/PROGRA~1/ACCESS~1'

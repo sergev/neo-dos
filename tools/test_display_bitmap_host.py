@@ -26,7 +26,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import disk_room
-import neo98
+import neo
 import native_app
 import win98_c
 
@@ -43,7 +43,7 @@ def main():
     disk_room.require(8.0)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     exe = out / 'PROBE.EXE'
-    environment = neo98.tool_environment()
+    environment = neo.tool_environment()
     subprocess.run(['i686-w64-mingw32-gcc', '-O1', '-ffreestanding', '-fno-builtin', '-nostdlib',
                     '-Wl,--entry,_mainCRTStartup', '-Wl,--no-insert-timestamp', '-o', str(exe),
                     str(ROOT / 'tools/display_bitmap_fixture.c'), '-luser32', '-lgdi32', '-lkernel32'],

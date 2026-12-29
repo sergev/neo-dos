@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import state_layout as layout
 from native_app import ROOT
-import neo98
+import neo
 
 
 def main():
@@ -22,7 +22,7 @@ State state;
 unsigned long scratch() { using Local = __UINTPTR_TYPE__; return Local(&Example::state); }
 ''')
         subprocess.run(['clang++', '-std=c++17', '-g', '-O0', '-c', str(source), '-o', str(obj)],
-                       env=neo98.tool_environment(), check=True)
+                       env=neo.tool_environment(), check=True)
         def read():
             unit, table = layout.Unit(str(source), obj), {}
             reached = set()

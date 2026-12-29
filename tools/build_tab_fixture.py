@@ -7,8 +7,8 @@ import argparse, hashlib, json, subprocess, sys
 SOURCE=Path(__file__).resolve().parents[1]
 IMPORTS={'KERNEL32':{'ExitProcess':4,'GetModuleHandleA':4},'COMCTL32':{'InitCommonControlsEx':4},'USER32':{'RegisterClassA':4,'CreateWindowExA':48,'DefWindowProcA':16,'DestroyWindow':4,'SendMessageA':16,'SetWindowTextA':8,'SetFocus':4,'GetMessageA':16,'TranslateMessage':4,'DispatchMessageA':4}}
 def build(root,out):
- sys.path.insert(0,str(root));import neo98
- env=neo98.tool_environment();out.mkdir(parents=True,exist_ok=True);libs=[]
+ sys.path.insert(0,str(root));import neo
+ env=neo.tool_environment();out.mkdir(parents=True,exist_ok=True);libs=[]
  def run(a):subprocess.run(list(map(str,a)),env=env,check=True)
  for dll,entries in IMPORTS.items():
   definition=out/(dll+'.def');library=out/(dll+'.lib');definition.write_text('LIBRARY '+dll+'.DLL\nEXPORTS\n'+''.join(f'{name}@{count}\n'for name,count in entries.items()));run(['llvm-dlltool','-m','i386','-k','-d',definition,'-l',library]);libs.append(library)

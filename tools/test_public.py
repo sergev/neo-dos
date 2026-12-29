@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / 'tools'
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(TOOLS))
-import neo98  # noqa: E402
+import neo  # noqa: E402
 
 EXPECTATIONS = TOOLS / 'public_tests.json'
 WINDOWS_DATA = 'Runtime objects need generated Windows data'
@@ -120,7 +120,7 @@ def run(python, script, objects, out_root, timeout, no_windows):
     for private in (settings, logs):
         shutil.rmtree(private, ignore_errors=True)
         private.mkdir(parents=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     env.update(NEO98_WIN98_ROOT=str(no_windows), NEO98_SETTINGS_DIR=str(settings),
                NEO98_LOG_DIR=str(logs), SDL_AUDIODRIVER='dummy',
                SDL_VIDEODRIVER=os.environ.get('SDL_VIDEODRIVER', 'dummy'))
@@ -156,7 +156,7 @@ def run(python, script, objects, out_root, timeout, no_windows):
         status = 'PASS'
     elif code == 77 or PRIVATE_TOOLS in output:
         # 77: the test skipped itself; the other needs the generators that
-        # stay in the private repository (neo98.generated_assets).
+        # stay in the private repository (neo.generated_assets).
         status = 'SKIP'
     elif (NEEDS_WINDOWS.search(output) or script.name in NEEDS_FOLDER or str(no_windows) in output or
           (not (ROOT / 'build/win98-c').exists() and str(ROOT / 'build/win98-c') in output)):
@@ -194,9 +194,9 @@ def main(argv=None):
     expectations = json.loads(EXPECTATIONS.read_text()) if EXPECTATIONS.exists() else {}
     known = expectations.get(options.platform, {}).get('known_failures', {})
 
-    out_root = neo98.output_directory('public-tests')
+    out_root = neo.output_directory('public-tests')
     no_windows = out_root / 'no-windows'  # never created: drive C: is absent on purpose
-    python = neo98.analysis_python()
+    python = neo.analysis_python()
     try:
         from native_app import object_directory
         objects = object_directory()

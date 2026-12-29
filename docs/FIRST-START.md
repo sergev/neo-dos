@@ -6,7 +6,7 @@ stubs of Active Setup, and the first start of EXPLORER.EXE runs them before
 the desktop is there (RUNONCE.EXE for each INF section of the user, then
 the RunOnce list: the Control Panel's cache, GRPCONV, the index of Windows
 Help, PIFMGR's registry entries, ...). `tools/first_logon.py` runs this
-once for the tests that need a finished desktop; `neo98.py win98-run` without
+once for the tests that need a finished desktop; `neo.py win98-run` without
 `--drive-c` meets it on setup's own drive.
 
 RUNONCE.EXE starts its jobs with `STARTF_USEPOSITION` in `STARTUPINFO`.
@@ -33,7 +33,7 @@ an empty "Wallpaper" in the registry and `(None)` in WIN.INI.
 
 `tools/win98_first_boot.py` writes what RUNONCE writes into the registry's
 journal (`wallpaper_records`) when setup copies the folder, and
-`neo98.py win98-setup` adds it to a folder of an earlier setup unless the journal
+`neo.py win98-setup` adds it to a folder of an earlier setup unless the journal
 sets a wallpaper of the user's (`apply_wallpaper`). The deletion of
 RunOnce\Setup is left out: the first start of the shell runs its programs.
 USER of Neo98 reads the registry's value first, so WIN.INI stays as it is.

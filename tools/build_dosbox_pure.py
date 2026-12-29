@@ -76,7 +76,7 @@ EXPORTS = ['_retro_set_environment', '_retro_set_video_refresh', '_retro_set_aud
 # The compiler of the system (Xcode or the Command Line Tools), not the first
 # clang++ on PATH. Every object is LLVM bitcode (-flto), and the system linker
 # reads it with the libLTO of the system; the Homebrew clang that
-# neo98.tool_environment puts first on PATH writes a newer bitcode that this
+# neo.tool_environment puts first on PATH writes a newer bitcode that this
 # linker rejects ("Unknown attribute kind"), so the core failed to link in the
 # host suite while it built from a plain shell.
 CXX = '/usr/bin/clang++'
@@ -87,8 +87,8 @@ FLAGS = ['-std=gnu++11', '-O2', '-flto', '-DNDEBUG', '-fomit-frame-pointer', '-f
          '-fno-ident', '-ffunction-sections']
 if sys.platform.startswith('linux'):
     sys.path.insert(0, str(ROOT))
-    import neo98
-    CXX = shutil.which('clang++', path=neo98.tool_environment()['PATH'])
+    import neo
+    CXX = shutil.which('clang++', path=neo.tool_environment()['PATH'])
     FLAGS += ['-fPIC']
 
 
@@ -2538,7 +2538,7 @@ def library(force=False, jobs=None):
         result.unlink()
     archiver = 'llvm-ar' if sys.platform.startswith('linux') else 'ar'
     subprocess.run([archiver, 'rcs', str(result), *map(str, built)], check=True,
-                   env=neo98.tool_environment() if sys.platform.startswith('linux') else environment)
+                   env=neo.tool_environment() if sys.platform.startswith('linux') else environment)
     dylib = OUT / 'lib' / DYLIB_NAME
     exports = OUT / 'lib' / 'exports.txt'
     if sys.platform.startswith('linux'):
@@ -2549,7 +2549,7 @@ def library(force=False, jobs=None):
     link_flags = ['-shared', '-fuse-ld=lld', '-Wl,-Bsymbolic', '-Wl,--version-script=' + str(exports)] if sys.platform.startswith('linux') else [
         '-dynamiclib', '-Wl,-exported_symbols_list,' + str(exports), '-install_name', '@rpath/' + DYLIB_NAME]
     subprocess.run([CXX, *link_flags, '-pthread', '-flto', '-O2', *map(str, built), '-o', str(temporary)], check=True,
-                   env=neo98.tool_environment() if sys.platform.startswith('linux') else environment)
+                   env=neo.tool_environment() if sys.platform.startswith('linux') else environment)
     os.replace(temporary, dylib)
     stamp_path.write_text(json.dumps({'identity': want,
                                       'version': json.loads((SOURCE / 'neo98-import.json').read_text())['version'],

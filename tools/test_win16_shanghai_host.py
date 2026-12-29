@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 from programs_drive import GAMES  # noqa: E402
 import win98_c  # noqa: E402
@@ -54,7 +54,7 @@ def main():
     from test_support import require_file
     from external_paths import external_path
     require_file(external_path('NEO98_COLLECTION') / 'GAMES/SHANGHAI')
-    out = neo98.output_directory('win16-shanghai-host')
+    out = neo.output_directory('win16-shanghai-host')
     drive_c, drive_d = out / 'drive-c', out / 'drive-d'
     for folder in (drive_c, drive_d):
         shutil.rmtree(folder, ignore_errors=True)

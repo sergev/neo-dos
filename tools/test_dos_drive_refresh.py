@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo98
+import neo
 from build_dosbox_pure import core_dylib
 from test_win98_iso import iso_bytes
 
@@ -66,7 +66,7 @@ subprocess.run(['clang++', *flags, str(ROOT / 'tools/test_dos_drive_refresh.cpp'
                 str(ROOT / 'tools/host_dos_vm.cpp'), str(ROOT / 'src/dos_vm.cpp'), str(ROOT / 'src/sound_synth.cpp'),
                     str(ROOT / 'src/sound_microphone.cpp'), str(ROOT / 'src/sound_mixer.cpp'),
                     str(ROOT / 'src/pc_speaker.cpp'), str(ROOT / 'src/volume.cpp'),
-                '-o', str(binary)], check=True, env=neo98.tool_environment(), cwd=ROOT)
+                '-o', str(binary)], check=True, env=neo.tool_environment(), cwd=ROOT)
 result = subprocess.run([str(binary), str(first), str(second), str(selected), str(folder), str(broken), str(cue)],
                         cwd=ROOT, capture_output=True, text=True, timeout=90)
 (out / 'native.log').write_text(result.stdout + result.stderr)

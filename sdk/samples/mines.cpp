@@ -6,7 +6,7 @@
 // the menu and every pixel are drawn here with USER32 and GDI32. No bitmap
 // and no code of the original program is part of it.
 //
-// python3 neo98.py sdk-build sdk/samples/mines.cpp src/winmine.cpp sdk/samples/mines.rc \
+// python3 neo.py sdk-build sdk/samples/mines.cpp src/winmine.cpp sdk/samples/mines.rc \
 // -o mines.exe --gui -DWINMINE_NO_SELF_TEST -Isrc
 #include <windows.h>
 #include <windowsx.h>

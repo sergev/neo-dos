@@ -6,10 +6,10 @@ from pathlib import Path
 import subprocess
 import sys
 ROOT=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT));import neo98
+sys.path.insert(0,str(ROOT));import neo
 
 def generate():
-    out=ROOT/'build/modules';out.mkdir(exist_ok=True);env=neo98.tool_environment()
+    out=ROOT/'build/modules';out.mkdir(exist_ok=True);env=neo.tool_environment()
     def run(args):subprocess.run([str(a)for a in args],env=env,cwd=out,check=True)
     def library(name,exports):
         path=out/(name+'.def');path.write_text('LIBRARY '+name+'.DLL\nEXPORTS\n'+'\n'.join(exports)+'\n')

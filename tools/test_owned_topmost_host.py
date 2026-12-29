@@ -33,7 +33,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win98_c  # noqa: E402
 
@@ -53,7 +53,7 @@ EXPECTED = {
 
 def main():
     pristine = win98_c.use_pristine()
-    out = neo98.output_directory('owned-topmost')
+    out = neo.output_directory('owned-topmost')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
@@ -63,7 +63,7 @@ def main():
     (drive / win98_c.PRISTINE_MANIFEST).unlink(missing_ok=True)
     subprocess.run(['i686-w64-mingw32-gcc', str(ROOT / 'tools/owned_topmost_fixture.c'), '-O1', '-nostartfiles',
                     '-Wl,-e,_mainCRTStartup', '-mwindows', '-luser32', '-lkernel32', '-o', str(drive / 'OWNTOP.EXE')],
-                   env=neo98.tool_environment(), check=True)
+                   env=neo.tool_environment(), check=True)
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', NEO98_HOST_DEADLINE='20',
                NEO98_SETTINGS_DIR=str(out / 'settings'), NEO98_LOG_DIR=str(out / 'logs'))
     for key in ('NEO98_HOST_ATTACHED', 'NEO98_HOST_MENU', 'NEO98_HOST_INPUT'):

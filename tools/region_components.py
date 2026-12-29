@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'build/region-family'
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 
 # Stdcall byte counts for the independent COMMON guest fixture.
 IMPORTS = {
@@ -36,7 +36,7 @@ IMPORTS = {
 def test(source=None):
     """Default to current src; --source permits an isolated integration overlay."""
     OUT.mkdir(parents=True, exist_ok=True)
-    environment = neo98.tool_environment()
+    environment = neo.tool_environment()
     environment['UBSAN_OPTIONS'] = 'halt_on_error=1'
     reports = {}
 
@@ -59,7 +59,7 @@ def test(source=None):
         shared = ['-dynamiclib'] if sys.platform == 'darwin' else ['-shared', '-fPIC']
         run(name + '-build', ['clang++', '-std=c++17', '-O1', '-g', *shared,
                              str(bridge), '-o', str(library)])
-        run(name + '-original', [str(neo98.analysis_python()),
+        run(name + '-original', [str(neo.analysis_python()),
                                  str(ROOT / 'tools' / ('test_' + name + '.py'))])
         binary = OUT / (name + '-asan')
         run(name + '-asan-build', ['clang++', '-std=c++17', '-O1', '-g',
@@ -68,12 +68,12 @@ def test(source=None):
         run(name + '-asan', [str(binary), str(OUT / corpus)])
         reports[name] = json.loads((OUT / report).read_text())
         reports[name]['ASan_UBSan'] = 'PASS'
-    command = [str(neo98.analysis_python()), str(ROOT / 'tools/test_native_region.py')]
+    command = [str(neo.analysis_python()), str(ROOT / 'tools/test_native_region.py')]
     if source:
         command += ['--source', str(Path(source).resolve())]
     run('region-native', command)
     reports['native'] = json.loads((OUT / 'native-results.json').read_text())
-    run('region-user', [str(neo98.analysis_python()), str(ROOT / 'tools/test_user_region.py')])
+    run('region-user', [str(neo.analysis_python()), str(ROOT / 'tools/test_user_region.py')])
     reports['user'] = json.loads((OUT / 'user-native/results.json').read_text())
     (OUT / 'component-results.json').write_text(json.dumps(reports, indent=2) + '\n')
     return reports

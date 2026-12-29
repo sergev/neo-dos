@@ -30,7 +30,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import shell_fixture  # noqa: E402
 
@@ -39,7 +39,7 @@ EXPECTED = ['desktop=1', 'desktop.closed=1', 'front=1', 'window=1', 'window.clos
 
 
 def main():
-    out = neo98.output_directory('windows-key')
+    out = neo.output_directory('windows-key')
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     got, log = shell_fixture.run(out, binary, 'windows_key_fixture.c', 'WINKEY.EXE', 'WINKEY')
     checks = {}

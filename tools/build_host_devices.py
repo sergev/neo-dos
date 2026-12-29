@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import struct
-import neo98
+import neo
 ROOT = Path(__file__).resolve().parents[1]
 # What the build makes and the host seeds into C: (tools/host_devices/service.h).
 FILES = ('NEO98HW.EXE', 'NEO98CAP.DRV', 'NEO98FF.DLL', 'CAMERA.EXE', 'CAMERA.LNK')
@@ -270,7 +270,7 @@ def build():
     sources = [ROOT/'tools/host_devices/guest.c', ROOT/'tools/host_devices/guest_win32.h', ROOT/'src/host_devices_abi.h',
                ROOT/'tools/host_devices/ffdriver.c', ROOT/'tools/host_devices/camera.c',
                *sorted(ICONS.glob('*.ico'))]
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     compiler = subprocess.check_output(['clang', '--version'], env=env)
     identity = hashlib.sha256(b''.join(p.read_bytes() for p in sources)+compiler+Path(__file__).read_bytes()).hexdigest()
     out=ROOT/'build/host-devices';out.mkdir(parents=True,exist_ok=True)

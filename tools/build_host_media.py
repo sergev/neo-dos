@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from build_host_devices import import_libraries, shortcut, write_icon  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -92,7 +92,7 @@ def program(out, env, libraries, name, description, picture, defines, source=SOU
 
 
 def build():
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     compiler = subprocess.check_output(['clang', '--version'], env=env)
     identity = hashlib.sha256(b''.join(p.read_bytes() for p in (*SOURCES, *(ADDON / f for f in ADDON_FILES))) + compiler + Path(__file__).read_bytes() +
                               (ROOT / 'tools/build_host_devices.py').read_bytes()).hexdigest()

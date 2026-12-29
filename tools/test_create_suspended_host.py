@@ -9,7 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import neo98
+import neo
 OUT = ROOT / 'build/create-suspended'
 IMPORTS = {
     'KERNEL32': {'CreateFileA': 28, 'CloseHandle': 4, 'CopyFileA': 12, 'GetFileAttributesA': 4,
@@ -20,7 +20,7 @@ IMPORTS = {
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    env = neo98.tool_environment()
+    env = neo.tool_environment()
     dlltool = shutil.which('llvm-dlltool', path=env['PATH'])
     assert dlltool
     libraries = []

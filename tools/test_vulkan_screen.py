@@ -21,7 +21,7 @@ def main():
     if sys.platform != 'linux' or platform.machine() != 'x86_64':
         print('SKIP: the Vulkan host requires Linux x64')
         return 77
-    import neo98
+    import neo
     from native_app import vulkan_objects
     flags = subprocess.run(['pkg-config', '--cflags', '--libs', 'libdrm', 'gbm'], capture_output=True, text=True)
     if flags.returncode:
@@ -32,7 +32,7 @@ def main():
     binary = out / 'screen'
     subprocess.run(['clang++', '-std=c++17', '-O2', '-Wall', str(ROOT / 'tools/test_vulkan_screen.cpp'), *map(str, vulkan_objects()),
                     *flags.stdout.split(), '-lvulkan', '-ldl', '-o', str(binary)],
-                   env=neo98.tool_environment(), cwd=ROOT, check=True)
+                   env=neo.tool_environment(), cwd=ROOT, check=True)
     return subprocess.run([str(binary)]).returncode
 
 

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Build build/Neo98.app and build/Neo98.dmg (docs/BUILDING.md).
 
-    python3 neo98.py app # the bundle
-    python3 neo98.py dmg # the bundle in a disk image with a link to /Applications
+    python3 neo.py app # the bundle
+    python3 neo.py dmg # the bundle in a disk image with a link to /Applications
 
 The bundle carries everything the host reads at run time, so it starts on a
 Mac without this checkout, without Homebrew and without Python:
@@ -493,7 +493,7 @@ def build_app(build=True, target=APP):
     from build_dosbox_pure import core_dylib
     binary = build_host() if build else BUILD / 'native-app/neo98-host'
     if not binary.is_file():
-        raise RuntimeError(f'{binary} is missing; run python3 neo98.py win98-build first')
+        raise RuntimeError(f'{binary} is missing; run python3 neo.py win98-build first')
     target = Path(target)
     staging = target.with_name(target.name + '.neu')
     shutil.rmtree(staging, ignore_errors=True)
@@ -587,7 +587,7 @@ def build_app(build=True, target=APP):
 
 
 def build_dmg(build=True, app=None, target=DMG):
-    import neo98
+    import neo
     app = Path(app) if app else build_app(build)
     target = Path(target)
     stage = target.with_name(target.name + '.stage')
@@ -596,7 +596,7 @@ def build_dmg(build=True, app=None, target=DMG):
     try:
         subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(app), str(stage / 'Neo98.app')], check=True)
         # The window with background, arrow and icon places (tools/dmg_layout.py).
-        subprocess.run([str(neo98.analysis_python()), str(ROOT / 'tools/dmg_layout.py'),
+        subprocess.run([str(neo.analysis_python()), str(ROOT / 'tools/dmg_layout.py'),
                         str(stage / 'Neo98.app'), str(target)], check=True)
     finally:
         shutil.rmtree(stage, ignore_errors=True)

@@ -29,7 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win16_fixture  # noqa: E402
 import win98_c  # noqa: E402
@@ -39,14 +39,14 @@ WORDS, RESULTS = 68, 144  # the words written, the bytes kept for them
 
 def main():
     pristine = win98_c.use_pristine()
-    out = neo98.output_directory('win16-ordinals')
+    out = neo.output_directory('win16-ordinals')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()
     drive = out / 'c'
     subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(pristine.resolve()), str(drive)], check=True)
     win16_fixture.assemble(ROOT / 'tools/ordinals_win16_fixture.asm', out / 'ORD16.EXE', 'ORD16',
-                           neo98.tool_environment(), ('KERNEL', 'USER', 'GDI', 'SHELL', 'KEYBOARD'))
+                           neo.tool_environment(), ('KERNEL', 'USER', 'GDI', 'SHELL', 'KEYBOARD'))
     shutil.copyfile(out / 'ORD16.EXE', drive / 'ORD16.EXE')
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', NEO98_HOST_DEADLINE='60',
                NEO98_SETTINGS_DIR=str(out / 'settings'), NEO98_LOG_DIR=str(out / 'logs'))

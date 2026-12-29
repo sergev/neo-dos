@@ -18,7 +18,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT/'tools')]
-import neo98
+import neo
 import win98_c
 import native_app
 from game_repertoire import wait_host
@@ -43,7 +43,7 @@ def main():
     subprocess.run(['i686-w64-mingw32-gcc','-O1','-ffreestanding','-fno-builtin',
         '-nostdlib','-Wl,--entry,_mainCRTStartup','-Wl,--subsystem,windows:4.0',
         str(ROOT/'tools/position_words_fixture.c'),'-o',str(exe),'-luser32','-lkernel32'],
-        env=neo98.tool_environment(),check=True)
+        env=neo.tool_environment(),check=True)
     expected = args.reference.read_text().splitlines()
     assert len(expected) == 21
     records = []

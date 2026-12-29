@@ -90,7 +90,7 @@ def source_assets(output):
                 'changes, in their changed form.\n\n'
                 'To build it the way Neo98 does, take the source code of the Neo98 release\n'
                 'that links to this archive (the release tag on GitHub) and run\n'
-                f'python3 neo98.py app. {builder} applies the changes and\n'
+                f'python3 neo.py app. {builder} applies the changes and\n'
                 'sets the build flags. docs/BUILDING.md lists what you need to install.\n')
             add_bytes(archive, name + '/BUILD.txt', instructions.encode())
     # The setup toolkit's programs, built unchanged from these archives

@@ -56,7 +56,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win16_fixture  # noqa: E402
 import win98_c  # noqa: E402
@@ -235,7 +235,7 @@ def build_fixtures(out: Path) -> tuple[Path, Path]:
                     '-march=pentium', '-mno-sse', '-mno-mmx', '-Wl,--major-subsystem-version,4', '-lkernel32',
                     '-luser32', '-lgdi32', '-lshell32', '-o', str(program32)], check=True)
     program16 = win16_fixture.assemble(ROOT / 'tools/windows_entries4_win16_fixture.asm', out / 'ENT16.EXE', 'ENT16',
-                                       neo98.tool_environment(),
+                                       neo.tool_environment(),
                                        modules=('KERNEL', 'USER', 'GDI', 'TOOLHELP', 'KEYBOARD'),
                                        resources=[(10, 1, b'RESOURCE01'), *icon_resources()], stack=0x2000)
     return program32, program16
@@ -317,7 +317,7 @@ def main():
     if win98_c.kernel_version(pristine)[:2] != (4, 10):
         print('SKIP: the lines are measured in Windows 98 SE')
         return 77
-    out = neo98.output_directory('windows-entries4')
+    out = neo.output_directory('windows-entries4')
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     binary = ROOT / 'build/native-app/neo98-host' if '--no-build' in sys.argv else build_host()

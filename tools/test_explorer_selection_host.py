@@ -40,7 +40,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import win98_c  # noqa: E402
 from test_support import welcome_off, window_frame  # noqa: E402
@@ -70,7 +70,7 @@ def navy_behind_label(path, box, left=64, top=55):
 
 
 def main():
-    out = neo98.output_directory('explorer-selection-host')
+    out = neo.output_directory('explorer-selection-host')
     checks = {}
 
     def check(name, condition):

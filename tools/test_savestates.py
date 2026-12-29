@@ -29,7 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import neo98  # noqa: E402
+import neo  # noqa: E402
 from native_app import FLAGS, ROOT  # noqa: E402
 
 OUT = ROOT / 'build/savestates'
@@ -39,7 +39,7 @@ def build_store():
     binary = OUT / 'test-savestate-store'
     subprocess.run(['clang++', *FLAGS, '-I' + str(ROOT / 'src'), str(ROOT / 'tools/test_savestate_store.cpp'),
                     str(ROOT / 'src/files.cpp'), str(ROOT / 'src/system_tree.cpp'), str(ROOT / 'src/volume.cpp'),
-                    '-lz', '-o', str(binary)], cwd=ROOT, env=neo98.tool_environment(), check=True)
+                    '-lz', '-o', str(binary)], cwd=ROOT, env=neo.tool_environment(), check=True)
     shutil.rmtree(str(binary) + '.dSYM', ignore_errors=True)
     return binary
 

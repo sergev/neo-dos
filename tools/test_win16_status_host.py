@@ -38,7 +38,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT)]
 import native_app  # noqa: E402
-import neo98  # noqa: E402
+import neo  # noqa: E402
 import win16_fixture  # noqa: E402
 import win98_c  # noqa: E402
 from test_media_center_host import read_png  # noqa: E402
@@ -86,7 +86,7 @@ def main():
     if win98_c.journal(pristine).is_file():
         shutil.copy2(win98_c.journal(pristine), win98_c.journal(drive))
     win16_fixture.assemble(ROOT / 'tools/status_win16_fixture.asm', WORK / 'STATUS16.EXE', 'STATUS16',
-                           neo98.tool_environment(), modules=('KERNEL', 'USER', 'COMMCTRL'))
+                           neo.tool_environment(), modules=('KERNEL', 'USER', 'COMMCTRL'))
     shutil.copyfile(WORK / 'STATUS16.EXE', drive / 'STATUS16.EXE')
     try:
         # The fixture names its window "Status16 done" once its file is

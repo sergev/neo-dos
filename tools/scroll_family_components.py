@@ -7,15 +7,15 @@ IMPORTS={'KERNEL32':{'ExitProcess':4},'USER32':{'RegisterClassA':4,'CreateWindow
 
 def test(source=None):
  import sys,subprocess,json
- sys.path.insert(0,str(ROOT));import neo98
- source=Path(source).resolve()if source else ROOT/'src';OUT.mkdir(exist_ok=True);env=neo98.tool_environment();env['NEO98_BRIDGE_SOURCE']=str(source);env['UBSAN_OPTIONS']='halt_on_error=1:print_stacktrace=1'
+ sys.path.insert(0,str(ROOT));import neo
+ source=Path(source).resolve()if source else ROOT/'src';OUT.mkdir(exist_ok=True);env=neo.tool_environment();env['NEO98_BRIDGE_SOURCE']=str(source);env['UBSAN_OPTIONS']='halt_on_error=1:print_stacktrace=1'
  def run(name,args):
   p=subprocess.run(list(map(str,args)),cwd=ROOT,env=env,capture_output=True,text=True);(OUT/(name+'.log')).write_text(p.stdout+p.stderr)
   if p.returncode:print(p.stdout+p.stderr)
   p.check_returncode();return p.stdout.strip()
  shared=['-dynamiclib']if sys.platform=='darwin'else['-shared','-fPIC']
  run('original-build',['clang++','-std=c++17','-O1',*shared,'-I'+str(source),ROOT/'tools/scroll_family_bridge.cpp','-o',OUT/'scroll.dylib'])
- for name in ('state','owner','wrappers','draw'):run(name+'-original',[neo98.analysis_python(),ROOT/('tools/test_scroll_family_'+name+'.py')])
+ for name in ('state','owner','wrappers','draw'):run(name+'-original',[neo.analysis_python(),ROOT/('tools/test_scroll_family_'+name+'.py')])
  run('replay-build',['clang++','-std=c++17','-O1','-g','-fsanitize=address,undefined','-I'+str(source),ROOT/'tools/test_scroll_family_replay.cpp','-o',OUT/'replay-asan'])
  result={name:json.loads((OUT/(name+'-results.json')).read_text())for name in('state','owner','wrapper','draw')};result['sanitizers']=run('replay',[OUT/'replay-asan',OUT]);(OUT/'component-results.json').write_text(json.dumps(result,indent=2)+'\n');print(result['sanitizers']);return result
 if __name__=='__main__':
