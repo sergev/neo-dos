@@ -3,11 +3,11 @@
 # Copyright (C) 2026 Andreas Horvath
 """Run an application from tools/app_programs.py in the SDL2 host window.
 
-`python3 neo98.py` and `neo98.py run` land here; without --app or --exe the
+`python3 neo98.py win98-run` lands here; without --app or --exe the
 host starts Explorer. --build-only builds build/native-app/neo98-host and
-stops, which is `neo98.py build`.
+stops, which is `neo98.py win98-build`.
 
-Drive C: is the Win98 folder `python3 neo98.py setup --iso...` created once
+Drive C: is the Win98 folder `python3 neo98.py win98-setup --iso...` created once
 (build/win98-c, README.md). A profile only names the program; the
 host starts it by its guest path out of that folder, and the loader finds every
 DLL there the way Win98 searches. Nothing is imported or copied at start.

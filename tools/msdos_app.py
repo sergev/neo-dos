@@ -85,7 +85,7 @@ def binaries(build):
     paths = [BUILD / 'native-app' / name for name in PROGRAMS]
     for path in paths:
         if not path.is_file():
-            raise RuntimeError(f'{path} is missing; run python3 neo98.py dos-build first')
+            raise RuntimeError(f'{path} is missing; run python3 neo98.py build first')
     return paths
 
 

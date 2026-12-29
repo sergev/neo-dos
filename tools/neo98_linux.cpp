@@ -347,7 +347,7 @@ int main(int argc, char **argv)
 #ifndef NEO98_WITH_VULKAN
     if (getenv("NEO98_GPU") && !strcmp(getenv("NEO98_GPU"), "vulkan"))
     {
-        fprintf(stderr, "This build has no Vulkan support. Build with python3 neo98.py build --gpu vulkan.\n");
+        fprintf(stderr, "This build has no Vulkan support. Build with python3 neo98.py win98-build --gpu vulkan.\n");
         return 1;
     }
 #endif

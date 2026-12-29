@@ -1,15 +1,15 @@
 # MS-DOS 7.1
 
-`python3 neo98.py dos` opens a window with a PC that starts MS-DOS 7.1 from a
+`python3 neo98.py run` opens a window with a PC that starts MS-DOS 7.1 from a
 disk image. [MSDOS-SETUP.md](MSDOS-SETUP.md) says how to make that image.
 
 ```sh
-python3 neo98.py dos                                  # the installed disk
-python3 neo98.py dos --floppy game1.img --floppy game2.img
-python3 neo98.py dos --cdrom game.iso
-python3 neo98.py dos --share ~/dosfiles               # this folder is drive H:
-python3 neo98.py dos --state latest                   # go on from the last saved state
-python3 neo98.py dos --boot a --floppy disk1.img --floppy disk2.img   # the original installer
+python3 neo98.py run                                  # the installed disk
+python3 neo98.py run --floppy game1.img --floppy game2.img
+python3 neo98.py run --cdrom game.iso
+python3 neo98.py run --share ~/dosfiles               # this folder is drive H:
+python3 neo98.py run --state latest                   # go on from the last saved state
+python3 neo98.py run --boot a --floppy disk1.img --floppy disk2.img   # the original installer
 ```
 
 The kernel, `COMMAND.COM`, the drivers and all programs are the original

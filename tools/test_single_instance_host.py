@@ -9,7 +9,7 @@ bring the first to the front and hand it the program they were asked for:
 - the app without arguments (nothing to hand over, the window comes forward),
 - the app with --exe and a guest path,
 - the command line of the development with a program outside the drives,
-- `tools/host_run.py` (`neo98.py run`) with --drive-c,
+- `tools/host_run.py` (`neo98.py win98-run`) with --drive-c,
 - once more after the first host restarted the machine (the lock holds across
   the execv).
 
@@ -146,7 +146,7 @@ def main():
         check('first host mounts the folder and starts it',
               wait_for(first_log, r'^NEO98 HOST input wait=SciCalc reached', 260))
 
-        # neo98.py run; its session log stays as it is.
+        # neo98.py win98-run; its session log stays as it is.
         session = ROOT / 'build/host-session.log'
         before = session.read_bytes() if session.exists() else None
         environment = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy')

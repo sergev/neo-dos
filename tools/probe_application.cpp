@@ -1187,7 +1187,7 @@ int main(int argc, char **argv)
 #endif
     if (tree_options.tree || content) {
         if (!SystemTreeHost::Mount(tree_options.root)) {
-            fprintf(stderr, "no Win98 folder; run python3 neo98.py setup --iso ...\n");
+            fprintf(stderr, "no Win98 folder; run python3 neo98.py win98-setup --iso ...\n");
             return 11;
         }
         printf("PROBE_SYSTEM_TREE source=");

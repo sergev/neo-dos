@@ -34,7 +34,7 @@ same installation runs with:
 
 ```sh
 brew install qemu mtools cabextract tesseract
-python3 neo98.py setup --iso '/path/to/Windows 98 Second Edition.iso'
+python3 neo98.py win98-setup --iso '/path/to/Windows 98 Second Edition.iso'
 ```
 
 Setup asks for the product key without showing it, installs Windows in the
@@ -44,14 +44,14 @@ somewhere else, set `NEO98_WIN98_ROOT` to it.
 ## Running from the command line
 
 ```sh
-python3 neo98.py run                                # the Windows desktop
-python3 neo98.py run --app mspaint                  # Paint
-python3 neo98.py run --exe 'C:\WINDOWS\NOTEPAD.EXE' # any program by its Windows path
-python3 neo98.py run --seamless                     # every program in its own Mac window
-python3 neo98.py run --drive 'D=/path/to/folder' --cdrom /path/to/game.iso
+python3 neo98.py win98-run                                # the Windows desktop
+python3 neo98.py win98-run --app mspaint                  # Paint
+python3 neo98.py win98-run --exe 'C:\WINDOWS\NOTEPAD.EXE' # any program by its Windows path
+python3 neo98.py win98-run --seamless                     # every program in its own Mac window
+python3 neo98.py win98-run --drive 'D=/path/to/folder' --cdrom /path/to/game.iso
 ```
 
-`run` builds first when something changed; add `--no-build` to skip that.
+`win98-run` builds first when something changed; add `--no-build` to skip that.
 Windows programs run on FEX by default. `NEO98_CPU=unicorn` switches to the
 Unicorn backend, which is slower but handy for comparing behavior. 16-bit
 programs always use Unicorn.
@@ -165,8 +165,8 @@ sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev libgtk-3-dev \
     cmake python3-venv pkg-config zlib1g-dev xwayland \
     qemu-system-x86 mtools cabextract tesseract-ocr
 export NEO98_LLVM_BIN=/usr/lib/llvm-18/bin
-python3 neo98.py setup --iso '/path/to/Windows 98 Second Edition.iso'
-python3 neo98.py run --gpu none
+python3 neo98.py win98-setup --iso '/path/to/Windows 98 Second Edition.iso'
+python3 neo98.py win98-run --gpu none
 ```
 
 The window uses GTK and SDL 2 under X11 or XWayland.
@@ -190,7 +190,7 @@ well and drop `--gpu none`; Vulkan is the default on Linux:
 
 ```sh
 sudo apt install libvulkan-dev libshaderc-dev glslang-tools mesa-vulkan-drivers
-python3 neo98.py run
+python3 neo98.py win98-run
 ```
 
 `python3 neo98.py app --target linux-x64` packs everything into

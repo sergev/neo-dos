@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // macOS/POSIX backend for the read-only Win98 system tree of src/system_tree.h.
 // It lives outside src/ because it opens host files. The tree is the Win98
-// folder `python3 neo98.py setup --iso...` creates once (build/win98-c,
+// folder `python3 neo98.py win98-setup --iso...` creates once (build/win98-c,
 // README.md). The folder has the format of a host drive of
 // tools/host_volume.h: the files under their long names, and in every
 // directory the sidecar.neo98-index with the 8.3 aliases, DOS attribute bytes
@@ -35,7 +35,7 @@ inline bool Ready(const char *root)
 inline void ExplainSetup(const char *root)
 {
     fprintf(stderr, "No configured Win98 folder at %s. Run setup first:\n"
-                    "    python3 neo98.py setup --iso '/pfad/zu/Windows 98 Second Edition.iso'\n",
+                    "    python3 neo98.py win98-setup --iso '/pfad/zu/Windows 98 Second Edition.iso'\n",
             root);
 }
 using HostVolume::SameDirectory;

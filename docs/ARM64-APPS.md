@@ -28,7 +28,7 @@ console program with `main`. `.rc` files are compiled as resources, and
 menu, a little Minesweeper in C++ and a video player.
 
 To run the result, copy it to drive C: and open it like any other program,
-or start it with `python3 neo98.py run --exe 'C:\hello.exe'`.
+or start it with `python3 neo98.py win98-run --exe 'C:\hello.exe'`.
 
 ## What a program can use
 

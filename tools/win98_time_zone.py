@@ -8,7 +8,7 @@ and turns the first-boot entry of `RunOnce\\Setup`,
 214), into `...TIMEDATE.CPL,,/Z <zone>` in `RunOnce`. TIMEDATE.CPL then takes
 the zone out of `HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Time
 Zones\\<zone>` and calls SetTimeZoneInformation. On the installation of
-`neo98.py setup` the `/f` entry ran instead (C:\\FRUNLOG.TXT), the
+`neo98.py win98-setup` the `/f` entry ran instead (C:\\FRUNLOG.TXT), the
 Date/Time page kept its default and the hive holds Pacific time.
 
 This module writes what that SetTimeZoneInformation call writes: the values of

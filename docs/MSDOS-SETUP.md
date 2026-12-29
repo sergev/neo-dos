@@ -7,7 +7,7 @@ nothing of them. The app asks for them at its first start
 
 ```sh
 brew install mtools          # Linux: sudo apt install mtools
-python3 neo98.py dos-setup --floppy1 disk1.img --floppy2 disk2.img
+python3 neo98.py setup --floppy1 disk1.img --floppy2 disk2.img
 ```
 
 The result is `build/msdos71/c.img`, a FAT32 disk of 2 GB that takes a few

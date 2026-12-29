@@ -493,7 +493,7 @@ def build_app(build=True, target=APP):
     from build_dosbox_pure import core_dylib
     binary = build_host() if build else BUILD / 'native-app/neo98-host'
     if not binary.is_file():
-        raise RuntimeError(f'{binary} is missing; run python3 neo98.py build first')
+        raise RuntimeError(f'{binary} is missing; run python3 neo98.py win98-build first')
     target = Path(target)
     staging = target.with_name(target.name + '.neu')
     shutil.rmtree(staging, ignore_errors=True)

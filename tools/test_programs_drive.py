@@ -214,7 +214,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     tree = win98_c.FOLDER
     if not (tree / 'WINDOWS/SYSTEM.INI').is_file():
-        raise SystemExit('no Win98 folder; run python3 neo98.py setup --iso ...')
+        raise SystemExit('no Win98 folder; run python3 neo98.py win98-setup --iso ...')
     # The program from the installation itself, as the host starts it.
     program = win98_c.path('C:\\WINDOWS\\EXPLORER.EXE')
     if not program.is_file():

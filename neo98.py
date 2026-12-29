@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""NEO98 on macOS ARM64 and Linux x64: set up, build and run the host.
+"""NEO98 on macOS ARM64 and Linux x64: MS-DOS 7.1 on a machine of its own.
 
-`python3 neo98.py` (or `run`) starts Explorer in the host window,
-`build` builds that host.
+`python3 neo98.py setup` installs it from the two installation disks, `run`
+(or no command) starts it, `build` only builds the program. The commands for
+Windows 98 programs, until that code goes, begin with win98-.
 """
 from __future__ import annotations
 
@@ -339,13 +340,16 @@ def tool_environment():
     return env
 
 
-HOST_COMMANDS = ("run", "host", "build", "cli", "build-cli")
+HOST_COMMANDS = ("win98-run", "host", "win98-build", "cli", "build-cli")
+# Options that say somebody means Windows when the command is one of MS-DOS.
+WINDOWS_OPTIONS = ("iso", "app", "exe", "command_line", "net_listen", "desktop", "system_tree", "drive_c", "drive", "com", "ram_drive",
+                   "registry", "no_registry_file", "no_programs_drive", "programs_drive_writable", "programs_drive_readonly", "seamless")
 
 
 def host_command(args, build_only=False):
-    """The tools/host_run.py command line for `run` and `build`.
+    """The tools/host_run.py command line for `win98-run` and `win98-build`.
 
-    `run` starts Explorer: host_run.py has it as its default, so --app only
+    `win98-run` starts Explorer: host_run.py has it as its default, so --app only
     travels when the caller names a profile.
     """
     command = [str(analysis_python()), str(ROOT / "tools/host_run.py")]
@@ -445,21 +449,21 @@ def cli_command(args):
 
 
 def dos_arguments(parser):
-    """MS-DOS 7.1 on a machine of its own: dos, dos-build, dos-setup and dos-app."""
+    """MS-DOS 7.1 on a machine of its own: setup, build, run and dos-app."""
     parser.add_argument("--disk", action="append", default=[], metavar="IMAGE",
-                        help="dos: hard disk image, C: first; default the disk of dos-setup, build/msdos71/c.img")
+                        help="run: hard disk image, C: first; default the disk of setup, build/msdos71/c.img")
     parser.add_argument("--floppy", action="append", default=[], metavar="IMAGE",
-                        help="dos: floppy disk image for A:; repeat it for a set of disks to change between")
-    parser.add_argument("--boot", choices=("a", "c"), help="dos: the drive to start from, default c")
-    parser.add_argument("--memory", type=int, metavar="MB", help="dos: memory of the machine, default 32")
+                        help="run: floppy disk image for A:; repeat it for a set of disks to change between")
+    parser.add_argument("--boot", choices=("a", "c"), help="run: the drive to start from, default c")
+    parser.add_argument("--memory", type=int, metavar="MB", help="run: memory of the machine, default 32")
     parser.add_argument("--machine", action="append", default=[], metavar="NAME=VALUE",
-                        help="dos: option of DOSBox Pure without its prefix, as in cycles=max or sblaster_type=sbpro2")
-    parser.add_argument("--share", metavar="FOLDER", help="dos: folder of this computer MS-DOS sees as drive H:")
-    parser.add_argument("--state", metavar="NAME", help="dos: begin with a saved state of the installed disk, or 'latest'")
-    parser.add_argument("--no-network", action="store_true", help="dos: a machine without the NE2000 network card")
-    parser.add_argument("--fullscreen", action="store_true", help="dos: start in full screen")
-    parser.add_argument("--floppy1", type=Path, help="dos-setup: image of MS-DOS 7.1 installation disk 1")
-    parser.add_argument("--floppy2", type=Path, help="dos-setup: image of installation disk 2 (EDIT, SCANDISK, DOSSHELL ...)")
+                        help="run: option of DOSBox Pure without its prefix, as in cycles=max or sblaster_type=sbpro2")
+    parser.add_argument("--share", metavar="FOLDER", help="run: folder of this computer MS-DOS sees as drive H:")
+    parser.add_argument("--state", metavar="NAME", help="run: begin with a saved state of the installed disk, or 'latest'")
+    parser.add_argument("--no-network", action="store_true", help="run: a machine without the NE2000 network card")
+    parser.add_argument("--fullscreen", action="store_true", help="run: start in full screen")
+    parser.add_argument("--floppy1", type=Path, help="setup: image of MS-DOS 7.1 installation disk 1")
+    parser.add_argument("--floppy2", type=Path, help="setup: image of installation disk 2 (EDIT, SCANDISK, DOSSHELL ...)")
 
 
 def dos_command(args):
@@ -467,7 +471,7 @@ def dos_command(args):
     if not args.no_build:
         subprocess.run([str(analysis_python()), "-c", "from tools.native_app import build_dos_host; build_dos_host()"],
                        cwd=ROOT, check=True)
-    if args.command == "dos-build":
+    if args.command == "build":
         print(f"MS-DOS: {binary}")
         return 0
     if args.state:
@@ -483,7 +487,7 @@ def dos_command(args):
         disks = [str(installed)]
     if not disks and not args.floppy:
         raise RuntimeError("MS-DOS is not installed yet. Install it with: "
-                           "python3 neo98.py dos-setup --floppy1 disk1.img --floppy2 disk2.img")
+                           "python3 neo98.py setup --floppy1 disk1.img --floppy2 disk2.img")
     command = [str(binary)]
     for option, values in (("--disk", disks), ("--floppy", args.floppy), ("--machine", args.machine)):
         for value in values:
@@ -503,64 +507,65 @@ def main():
         sys.argv = ["neo98.py sdk-build", *sys.argv[2:]]
         return arm64_sdk.main()
     parser = argparse.ArgumentParser(
-        description="NEO98: Windows 98 programs on macOS ARM64 or Linux x64. Without a command: run.",
-        epilog="run/host: start Explorer in the host window; build: build the host; "
+        description="NEO98: MS-DOS 7.1 on macOS ARM64 or Linux x64. Without a command: run.",
+        epilog="setup: install MS-DOS from its two disks; run: start it; build: build the program; dos-app: package it. "
+               "Windows 98 programs: win98-setup: install Windows; win98-run/host: start Explorer in the host window; win98-build: build the host; "
                "cli/build-cli: Linux terminal runtime; app: platform app package; dmg: macOS disk image; "
                "test: the host test suite (same as test-host).")
     parser.add_argument("command", nargs="?", default="run",
-                        choices=[*HOST_COMMANDS, "app", "dmg", "test", "test-host", "setup", "dos", "dos-build", "dos-setup", "dos-app",
+                        choices=[*HOST_COMMANDS, "app", "dmg", "test", "test-host", "setup", "run", "build", "dos-app", "win98-setup",
                                  "import-winmine", "import-dibeng", "import-text", "import-user"])
-    parser.add_argument("--iso", type=Path, help="setup: local, bootable Windows 98 SE ISO; without it setup only completes a finished build/win98-c")
+    parser.add_argument("--iso", type=Path, help="win98-setup: local, bootable Windows 98 SE ISO; without it setup only completes a finished build/win98-c")
     parser.add_argument("--setup-timeout", type=int, default=7200,
-                        help="setup: maximum installation time in seconds (default 7200)")
+                        help="win98-setup: maximum installation time in seconds (default 7200)")
     parser.add_argument("--reset", action="store_true",
-                        help="setup: discard this ISO's incomplete generated install and start again; "
-                             "dos-setup: replace the installed disk and everything on it")
+                        help="setup: replace the installed disk and everything on it; "
+                             "win98-setup: discard this ISO's incomplete generated install and start again")
     dos_arguments(parser)
     parser.add_argument("--winmine-exe", type=Path, help="original Windows 95 OSR2 WINMINE.EXE")
     parser.add_argument("--dibeng-dll", type=Path, help="original Windows 98 SE DIBENG.DLL")
     parser.add_argument("--no-build", action="store_true",
-                        help="run: use the existing host binary")
+                        help="use the program that is built already")
     from tools.host_build_options import add_arguments, configure
     add_arguments(parser)
     from tools.app_programs import APPLICATIONS
     parser.add_argument("--app", choices=tuple(APPLICATIONS),
-                        help="profile of tools/app_programs.py; run starts explorer")
-    parser.add_argument("--exe", help="run: start any program without a profile, by guest path "
+                        help="profile of tools/app_programs.py; win98-run starts explorer")
+    parser.add_argument("--exe", help="win98-run: start any program without a profile, by guest path "
                                       "(\"C:\\\\WINDOWS\\\\SOL.EXE\") out of the Win98 folder "
                                       "or by host path")
-    parser.add_argument("--command-line", help="run/cli: full guest command line")
+    parser.add_argument("--command-line", help="win98-run/cli: full guest command line")
     parser.add_argument("--net-listen", metavar="ADDRESS",
-                        help="run/cli: guest listener address, default 127.0.0.1; any allows LAN peers")
-    parser.add_argument("--scale", type=int, help="run: window scale, 1 or 2")
+                        help="win98-run/cli: guest listener address, default 127.0.0.1; any allows LAN peers")
+    parser.add_argument("--scale", type=int, help="run, win98-run: window scale, 1 or 2")
     parser.add_argument("--desktop", metavar="WIDTHxHEIGHT",
-                        help="run: size of the Windows desktop instead of the one the registry names")
+                        help="win98-run: size of the Windows desktop instead of the one the registry names")
     parser.add_argument("--system-tree", action="store_true",
-                        help="run: mount the Win98 folder read-only under the RAM volume")
+                        help="win98-run: mount the Win98 folder read-only under the RAM volume")
     # The drives of the host window.
-    parser.add_argument("--drive-c", help="run: directory behind drive C:, default the Win98 folder "
+    parser.add_argument("--drive-c", help="win98-run: directory behind drive C:, default the Win98 folder "
                                           "of setup, build/win98-c")
     parser.add_argument("--drive", action="append", default=[],
-                        help="run: mount another host directory, as in D=/pfad")
+                        help="win98-run: mount another host directory, as in D=/pfad")
     parser.add_argument("--com", action="append", default=[], metavar="COMn=ENDPOINT",
-                        help="run: connect a serial port to the Mac, as in COM2=tcp:127.0.0.1:7898 "
+                        help="win98-run: connect a serial port to the Mac, as in COM2=tcp:127.0.0.1:7898 "
                              "or COM1=/dev/cu.usbmodem1; repeatable")
-    parser.add_argument("--cdrom", help="run: mount a host directory, a CUE sheet or an ISO file as a read-only CD-ROM drive")
+    parser.add_argument("--cdrom", help="run: CD-ROM image; win98-run: a host directory, a CUE sheet or an ISO file as a read-only CD-ROM drive")
     parser.add_argument("--ram-drive", action="store_true",
-                        help="run: use the volatile RAM volume instead of a host directory")
-    parser.add_argument("--registry", help="run: file the registry changes are written to")
+                        help="win98-run: use the volatile RAM volume instead of a host directory")
+    parser.add_argument("--registry", help="win98-run: file the registry changes are written to")
     parser.add_argument("--no-registry-file", action="store_true",
-                        help="run: do not store registry changes")
+                        help="win98-run: do not store registry changes")
     # D: is a persistent APFS clone of the reference system program collection.
     # tools/programs_drive.py.
     parser.add_argument("--no-programs-drive", action="store_true",
-                        help="run: leave D: empty instead of mounting the program collection")
+                        help="win98-run: leave D: empty instead of mounting the program collection")
     parser.add_argument("--programs-drive-writable", action="store_true",
-                        help="run: deprecated; the default uses a persistent writable APFS clone")
+                        help="win98-run: deprecated; the default uses a persistent writable APFS clone")
     parser.add_argument("--programs-drive-readonly", action="store_true",
-                        help="run: mount the source collection read only")
+                        help="win98-run: mount the source collection read only")
     parser.add_argument("--seamless", action="store_true",
-                        help="run: start in the seamless view ")
+                        help="win98-run: start in the seamless view ")
     args = parser.parse_args()
     if args.host_media:
         os.environ["NEO98_WITH_HOST_MEDIA"] = "1"
@@ -576,18 +581,22 @@ def main():
         if args.command in HOST_COMMANDS or (args.command == "app" and sys.platform.startswith("linux")):
             configure(args.target, args.gpu, cli=args.command in ("cli", "build-cli"))
         elif args.target != "auto" or args.gpu != "auto":
-            parser.error("--target and --gpu apply to build, run, host, build-cli, cli and the Linux app")
-        if args.command in ("dos", "dos-build"):
+            parser.error("--target and --gpu apply to win98-build, win98-run, host, build-cli, cli and the Linux app")
+        if args.command in ("setup", "build", "run"):
+            used = [name for name in WINDOWS_OPTIONS if getattr(args, name) != parser.get_default(name)]
+            if used:
+                parser.error(f"--{used[0].replace('_', '-')} is an option for Windows 98: use win98-{args.command}. {args.command} is for MS-DOS now")
+        if args.command in ("build", "run"):
             return dos_command(args)
         if args.command == "dos-app":
             return subprocess.call([str(analysis_python()), str(ROOT / "tools/msdos_app.py"), *(["--no-build"] if args.no_build else [])])
-        if args.command == "dos-setup":
+        if args.command == "setup":
             command = [str(analysis_python()), str(ROOT / "tools/setup_msdos.py")]
             for name in ("floppy1", "floppy2"):
                 if getattr(args, name):
                     command += ["--" + name, str(getattr(args, name))]
             return subprocess.call(command + (["--reset"] if args.reset else []))
-        if args.command == "setup":
+        if args.command == "win98-setup":
             # Without --iso setup only completes a finished folder with the
             # steps a newer setup adds (tools/setup_win98.py, complete).
             from tools.setup_win98 import setup
@@ -621,13 +630,13 @@ def main():
             return subprocess.call([str(analysis_python()), str(ROOT / "tools/mac_app.py"), args.command,
                                     *(["--no-build"] if args.no_build else [])])
         if args.command in HOST_COMMANDS:
-            # build: the host runtime and build/native-app/neo98-host; run and
+            # win98-build: the host runtime and build/native-app/neo98-host; win98-run and
             # its old name host: the same, then the window with Explorer.
-            if args.command not in ("build", "build-cli"):
+            if args.command not in ("win98-build", "build-cli"):
                 win98_c.require()
             if args.command in ("cli", "build-cli"):
                 return cli_command(args)
-            return subprocess.call(host_command(args, build_only=args.command == "build"))
+            return subprocess.call(host_command(args, build_only=args.command == "win98-build"))
     except (RuntimeError, subprocess.CalledProcessError, OSError) as error:
         print(f"NEO98: {error}", file=sys.stderr)
         return 1

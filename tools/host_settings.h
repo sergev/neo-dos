@@ -5,7 +5,7 @@
 // font and the DOS machine beside itself and starts Explorer from drive C: of
 // the machine folder the user chose. Everything tools/host_run.py passes on
 // the command line comes from here then. Started with EXE and FONT, as
-// `neo98.py run` and every test do, nothing here is read or written.
+// `neo98.py win98-run` and every test do, nothing here is read or written.
 // settings.ini is plain text, one `name = value` per line, `#` starts a
 // comment:
 // machine = /path/to/Neo98 the machine folder

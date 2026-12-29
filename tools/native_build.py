@@ -321,4 +321,4 @@ def original_input(target):
         if win98_c.path(folder + target.name) is not None:
             return win98_c.copy(folder + target.name, target)
     raise SystemExit(f"{target.name} is not in drive C: ({win98_c.FOLDER}); "
-                     "run `python3 neo98.py setup` first.")
+                     "run `python3 neo98.py win98-setup` first.")

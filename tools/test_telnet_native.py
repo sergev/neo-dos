@@ -49,7 +49,7 @@ def main():
         # without the network has none. Windows 98's setup always does.
         if win98_c.kernel_version(tree) < (4, 10):
             __import__('test_support').skip('this Windows 95 has no TELNET.EXE (installed with TCP/IP)')
-        raise SystemExit(f'{program} is missing; run python3 neo98.py setup --iso ...')
+        raise SystemExit(f'{program} is missing; run python3 neo98.py win98-setup --iso ...')
     out = ROOT / 'build/telnet-native'
     out.mkdir(parents=True, exist_ok=True)
     runner = build_fast('probe_application.cpp', 'probe-smoke')

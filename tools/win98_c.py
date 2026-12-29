@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Andreas Horvath
-"""Drive C: of NEO98: the Win98 folder `python3 neo98.py setup --iso...` creates once.
+"""Drive C: of NEO98: the Win98 folder `python3 neo98.py win98-setup --iso...` creates once.
 
 The folder is an ordinary directory on this Mac, by default build/win98-c, and
 NEO98_WIN98_ROOT names another one. Setup copies the installation out of the
@@ -44,7 +44,7 @@ SIDECAR = ".neo98-index"
 # Known images and compatible content profiles accepted by setup.
 SUPPORTED_ISOS = ROOT / "tools/win98_isos.json"
 NOT_READY = ("No Windows 98 installation at {folder}. Run setup first:\n"
-             "    python3 neo98.py setup --iso '/path/to/Windows 98 Second Edition.iso'")
+             "    python3 neo98.py win98-setup --iso '/path/to/Windows 98 Second Edition.iso'")
 
 
 def metadata_name(name):

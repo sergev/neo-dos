@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Andreas Horvath
 """Set up drive C: of NEO98 once, from a supported Windows 98 SE ISO.
 
-`python3 neo98.py setup --iso...` accepts known ISO hashes and other images
+`python3 neo98.py win98-setup --iso...` accepts known ISO hashes and other images
 whose setup metadata and system files match tools/win98_isos.json. It
 installs Windows 98 headless in QEMU onto a raw
 disk under build/setup-win98/<ISO-checksum>/, then copies the installation
@@ -887,7 +887,7 @@ def complete(folder=None, iso=None):
     import win98_first_boot
     if win98_first_boot.apply_wallpaper(folder, journal):
         print(f"setup: the wallpaper before setup's own picture restored ({journal})")
-    # The cabinets need the ISO; `neo98.py setup --iso ISO` on a folder that is
+    # The cabinets need the ISO; `neo98.py win98-setup --iso ISO` on a folder that is
     # set up already brings them in.
     if iso:
         result = win98_cabs.apply(iso, folder, journal)
@@ -938,7 +938,7 @@ def _setup_iso(iso=None, timeout=7200, reset=False, folder=None, work_root=None,
                user=False, keep_install=True, preview=None):
     """Install from `iso` and make `folder` drive C:.
 
-    The defaults are those of `python3 neo98.py setup`: build/win98-c, the
+    The defaults are those of `python3 neo98.py win98-setup`: build/win98-c, the
     installed disk under build/setup-win98, the key from the terminal, and all
     the generated assets of the development. The assistant of the app
     (docs/BUILDING.md) gives its own folder and work directory, the key it read

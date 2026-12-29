@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Andreas Horvath
 """Copy the installed Win98 volume into the Win98 folder, once, during setup.
 
-`python3 neo98.py setup --iso...` calls this after the ISO installation. The
+`python3 neo98.py win98-setup --iso...` calls this after the ISO installation. The
 disk image is only read, by the FAT12/16/32 reader below. Every file lands in
 the folder (build/win98-c, tools/win98_c.py) under its long name. What macOS
 cannot hold goes into the sidecar `.neo98-index` of every directory, in the

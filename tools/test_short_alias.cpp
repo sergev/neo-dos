@@ -97,7 +97,7 @@ int main(int argc, char **argv)
     const char *root = argc > 1 ? argv[1] : "build/win98-c";
     if (!Walk(root, ""))
     {
-        fprintf(stderr, "no Win98 folder at %s; run python3 neo98.py setup --iso ...\n", root);
+        fprintf(stderr, "no Win98 folder at %s; run python3 neo98.py win98-setup --iso ...\n", root);
         return 2;
     }
     unsigned same = 0, differs = 0, ordered = 0;

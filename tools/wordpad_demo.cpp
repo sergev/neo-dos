@@ -117,7 +117,7 @@ int main(int argc,char**argv){
  if(argc<3)return 2;bool save=false,roundtrip=false;const char*save_path=nullptr;
  // The profile has no DLL list any more; the originals come out of the
  // imported Win98 tree. Mount it before the RAM volume is first used.
- if(!SystemTreeHost::Mount()){fprintf(stderr,"no Win98 folder; run python3 neo98.py setup --iso ...\n");return 11;}
+ if(!SystemTreeHost::Mount()){fprintf(stderr,"no Win98 folder; run python3 neo98.py win98-setup --iso ...\n");return 11;}
  // --drive-c runs the same roundtrip on a writable host directory instead of
  // the RAM volume.
  {auto drives=HostVolume::Scan(argc,argv);drives.ram=drives.drive_c==nullptr;

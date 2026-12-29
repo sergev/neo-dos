@@ -15,7 +15,7 @@ This importer reads `WINDOWS\\Start Menu` out of the Win98 folder of setup
   * `build/start-menu/originals/**` the extracted files, not committed,
   * `build/start-menu/seed-manifest.txt` guest path per line for the host probe,
   * `build/generated/start_menu_tree.h` the same tree embedded for the kernel,
-  * `build/generated/start-menu-provenance.json` the hashes `neo98.py build` checks,
+  * `build/generated/start-menu-provenance.json` the hashes `neo98.py win98-build` checks,
   * `build/start-menu/start-menu-import.json` the full per-entry report.
 
 Nothing is invented: the names, the nesting and the shortcut payloads are the
