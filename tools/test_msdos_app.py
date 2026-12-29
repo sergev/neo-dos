@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""The package of tools/msdos_app.py as on a computer that has nothing else.
+
+The package is moved to another folder and starts with an empty home and a
+PATH of the system alone. It must hold no path of this machine and nothing of
+MS-DOS. With the installation disks: a wrong image is refused, a setup that is
+stopped leaves nothing behind, the first start installs from the disks in the
+wrong order, the next ones start that disk, and a shared folder is remembered.
+
+    build/analysis-venv/bin/python tools/test_msdos_app.py
+"""
+from concurrent.futures import ThreadPoolExecutor
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import msdos_app    # noqa: E402
+import msdos_images    # noqa: E402
+from check_release_bundle import check    # noqa: E402
+from test_msdos_window import typed    # noqa: E402
+
+MAC = sys.platform == 'darwin'
+
+
+def main():
+    if not MAC and not shutil.which('patchelf'):
+        print('SKIP: patchelf is missing')
+        return 77
+    with tempfile.TemporaryDirectory(prefix='neo98 app ') as folder, ThreadPoolExecutor() as pool:
+        folder = Path(folder).resolve()
+        built = folder / 'built' / ('Neo-DOS.app' if MAC else 'Neo-DOS.AppDir')
+        built.parent.mkdir()
+        (msdos_app.build_mac if MAC else msdos_app.build_linux)(target=built)
+        app = folder / 'Another Folder' / built.name
+        app.parent.mkdir()
+        built.rename(app)
+        problems = check(app)
+        assert not problems, problems
+        program = app / ('Contents/MacOS/neo98-dos' if MAC else 'AppRun')
+        foreign = [path for path in app.rglob('*') if path.suffix.lower() in ('.img', '.pak', '.sys', '.exe', '.com')
+                   and path.name != 'neoshare.com']
+        assert not foreign, foreign
+
+        def start(home, steps, *arguments, code=0, stop=None):
+            home.mkdir(exist_ok=True)
+            script = home.with_suffix('.txt')
+            script.write_text('\n'.join(steps) + '\n')
+            environment = {'HOME': str(home), 'PATH': '/usr/bin:/bin', 'TMPDIR': str(folder), 'SDL_VIDEODRIVER': 'dummy',
+                           'SDL_AUDIODRIVER': 'dummy', 'NEO98_DOS_SCRIPT': str(script)}
+            with subprocess.Popen([str(program), *map(str, arguments)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                  errors='replace', cwd='/', env=environment) as process:
+                if stop:
+                    time.sleep(stop)
+                    assert process.poll() is None, process.stdout.read()
+                    process.send_signal(signal.SIGINT)  # SDL makes a quit event of it
+                output, _ = process.communicate(timeout=90)
+            assert process.returncode == code, f'{arguments}: {process.returncode}\n{output}'
+            return output
+
+        def data(home):
+            return home / ('Library/Application Support/Neo-DOS' if MAC else '.local/share/neo-dos')
+
+        # Nobody is there who could choose the disks.
+        start(folder / 'nobody', [])
+        assert not data(folder / 'nobody').exists()
+        dos = all((msdos_images.FOLDER / f'disk{number}.img').is_file() for number in (1, 2))
+        if dos:
+            first, second = msdos_images.disks()
+
+            def refused():
+                other = folder / 'other.img'
+                other.write_bytes(bytes(1474560))
+                home = folder / 'refused'
+                for images, reason in (((first, other), 'other.img is not an installation disk'), ((second,), 'disk 1 is missing'),
+                                       ((first, first), 'are both installation disk 1')):
+                    output = start(home, [], *(item for image in images for item in ('--setup', image)), code=1)
+                    assert reason in output, output
+                assert not (data(home) / 'c.img').exists()
+
+            def stopped():
+                home = folder / 'stopped'
+                output = start(home, [], '--setup', first, '--setup', second, stop=2.5)
+                assert 'Reading' in output and 'is installed' not in output, output
+                assert not list(data(home).iterdir()), list(data(home).iterdir())
+
+            def installed():
+                home, shared = folder / 'home', folder / 'my files'
+                shared.mkdir()
+                (shared / 'HELLO.TXT').write_text('from the host\r\n')
+                prompt = 'expect Now you are in MS-DOS 7.10 prompt'
+                start(home, [prompt, *typed('cls\nver\n'), 'expect Version 7.10', 'quit', 'wait 20000'], '--setup', second, '--setup', first)
+                assert (data(home) / 'c.img').is_file()
+                assert 'installed already' in start(home, [], '--setup', first, code=1)
+                start(home, [prompt, f'share {shared}', 'wait 500', prompt, *typed('cls\ntype h:hello.txt\n'),
+                             'expect from the host', 'quit', 'wait 20000'])
+                start(home, [prompt, *typed('cls\ntype h:hello.txt\n'), 'expect from the host', 'quit', 'wait 20000'])
+                shutil.rmtree(shared)
+                assert 'is not there' in start(home, [prompt, 'quit', 'wait 20000'])
+
+            for job in [pool.submit(item) for item in (refused, stopped, installed)]:
+                job.result()
+    print('MSDOS APP PASS' + ('' if dos else ' (without MS-DOS: no installation disks)'))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

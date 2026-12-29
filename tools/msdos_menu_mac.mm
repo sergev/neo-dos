@@ -3,7 +3,6 @@
 // the application menu with Quit; the menus of the machine go behind it.
 #include "msdos_menu.h"
 #import <AppKit/AppKit.h>
-#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include <deque>
 
 using MsdosMenu::Action;
@@ -17,18 +16,6 @@ static MsdosMenu::State shown;
 {
     const Action action = (Action)item.tag;
     std::string path;
-    if (action == Action::InsertFloppy || action == Action::InsertCdrom)
-    {
-        NSOpenPanel *panel = [NSOpenPanel openPanel];
-        panel.message = action == Action::InsertFloppy ? @"Choose the image of a floppy disk." : @"Choose the image of a CD-ROM.";
-        NSMutableArray<UTType *> *types = [NSMutableArray array];
-        for (NSString *extension in action == Action::InsertFloppy ? @[ @"img", @"ima", @"flp", @"vfd" ] : @[ @"iso", @"cue", @"chd" ])
-            if (UTType *type = [UTType typeWithFilenameExtension:extension]) [types addObject:type];
-        panel.allowedContentTypes = types;
-        panel.allowsOtherFileTypes = YES;
-        if ([panel runModal] != NSModalResponseOK || !panel.URL.fileSystemRepresentation) return;
-        path = panel.URL.fileSystemRepresentation;
-    }
     if (action == Action::LoadState && item.representedObject) path = [item.representedObject UTF8String];
     requests.push_back({action, path});
 }
@@ -41,6 +28,7 @@ static MsdosMenu::State shown;
     case Action::EjectCdrom: return !shown.cdrom.empty();
     case Action::LoadState: return !shown.states.empty();
     case Action::ReleaseMouse: return shown.captured;
+    case Action::StopSharing: return !shown.share.empty();
     case Action::Pause: item.state = shown.paused ? NSControlStateValueOn : NSControlStateValueOff; return YES;
     case Action::Fullscreen: item.state = shown.fullscreen ? NSControlStateValueOn : NSControlStateValueOff; return YES;
     default: return YES;
@@ -49,7 +37,7 @@ static MsdosMenu::State shown;
 @end
 
 static Neo98DosMenu *target;
-static NSMenuItem *eject_floppy, *eject_cdrom;
+static NSMenuItem *eject_floppy, *eject_cdrom, *stop_sharing;
 static NSMenu *states;
 
 static NSMenuItem *Add(NSMenu *menu, NSString *title, Action action, NSString *key = @"", NSEventModifierFlags flags = NSEventModifierFlagCommand)
@@ -85,6 +73,9 @@ void Install()
     [disks addItem:[NSMenuItem separatorItem]];
     Add(disks, @"Insert CD-ROM…", Action::InsertCdrom, @"o", shift);
     eject_cdrom = Add(disks, @"Eject CD-ROM", Action::EjectCdrom, @"e", shift);
+    [disks addItem:[NSMenuItem separatorItem]];
+    Add(disks, @"Share a Folder as Drive H:…", Action::ShareFolder);
+    stop_sharing = Add(disks, @"Stop Sharing", Action::StopSharing);
     NSMenu *machine = Menu(@"Machine", 3);
     Add(machine, @"Pause", Action::Pause, @"p");
     Add(machine, @"Release Mouse (Control+Option)", Action::ReleaseMouse);
@@ -106,6 +97,8 @@ void Update(const State &state)
         eject_floppy.title = state.floppy.empty() ? @"Eject Floppy Disk" : [NSString stringWithFormat:@"Eject “%s”", state.floppy.c_str()];
     if (state.cdrom != shown.cdrom)
         eject_cdrom.title = state.cdrom.empty() ? @"Eject CD-ROM" : [NSString stringWithFormat:@"Eject “%s”", state.cdrom.c_str()];
+    if (state.share != shown.share)
+        stop_sharing.title = state.share.empty() ? @"Stop Sharing" : [NSString stringWithFormat:@"Stop Sharing “%s”", state.share.c_str()];
     if (state.states != shown.states)
     {
         [states removeAllItems];

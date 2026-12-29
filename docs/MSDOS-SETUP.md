@@ -2,7 +2,8 @@
 
 Neo98 starts the unofficial MS-DOS 7.1, the DOS under Windows 98, from a disk
 image. You need the images of its two installation disks; Neo98 contains
-nothing of them.
+nothing of them. The app asks for them at its first start
+([MSDOS.md](MSDOS.md)); in a checkout:
 
 ```sh
 brew install mtools          # Linux: sudo apt install mtools
@@ -46,5 +47,7 @@ needs none for its first part, nor do `test_msdos_states.py` and
 mTCP from `NEO98_MSDOS_NET`. `test_msdos_gate.py`, `test_msdos_setup.py` and
 `test_msdos_share.py` take the disks from the folder `NEO98_MSDOS_IMAGES`, by
 default `tmp/msdos7.1` with `disk1.img` and `disk2.img`, and skip without them.
+`test_msdos_app.py` packages the app and starts it with an empty home; without
+the disks it only checks the package.
 `tools/msdos_run.cpp` starts the machine without a window and works through a
 list of steps: wait for a text, type, change a disk.

@@ -445,7 +445,7 @@ def cli_command(args):
 
 
 def dos_arguments(parser):
-    """MS-DOS 7.1 on a machine of its own: dos, dos-build and dos-setup."""
+    """MS-DOS 7.1 on a machine of its own: dos, dos-build, dos-setup and dos-app."""
     parser.add_argument("--disk", action="append", default=[], metavar="IMAGE",
                         help="dos: hard disk image, C: first; default the disk of dos-setup, build/msdos71/c.img")
     parser.add_argument("--floppy", action="append", default=[], metavar="IMAGE",
@@ -508,7 +508,7 @@ def main():
                "cli/build-cli: Linux terminal runtime; app: platform app package; dmg: macOS disk image; "
                "test: the host test suite (same as test-host).")
     parser.add_argument("command", nargs="?", default="run",
-                        choices=[*HOST_COMMANDS, "app", "dmg", "test", "test-host", "setup", "dos", "dos-build", "dos-setup",
+                        choices=[*HOST_COMMANDS, "app", "dmg", "test", "test-host", "setup", "dos", "dos-build", "dos-setup", "dos-app",
                                  "import-winmine", "import-dibeng", "import-text", "import-user"])
     parser.add_argument("--iso", type=Path, help="setup: local, bootable Windows 98 SE ISO; without it setup only completes a finished build/win98-c")
     parser.add_argument("--setup-timeout", type=int, default=7200,
@@ -579,6 +579,8 @@ def main():
             parser.error("--target and --gpu apply to build, run, host, build-cli, cli and the Linux app")
         if args.command in ("dos", "dos-build"):
             return dos_command(args)
+        if args.command == "dos-app":
+            return subprocess.call([str(analysis_python()), str(ROOT / "tools/msdos_app.py"), *(["--no-build"] if args.no_build else [])])
         if args.command == "dos-setup":
             command = [str(analysis_python()), str(ROOT / "tools/setup_msdos.py")]
             for name in ("floppy1", "floppy2"):

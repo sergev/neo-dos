@@ -8,6 +8,7 @@ on copies, so the files there are never written.
 import io
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -46,6 +47,17 @@ def mtools(*arguments, data=None):
 def read(image, name):
     """A file of a floppy image."""
     return mtools('mcopy', '-n', '-i', image, '::' + name, '-')
+
+
+def number(image):
+    """1 or 2 for an installation disk, 0 for any other file."""
+    try:
+        names = mtools('mdir', '-b', '-i', image, '::').decode('cp437').upper()
+    except RuntimeError:
+        if not shutil.which('mdir'):
+            raise
+        return 0
+    return next((disk for disk, name in PACKAGES.items() if '/' + name in names), 0)
 
 
 def package(image, number):

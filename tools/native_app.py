@@ -164,7 +164,7 @@ def build_dos_host(*, sanitized=False):
     libs = subprocess.check_output(['sdl2-config', '--libs'], text=True).split()
     extra = ()
     if sys.platform == 'darwin':
-        extra = ('msdos_menu_mac.mm',)
+        extra = ('msdos_menu_mac.mm', 'msdos_dialogs_mac.mm')
         cflags += ['-fobjc-arc']
         libs += ['-framework', 'AppKit', '-framework', 'UniformTypeIdentifiers']
     return build_dos_tool('neo98_dos.cpp', 'neo98-dos-sanitized' if sanitized else 'neo98-dos', sanitized=sanitized,

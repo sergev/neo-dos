@@ -4,6 +4,8 @@
 
     python3 tools/setup_toolkit.py              build build/setup-toolkit
     python3 tools/setup_toolkit.py --check      only run the checks on an existing toolkit
+    python3 tools/setup_toolkit.py --dos        build build/msdos-toolkit: only mtools and Python, for the
+                                                app of MS-DOS (tools/msdos_app.py, tools/setup_msdos.py)
 
 With it the release needs nothing installed to turn the user's Windows 98 ISO
 into drive C: (tools/setup_win98.py):
@@ -45,10 +47,11 @@ PINS = json.loads((ROOT / 'tools/setup_toolkit.json').read_text())
 DOWNLOADS = ROOT / 'build/toolkit-downloads'
 WORK = ROOT / 'build/toolkit-work'
 OUT = ROOT / 'build/setup-toolkit'
+DOS_OUT = ROOT / 'build/msdos-toolkit'
 # Where the same archives are when their own server does not answer; the pinned
 # SHA-256 decides whether what a mirror sends is the right file.
 MIRRORS = {'https://ftp.gnu.org/gnu/': ('https://mirrors.kernel.org/gnu/', 'https://ftpmirror.gnu.org/gnu/')}
-MTOOLS_COMMANDS = ('mformat', 'mcopy', 'mdel', 'mmd', 'mdir')
+MTOOLS_COMMANDS = ('mformat', 'mcopy', 'mdel', 'mmd', 'mdir', 'mattrib')
 # What Setup boots: SeaBIOS, Cirrus and standard VGA BIOS images, and the
 # option ROMs QEMU's pc machine loads by default.
 QEMU_FIRMWARE = ('bios-256k.bin', 'vgabios-cirrus.bin', 'vgabios-stdvga.bin', 'kvmvapic.bin', 'linuxboot_dma.bin')
@@ -251,21 +254,23 @@ def macos_bundle(out):
                 run('codesign', '--force', '--sign', '-', binary)
 
 
-def build(out=OUT):
-    staging = out.with_name(out.name + '.new')
-    shutil.rmtree(staging, ignore_errors=True)
-    for folder in ('bin', 'share/qemu', 'share/tessdata', 'licenses'):
+def add_mtools(staging):
+    mtools = build_autotools('mtools', 'mtools', ['--disable-floppyd'])
+    shutil.copy2(mtools, staging / 'bin/mtools')
+    for name in MTOOLS_COMMANDS:
+        (staging / 'bin' / name).symlink_to('mtools')
+    shutil.copy2(mtools.parent / 'COPYING', staging / 'licenses/mtools-COPYING')
+
+
+def add_windows_tools(staging):
+    """What only the setup of Windows 98 needs."""
+    for folder in ('share/qemu', 'share/tessdata'):
         (staging / folder).mkdir(parents=True)
     qemu, qemu_source = build_qemu()
     shutil.copy2(qemu, staging / 'bin/qemu-system-i386')
     for name in QEMU_FIRMWARE:
         shutil.copy2(qemu_source / 'pc-bios' / name, staging / 'share/qemu' / name)
     shutil.copy2(qemu_source / 'COPYING', staging / 'licenses/qemu-COPYING')
-    mtools = build_autotools('mtools', 'mtools', ['--disable-floppyd'])
-    shutil.copy2(mtools, staging / 'bin/mtools')
-    for name in MTOOLS_COMMANDS:
-        (staging / 'bin' / name).symlink_to('mtools')
-    shutil.copy2(mtools.parent / 'COPYING', staging / 'licenses/mtools-COPYING')
     cabextract = build_autotools('cabextract', 'cabextract')
     shutil.copy2(cabextract, staging / 'bin/cabextract')
     shutil.copy2(cabextract.parent / 'COPYING', staging / 'licenses/cabextract-COPYING')
@@ -278,6 +283,17 @@ def build(out=OUT):
         'tesseract and leptonica: Apache-2.0 (https://github.com/tesseract-ocr/tesseract, '
         'https://github.com/DanBloomberg/leptonica); the libraries in lib/ or Frameworks/ '
         'keep the licences of their projects.\n')
+
+
+def build(out=None, dos=False):
+    out = out or (DOS_OUT if dos else OUT)
+    staging = out.with_name(out.name + '.new')
+    shutil.rmtree(staging, ignore_errors=True)
+    for folder in ('bin', 'licenses'):
+        (staging / folder).mkdir(parents=True)
+    if not dos:
+        add_windows_tools(staging)
+    add_mtools(staging)
     for program in (staging / 'bin').iterdir():
         if not program.is_symlink():
             program.chmod(0o755)  # Homebrew installs its programs read-only
@@ -295,12 +311,13 @@ def build(out=OUT):
         stream.extractall(staging, filter='tar')
     trim_python(staging / 'python')
     manifest = {name: {k: v for k, v in pin.items() if k in ('version', 'url', 'sha256', 'license')}
-                for name, pin in PINS.items() if name in ('qemu', 'mtools', 'cabextract', python_pin())}
-    manifest['tesseract'] = {'version': subprocess.run([str(staging / 'bin/tesseract'), '--version'],
-                                                       capture_output=True, text=True, env=clean_env(staging)
-                                                       ).stdout.splitlines()[0]}
+                for name, pin in PINS.items() if name in ('mtools', python_pin(), *(() if dos else ('qemu', 'cabextract')))}
+    if not dos:
+        manifest['tesseract'] = {'version': subprocess.run([str(staging / 'bin/tesseract'), '--version'],
+                                                           capture_output=True, text=True, env=clean_env(staging)
+                                                           ).stdout.splitlines()[0]}
     (staging / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-    check(staging)
+    check(staging, dos)
     shutil.rmtree(out, ignore_errors=True)
     staging.rename(out)
     size = sum(p.stat().st_size for p in out.rglob('*') if p.is_file() and not p.is_symlink()) / 2**20
@@ -336,17 +353,17 @@ def clean_env(toolkit):
             'TESSDATA_PREFIX': str(toolkit / 'share/tessdata'), 'LC_ALL': 'C', 'PYTHONDONTWRITEBYTECODE': '1'}
 
 
-def check(toolkit):
+def check(toolkit, dos=False):
     """Every tool starts from the toolkit alone and reports its version."""
-    missing = [name for name in QEMU_FIRMWARE if not (toolkit / 'share/qemu' / name).is_file()]
+    missing = [] if dos else [name for name in QEMU_FIRMWARE if not (toolkit / 'share/qemu' / name).is_file()]
     if missing:
         raise RuntimeError('Toolkit firmware missing; rebuild the toolkit: ' + ', '.join(missing))
     env = clean_env(toolkit)
-    commands = [[toolkit / 'bin/qemu-system-i386', '-L', toolkit / 'share/qemu', '--version'],
-                [toolkit / 'bin/mcopy', '--version'], [toolkit / 'bin/cabextract', '--version'],
-                [toolkit / 'bin/tesseract', '--list-langs'], [toolkit / 'python/bin/python3', '-c',
-                                                             'import ssl, zlib, json, hashlib, zipfile, tarfile, socket, concurrent.futures, '
-                                                             'ctypes, fcntl, plistlib, urllib.request; print("python ok")']]
+    windows = [] if dos else [[toolkit / 'bin/qemu-system-i386', '-L', toolkit / 'share/qemu', '--version'],
+                              [toolkit / 'bin/cabextract', '--version'], [toolkit / 'bin/tesseract', '--list-langs']]
+    commands = [*windows, [toolkit / 'bin/mcopy', '--version'], [toolkit / 'python/bin/python3', '-c',
+                                                          'import ssl, zlib, json, hashlib, zipfile, tarfile, socket, concurrent.futures, '
+                                                          'ctypes, fcntl, plistlib, urllib.request; print("python ok")']]
     for command in commands:
         result = subprocess.run(list(map(str, command)), capture_output=True, text=True, env=env)
         text = (result.stdout + result.stderr).strip().splitlines()
@@ -354,7 +371,7 @@ def check(toolkit):
             raise RuntimeError(f'{Path(command[0]).name} does not run from the toolkit: {" ".join(text[-3:])}')
         print(f'  ok  {Path(command[0]).name}: {text[0] if text else ""}')
     if not MACOS:
-        for binary in [*(toolkit / 'bin').iterdir(), *(toolkit / 'lib').iterdir()]:
+        for binary in [*(toolkit / 'bin').iterdir(), *(toolkit / 'lib').glob('*')]:
             if binary.is_symlink() or not is_elf(binary):
                 continue
             listing = subprocess.run(['ldd', str(binary)], capture_output=True, text=True, env=env).stdout
@@ -364,13 +381,15 @@ def check(toolkit):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--check', action='store_true', help='check build/setup-toolkit and stop')
-    parser.add_argument('--out', type=Path, default=OUT)
+    parser.add_argument('--check', action='store_true', help='check the existing toolkit and stop')
+    parser.add_argument('--dos', action='store_true', help='build/msdos-toolkit: only what the setup of MS-DOS needs')
+    parser.add_argument('--out', type=Path)
     args = parser.parse_args()
+    out = (args.out or (DOS_OUT if args.dos else OUT)).resolve()
     if args.check:
-        check(args.out.resolve())
+        check(out, args.dos)
     else:
-        build(args.out.resolve())
+        build(out, args.dos)
     return 0
 
 

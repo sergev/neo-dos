@@ -4,6 +4,8 @@
 // Windows is in this program; the machine is DOSBox Pure behind
 // src/dos_vm.h. docs/MSDOS.md.
 #include "host_dos_vm.h"
+#include "msdos_dialogs.h"
+#include "msdos_first_start.h"
 #include "msdos_menu.h"
 #include "msdos_script.h"
 #include "msdos_text.h"
@@ -21,7 +23,9 @@ using MsdosMenu::Action;
 const char usage[] =
     "neo98-dos [--disk IMAGE] [--disk-read-only IMAGE] [--floppy IMAGE]... [--cdrom IMAGE] [--share FOLDER]\n"
     "          [--boot A|C] [--memory MB] [--machine NAME=VALUE]... [--scale N] [--no-network] [--fullscreen] [--verbose]\n"
-    "neo98-dos --state FOLDER\n";
+    "neo98-dos --state FOLDER\n"
+    "The packaged app without --disk starts its installed disk; --setup IMAGE, once for each of the two\n"
+    "installation disks, installs it without a question.\n";
 
 bool verbose = false;
 void Log(const char *line)
@@ -38,7 +42,7 @@ bool Scripted()
 
 void Tell(SDL_Window *window, const char *title, const std::string &text)
 {
-    fprintf(stderr, "Neo98: %s\n", text.c_str());
+    fprintf(stderr, "Neo-DOS: %s\n", text.c_str());
     if (!Scripted()) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, text.c_str(), window);
 }
 
@@ -56,6 +60,10 @@ class Window
     std::vector<std::string> floppies; // of the command line; one is in the drive
     int scale = 0;
     bool fullscreen = false;
+    MsdosApp::Package package;
+    bool install = false;            // MS-DOS is not on the disk yet
+    std::string warning;             // told once the window is there
+    std::vector<std::string> images; // the installation disks, when the command line names them
 
     int Run()
     {
@@ -65,7 +73,7 @@ class Window
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
         if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO))
         {
-            fprintf(stderr, "Neo98: %s\n", SDL_GetError());
+            fprintf(stderr, "Neo-DOS: %s\n", SDL_GetError());
             return 1;
         }
         MsdosMenu::Install();
@@ -77,14 +85,16 @@ class Window
         renderer = window ? SDL_CreateRenderer(window, -1, 0) : nullptr;
         if (!renderer)
         {
-            Tell(window, "Neo98", std::string("The window cannot be opened: ") + SDL_GetError());
+            Tell(window, "Neo-DOS", std::string("The window cannot be opened: ") + SDL_GetError());
             return 1;
         }
         SDL_SetWindowMinimumSize(window, 320, 240);
         if (fullscreen) SetFullscreen(true);
         OpenSound();
-        int result = 1;
-        if (Start())
+        if (!warning.empty()) Tell(window, "The shared folder is missing", warning);
+        int result = install ? Install() : -1;
+        if (result < 0 && !Start()) result = 1;
+        if (result < 0)
         {
             LoadScript();
             result = Loop();
@@ -97,6 +107,65 @@ class Window
     }
 
   private:
+    // The first start of the app: the person's installation disks become the
+    // disk C:. -1 to go on and start it, else the exit code.
+    int Install()
+    {
+        const bool asked = images.empty();
+        for (;;)
+        {
+            if (asked && !ChooseDisks()) return 0;
+            MsdosApp::Setup setup;
+            std::string step = "Preparing", shown;
+            if (setup.Start(package, images))
+                while (setup.Working(step))
+                {
+                    if (step != shown) SDL_SetWindowTitle(window, ("Installing MS-DOS - " + (shown = step)).c_str());
+                    SDL_Event event;
+                    for (bool more = SDL_WaitEventTimeout(&event, 50); more; more = SDL_PollEvent(&event))
+                        if (event.type == SDL_QUIT) return 0; // ~Setup stops it
+                    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+                    SDL_RenderClear(renderer);
+                    SDL_RenderPresent(renderer);
+                }
+            if (setup.done) break;
+            Tell(window, "MS-DOS cannot be installed", setup.error);
+            if (!asked) return 1;
+        }
+        auto &disk = launch.disks[2];
+        disk.letter = 'C';
+        snprintf(disk.path, sizeof disk.path, "%s", package.Disk().c_str());
+        return -1;
+    }
+    bool ChooseDisks()
+    {
+        images.clear();
+        if (Scripted()) return false;
+        if (!MsdosDialogs::Available())
+        {
+            Tell(window, "MS-DOS is not installed yet",
+                 "To choose files here, Neo-DOS needs the program zenity or kdialog. Without them, install MS-DOS from a terminal: "
+                 "start Neo-DOS with --setup disk1.img --setup disk2.img.");
+            return false;
+        }
+        if (!Ask("MS-DOS is not installed yet",
+                 "Neo-DOS needs the images of the two installation disks of MS-DOS 7.1, usually two files of 1.44 MB. It contains nothing of "
+                 "MS-DOS itself.\n\nThe images are only read, and the installation takes a few seconds.", "Choose Images...", "Quit"))
+            return false;
+        images = MsdosDialogs::Choose(MsdosDialogs::Kind::Floppy, "Choose both installation disks of MS-DOS 7.1.", true);
+        if (images.size() == 1 &&
+            Ask("Is there a second disk?",
+                "You have chosen one image. Without installation disk 2 MS-DOS has no EDIT, SCANDISK, QBASIC, HELP and DOSSHELL.",
+                "Choose Disk 2...", "Install Without It"))
+            for (const auto &path : MsdosDialogs::Choose(MsdosDialogs::Kind::Floppy, "Choose the other installation disk.", false))
+                images.push_back(path);
+        if (images.size() > 2)
+        {
+            Tell(window, "Too many images", "Choose only the two installation disks.");
+            return ChooseDisks();
+        }
+        return images.empty() ? ChooseDisks() : true;
+    }
     bool Start()
     {
         char error[1200] = {};
@@ -120,7 +189,37 @@ class Window
         ReleaseKeys();
         provider->Stop(provider->owner, session);
         session = nullptr;
+        if (share_changed) snprintf(launch.share, sizeof launch.share, "%s", share.c_str());
+        share_changed = false;
         return Start();
+    }
+    // Another shared folder, or none. MS-DOS looks for the drive when it starts.
+    bool Share(const std::string &folder)
+    {
+        if (folder.size() >= sizeof launch.share)
+        {
+            Tell(window, "The folder cannot be shared", "Its path is too long.");
+            return true;
+        }
+        if (package.Found() && !MsdosApp::RememberSharedFolder(package, folder))
+            Tell(window, "The folder is not remembered", "Neo-DOS cannot write to " + package.home + ".");
+        share = folder;
+        share_changed = share != launch.share;
+        if (!share_changed) return true;
+        return Ask("Restart MS-DOS now?",
+                   std::string("Drive H: ") + (folder.empty() ? "goes" : "changes") + " when the machine restarts. A program that still has files "
+                   "open loses what it has not written.", "Restart", "Later") ? Restart() : true;
+    }
+    static std::string One(const std::vector<std::string> &paths) { return paths.empty() ? "" : paths[0]; }
+    // The dialog takes the keyboard and the mouse.
+    std::string Choose(MsdosDialogs::Kind kind, const char *message)
+    {
+        Capture(false);
+        ReleaseKeys();
+        if (Scripted()) return "";
+        if (MsdosDialogs::Available()) return One(MsdosDialogs::Choose(kind, message, false));
+        Tell(window, "Nothing to choose files with", "Install zenity or kdialog, or drop a disk image on the window.");
+        return "";
     }
 
     int Loop()
@@ -210,7 +309,7 @@ class Window
         };
         sound = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
         if (sound) SDL_PauseAudioDevice(sound, 0);
-        else fprintf(stderr, "Neo98: no sound: %s\n", SDL_GetError());
+        else fprintf(stderr, "Neo-DOS: no sound: %s\n", SDL_GetError());
     }
     void Sound()
     {
@@ -280,7 +379,8 @@ class Window
                 Action action;
             } keys[] = {{SDL_SCANCODE_RETURN, Action::Fullscreen}, {SDL_SCANCODE_P, Action::Pause}, {SDL_SCANCODE_V, Action::Paste},
                         {SDL_SCANCODE_C, Action::CopyScreen},      {SDL_SCANCODE_N, Action::NextFloppy}, {SDL_SCANCODE_E, Action::EjectFloppy},
-                        {SDL_SCANCODE_HOME, Action::Restart},     {SDL_SCANCODE_S, Action::SaveState},  {SDL_SCANCODE_L, Action::LoadState}};
+                        {SDL_SCANCODE_HOME, Action::Restart},     {SDL_SCANCODE_S, Action::SaveState},  {SDL_SCANCODE_L, Action::LoadState},
+                        {SDL_SCANCODE_O, Action::InsertFloppy},   {SDL_SCANCODE_H, Action::ShareFolder}};
             for (const auto &key : keys)
                 if (key.code == code) return Do(key.action, "");
         }
@@ -373,9 +473,22 @@ class Window
         switch (action)
         {
         case Action::None: break;
-        case Action::InsertFloppy: Insert('A', false, path); break;
+        case Action::InsertFloppy:
+        case Action::InsertCdrom:
+        {
+            const bool cdrom = action == Action::InsertCdrom;
+            const std::string chosen = Choose(cdrom ? MsdosDialogs::Kind::Cdrom : MsdosDialogs::Kind::Floppy,
+                                              cdrom ? "Choose the image of a CD-ROM." : "Choose the image of a floppy disk.");
+            if (!chosen.empty()) Insert(cdrom ? 'D' : 'A', cdrom, chosen);
+            break;
+        }
+        case Action::ShareFolder:
+        {
+            const std::string folder = Choose(MsdosDialogs::Kind::Folder, "Choose the folder MS-DOS sees as drive H:");
+            return folder.empty() ? true : Share(folder);
+        }
+        case Action::StopSharing: return Share("");
         case Action::EjectFloppy: Insert('A', false, ""); break;
-        case Action::InsertCdrom: Insert('D', true, path); break;
         case Action::EjectCdrom: Insert('D', true, ""); break;
         case Action::NextFloppy:
         {
@@ -447,7 +560,11 @@ class Window
         seen = 0;
         paused = false;
         if (!loaded) Tell(window, "The state cannot be loaded", error);
-        else Note("State loaded");
+        else
+        {
+            share_changed = false; // the state has its own
+            Note("State loaded");
+        }
         Show();
     }
     // A word in the title for two seconds.
@@ -465,10 +582,10 @@ class Window
         return Ask("Switch the machine off?",
                    "MS-DOS is running. A program that still has files open loses what it has not written.", "Switch Off");
     }
-    bool Ask(const std::string &title, const std::string &text, const char *yes)
+    bool Ask(const std::string &title, const std::string &text, const char *yes, const char *no = "Cancel")
     {
         if (Scripted()) return true;
-        const SDL_MessageBoxButtonData choices[] = {{SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Cancel"},
+        const SDL_MessageBoxButtonData choices[] = {{SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, no},
                                                     {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, yes}};
         const SDL_MessageBoxData box = {SDL_MESSAGEBOX_WARNING, window, title.c_str(), text.c_str(),
                                         2, choices, nullptr};
@@ -527,14 +644,14 @@ class Window
 #endif
         SDL_SetWindowTitle(window, title.c_str());
         MsdosMenu::Update({Name(floppy), Name(Drive('D', true).path), floppies.size() > 1, paused, captured, fullscreen,
-                           MsdosStates::List(MsdosStates::Folder(launch))});
+                           MsdosStates::List(MsdosStates::Folder(launch)), Name(launch.share)});
     }
 
     // --- For tools/test_msdos_window.py --------------------------------
     // NEO98_DOS_SCRIPT names a file of steps that go through the events of
     // SDL as those of a person do: `expect TEXT`, `down SCANCODE`,
     // `up SCANCODE`, `press SCANCODE...`, `move X Y`, `click`, `drop PATH`,
-    // `do NUMBER` (an Action), `clipboard TEXT`, `clipboard-has TEXT`,
+    // `do NUMBER` (an Action), `share FOLDER`, `clipboard TEXT`, `clipboard-has TEXT`,
     // `picture PATH` (a BMP of the window), `wait MILLISECONDS`, `quit`.
     void LoadScript()
     {
@@ -591,6 +708,7 @@ class Window
         }
         else if (verb == "drop") Dropped(value); // sdl2-compat loses the name of a pushed drop event
         else if (verb == "do") done = Do((Action)atoi(value.c_str()), "") || true;
+        else if (verb == "share") done = Share(value) || true;
         else if (verb == "clipboard") SDL_SetClipboardText((value + "\n").c_str());
         else if (verb == "clipboard-has")
         {
@@ -622,7 +740,7 @@ class Window
         }
         else if (now - script_time > 25000)
         {
-            fprintf(stderr, "Neo98: the script waits in vain for: %s\n", line.c_str());
+            fprintf(stderr, "Neo-DOS: the script waits in vain for: %s\n", line.c_str());
             MsdosScript::Runner(*provider, session).Print("window");
             return false;
         }
@@ -639,6 +757,8 @@ class Window
     bool redraw = true, paused = false, captured = false, chord = false;
     bool held[SDL_NUM_SCANCODES] = {};
     unsigned buttons = 0;
+    std::string share; // for the next restart
+    bool share_changed = false;
     std::string note;
     unsigned long long note_end = 0;
     float rest_x = 0, rest_y = 0;
@@ -660,6 +780,7 @@ int main(int argc, char **argv)
     unsigned disks = 2; // the floppy and the CD-ROM drive come first, also empty
     char next = 'C';
     bool network = true;
+    const auto package = window.package = MsdosApp::Find();
     for (int i = 1; i < argc; ++i)
     {
         const std::string name = argv[i];
@@ -675,6 +796,7 @@ int main(int argc, char **argv)
         else if (name == "--cdrom") cdrom = argv[i];
         else if (name == "--share") snprintf(launch.share, sizeof launch.share, "%s", argv[i]);
         else if (name == "--state") window.state = argv[i];
+        else if (name == "--setup" && package.Found() && window.images.size() < 2) window.images.push_back(argv[i]);
         else if (name == "--boot") launch.boot_drive = (char)(argv[i][0] & 0x5f);
         else if (name == "--memory") launch.memory_mb = (unsigned)atoi(argv[i]);
         else if (name == "--scale") window.scale = std::clamp(atoi(argv[i]), 1, 8);
@@ -694,6 +816,38 @@ int main(int argc, char **argv)
         {
             fprintf(stderr, "unknown argument %s\n%s", name.c_str(), usage);
             return 2;
+        }
+    }
+    if (package.Found())
+    {
+        const bool installed = MsdosApp::Exists(package.Disk());
+        if (installed && !window.images.empty())
+        {
+            fprintf(stderr, "Neo-DOS: MS-DOS is installed already, in %s\n", package.Disk().c_str());
+            return 1;
+        }
+        if (next == 'C' && installed)
+        {
+            launch.disks[disks].letter = next++;
+            snprintf(launch.disks[disks++].path, sizeof launch.disks[0].path, "%s", package.Disk().c_str());
+        }
+        else if (next == 'C' && window.state.empty() && window.floppies.empty() && launch.boot_drive != 'A')
+        {
+            window.install = true;
+            launch.boot_drive = 'C';
+        }
+        if (window.state == "latest" || (!window.state.empty() && window.state.find('/') == std::string::npos))
+        {
+            const auto states = MsdosStates::List(package.home + "/states");
+            if (window.state == "latest" && !states.empty()) window.state = states.front();
+            window.state = package.home + "/states/" + window.state;
+        }
+        const std::string share = MsdosApp::SharedFolder(package);
+        if (!launch.share[0] && !share.empty())
+        {
+            // A folder that is gone, perhaps with its disk, must not keep MS-DOS from starting.
+            if (access(share.c_str(), R_OK | X_OK)) window.warning = "The folder " + share + " is not there. MS-DOS starts without drive H:.";
+            else snprintf(launch.share, sizeof launch.share, "%s", share.c_str());
         }
     }
     if (network)

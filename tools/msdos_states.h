@@ -257,7 +257,7 @@ inline bool Read(const std::string &folder, Loaded &out, std::string &error)
     out.extras.names.assign(std::istreambuf_iterator<char>(names), {});
     out.extras.connections.assign(std::istreambuf_iterator<char>(connections), {});
     if (!okay || out.bytes.empty() || !out.launch.boot_drive) return error = "The state " + folder + " is not complete.", false;
-    if (engine != HostDosVm::StateEngine()) return error = "The state was saved by another version of Neo98, whose machine is not the same.", false;
+    if (engine != HostDosVm::StateEngine()) return error = "The state was saved by another version of this program, whose machine is not the same.", false;
     return true;
 }
 

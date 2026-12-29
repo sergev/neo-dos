@@ -12,10 +12,10 @@ namespace MsdosMenu
 enum class Action
 {
     None,
-    InsertFloppy, // path set
+    InsertFloppy,
     NextFloppy,   // the next of the images given at the start
     EjectFloppy,
-    InsertCdrom, // path set
+    InsertCdrom,
     EjectCdrom,
     Paste,
     CopyScreen,
@@ -27,6 +27,8 @@ enum class Action
     PowerOff,
     SaveState,
     LoadState, // path the name of a state, empty for the newest
+    ShareFolder,
+    StopSharing,
 };
 struct Request
 {
@@ -38,6 +40,7 @@ struct State
     std::string floppy, cdrom; // the names shown; empty without a disk
     bool several_floppies = false, paused = false, captured = false, fullscreen = false;
     std::vector<std::string> states; // the newest first
+    std::string share; // the name of the shared folder
 };
 #ifdef __APPLE__
 void Install();

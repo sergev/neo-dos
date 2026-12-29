@@ -16,6 +16,24 @@ The kernel, `COMMAND.COM`, the drivers and all programs are the original
 code. DOSBox Pure provides the PC: processor, BIOS, VGA, Sound Blaster, IDE.
 Its own DOS only loads the boot sector.
 
+## The app
+
+`python3 neo98.py dos-app` makes `build/Neo-DOS.app`, on Linux
+`build/Neo-DOS.AppDir` and a `.tar.gz` of it. It needs no Homebrew, no Python
+and no checkout on the computer where it runs. The first start asks for the
+images of the two installation disks, in any order, and installs MS-DOS from
+them in a few seconds; the package itself contains nothing of MS-DOS.
+
+The disk, its saved states and the choice of the shared folder are in
+`~/Library/Application Support/Neo-DOS`, on Linux in `~/.local/share/neo-dos`.
+Deleting `c.img` there, with everything on it, makes the next start install again.
+The options above work with the app too, after
+`Neo-DOS.app/Contents/MacOS/neo98-dos` or `AppRun`, and
+`--setup disk1.img --setup disk2.img` installs without a question.
+
+On Linux the dialogs for files need `zenity` or `kdialog`. The app is signed
+ad hoc and does not update itself.
+
 ## Keys, mouse and disks
 
 A click in the window gives the mouse to MS-DOS, because its PS/2 mouse only
@@ -27,7 +45,9 @@ On the Mac everything is in the menu bar. These keys work on both systems:
 | --- | --- |
 | Enter | full screen |
 | N | the next of the floppy disks given with `--floppy` |
+| O | choose a floppy disk image |
 | E | eject the floppy disk |
+| H | choose the shared folder |
 | V, C | paste the clipboard; copy the text on the screen |
 | P | pause |
 | S, L | save a state; load the newest one |
@@ -39,7 +59,8 @@ the window.
 
 ## The shared folder
 
-With `--share FOLDER` a folder of the host is drive H: in MS-DOS. Both sides see
+With `--share FOLDER`, or Share a Folder in the menu Disks, a folder of the host
+is drive H: in MS-DOS, from its next start on. The app remembers the folder. Both sides see
 each other's changes at once. `NEOSHARE.COM`, which the setup puts into
 `AUTOEXEC.BAT`, makes the drive; `NEOSHARE X:` takes another letter. It also
 halts the processor while MS-DOS only waits for a key, so that a machine at its
@@ -127,4 +148,5 @@ speed give DOSBox Pure's number of it: `--machine cycles=7800` is a 386 of
 | `tools/dos_guest/neoshare.*`, `tools/dosbox_pure_share.inc`, `tools/msdos_share.h` | The shared folder |
 | `tools/host_ethernet.h`, `tools/host_modem.h` | The router behind the network card, and the modem |
 | `tools/msdos_states.h` | Saved states |
+| `tools/msdos_app.py`, `tools/msdos_first_start.h`, `tools/msdos_dialogs*` | The app, its first start, and its dialogs |
 | `tools/setup_msdos.py`, `tools/msdos_images.py` | The setup and the installation disks |

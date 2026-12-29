@@ -8,7 +8,8 @@ Makes the disk the "Full installation" of the installer makes, with its
 default answers, but nobody has to answer: the files come out of the packages
 on the disks, and MS-DOS itself, started once from a copy of disk 1, writes
 the boot records with the installer's own programs. Then the new disk starts
-once as a check. The two disks are only read. docs/MSDOS-SETUP.md.
+once as a check. The two disks are only read. The packaged app runs this
+file too (tools/msdos_first_start.h). docs/MSDOS-SETUP.md.
 """
 import argparse
 import hashlib
@@ -17,6 +18,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -170,12 +172,32 @@ def boot_records(runner, floppy, path, scratch):
         raise RuntimeError('The boot records of the disk were not written:\n' + output[-3000:])
 
 
-def install(floppy1, floppy2, runner, target, report=print):
-    floppies = {1: Path(floppy1), **({2: Path(floppy2)} if floppy2 else {})}
-    hashes = {}
-    for number, path in floppies.items():
+def say(text):
+    print(text, flush=True)  # the app reads it from a pipe
+
+
+def identify(paths):
+    """{1: path, 2: path}: which installation disk an image is, by the
+    package on it, in whatever order they come."""
+    floppies = {}
+    for path in map(Path, paths):
         if not path.is_file():
             raise RuntimeError(f'There is no disk image {path}')
+        number = msdos_images.number(path)
+        if not number:
+            raise RuntimeError(f'{path.name} is not an installation disk of MS-DOS 7.1')
+        if number in floppies:
+            raise RuntimeError(f'{floppies[number].name} and {path.name} are both installation disk {number}')
+        floppies[number] = path
+    if 1 not in floppies:
+        raise RuntimeError('Installation disk 1 is missing')
+    return floppies
+
+
+def install(paths, runner, target, report=say):
+    floppies = identify(paths)
+    hashes = {}
+    for number, path in floppies.items():
         hashes[number] = hashlib.sha256(path.read_bytes()).hexdigest()
         if hashes[number] not in KNOWN[number]:
             report(f'Disk {number} is not the version this setup was tested with; going on with its files.')
@@ -205,28 +227,32 @@ def install(floppy1, floppy2, runner, target, report=print):
     report(f'MS-DOS 7.1 is installed: {target}')
 
 
-def setup(floppy1, floppy2=None, reset=False, runner=None):
-    target = FOLDER / 'c.img'
-    if not floppy1:
+def setup(paths, reset=False, runner=None, folder=FOLDER):
+    target = Path(folder) / 'c.img'
+    if not paths:
         raise RuntimeError('dos-setup needs --floppy1 and --floppy2, the images of the two installation disks')
     if target.exists() and not reset:
         raise RuntimeError(f'{target} exists. --reset replaces it, with every file on it.')
     if not runner:
         from native_app import build_dos_tool
         runner = build_dos_tool()
-    install(floppy1, floppy2, Path(runner), target)
+    install(paths, Path(runner), target)
     return 0
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--floppy1', required=True)
-    parser.add_argument('--floppy2')
+    parser.add_argument('--floppy1', help='the image of installation disk 1')
+    parser.add_argument('--floppy2', help='the image of installation disk 2')
     parser.add_argument('--reset', action='store_true', help='replace the installed disk and everything on it')
+    parser.add_argument('--folder', default=FOLDER, help='where c.img goes, by default build/msdos71')
     parser.add_argument('--runner', help='the msdos-run program; built from the sources by default')
     arguments = parser.parse_args()
+    # Stopped by the app: the folder of the unfinished disk goes too.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     try:
-        return setup(arguments.floppy1, arguments.floppy2, arguments.reset, arguments.runner)
+        return setup([path for path in (arguments.floppy1, arguments.floppy2) if path], arguments.reset, arguments.runner,
+                     arguments.folder)
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         print(f'NEO98: {error}', file=sys.stderr)
         return 1

@@ -164,14 +164,14 @@ def draw_icon(path, size=2048):
     c.png(path)
 
 
-def build_icon(target, work=None):
+def build_icon(target, work=None, draw=None):
     # Two builds at once (two tests) each need their own work folder.
     work = Path(work) if work else BUILD / 'app-icon'
     shutil.rmtree(work, ignore_errors=True)
     iconset = work / 'Neo98.iconset'
     iconset.mkdir(parents=True)
     master = work / 'icon-2048.png'
-    draw_icon(master)
+    (draw or draw_icon)(master)
     for points in (16, 32, 128, 256, 512):
         for factor in (1, 2):
             pixels = points * factor
