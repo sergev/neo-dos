@@ -3,7 +3,7 @@
 // a disk image and runs a script (tools/msdos_script.h) at its keyboard.
 //
 // msdos-run --boot A|C [--floppy|--floppy-read-only IMAGE] [--disk|--disk-read-only IMAGE]
-//   [--cdrom IMAGE] [--option NAME=VALUE] [--memory MB] [--seconds N] [--output PPM] STEP...
+//   [--cdrom IMAGE] [--share FOLDER] [--option NAME=VALUE] [--memory MB] [--seconds N] [--output PPM] STEP...
 //
 // STEP, in their order: --expect TEXT, --type TEXT ({ENTER}, {F3}, {CTRL-ALT-DEL}),
 // --screen LABEL, --change IMAGE (floppy A:), --wait MILLISECONDS, --finish
@@ -73,6 +73,7 @@ int main(int argc, char **argv)
         else if (name == "--seconds") seconds = (unsigned)atoi(value);
         else if (name == "--memory") launch.memory_mb = (unsigned)atoi(value);
         else if (name == "--output") output = value;
+        else if (name == "--share") snprintf(launch.share, sizeof launch.share, "%s", value);
         else if (name == "--option")
         {
             const size_t used = strlen(launch.options);

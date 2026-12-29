@@ -31,6 +31,7 @@ Differences from the installer's defaults:
 
 - No start logo, and no delay before the start.
 - The line for the country settings in `CONFIG.SYS` is active, for the USA.
+- `NEOSHARE.COM` is loaded for the shared folder ([MSDOS.md](MSDOS.md)).
 - `DRVSPACE.BIN` is in `C:\DOS71`, not in `C:\`. In the root MS-DOS would load
   it at every start, and the disk is not compressed.
 
@@ -39,8 +40,9 @@ MEMMAKER and ANSI.SYS.
 
 ## Tests
 
-`tools/test_msdos_boot.py` needs no file of MS-DOS. `test_msdos_gate.py` and
-`test_msdos_setup.py` take the disks from the folder `NEO98_MSDOS_IMAGES`, by
+`tools/test_msdos_boot.py` needs no file of MS-DOS. `test_msdos_window.py`
+needs none for its first part. `test_msdos_gate.py`, `test_msdos_setup.py` and
+`test_msdos_share.py` take the disks from the folder `NEO98_MSDOS_IMAGES`, by
 default `tmp/msdos7.1` with `disk1.img` and `disk2.img`, and skip without them.
 `tools/msdos_run.cpp` starts the machine without a window and works through a
 list of steps: wait for a text, type, change a disk.

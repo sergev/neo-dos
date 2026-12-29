@@ -74,8 +74,8 @@ def main():
             'edit': pool.submit(run, 'edit', '--type', 'edit c:\\config.sys{ENTER}', '--expect', 'DEVICE=C:\\DOS71\\HIMEM.SYS',
                                 '--type', '{ALT-F}x', '--wait', '500', *off),
             # ScanDisk leaves 0 when the disk has no errors; VER answers for it.
-            'scandisk': pool.submit(run, 'scandisk', '--type', 'cls{ENTER}scandisk c: /checkonly /nosummary{ENTER}',
-                                    '--wait', '4000', '--type', 'cls{ENTER}if not errorlevel 1 ver{ENTER}', '--expect', 'Version 7.10'),
+            'scandisk': pool.submit(run, 'scandisk', '--type', 'echo scandisk c: /checkonly /nosummary>s.bat{ENTER}'
+                                    'echo if not errorlevel 1 ver>>s.bat{ENTER}cls{ENTER}s{ENTER}', '--expect', 'Version 7.10'),
             'shell': pool.submit(run, 'shell', '--type', 'dosshell{ENTER}', '--expect', 'MS-DOS Shell', '--screen', 'shell'),
         }
         outputs = {name: job.result() for name, job in jobs.items()}

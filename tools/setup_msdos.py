@@ -62,6 +62,10 @@ def edit(files):
         data = replace(data, 'DOSLFN /Z:CP437UNI.TBL', f'DOSLFN /Z:{TARGET}CP437UNI.TBL')
         for program in ('NLSFUNC', 'SMARTDRV'):
             data = replace(data, 'LH ' + program, 'REM LH ' + program)
+        # The shared folder of the host, before the first message of the end.
+        data = data.replace('\r\nECHO.\r\n', '\r\nLH NEOSHARE\r\nECHO.\r\n', 1)
+        if 'LH NEOSHARE' not in data:
+            raise RuntimeError('AUTOEXEC.BAT on disk 1 is not the one this setup knows')
         return replace(data, 'MS-DOS 7.10 prompt.', "MS-DOS 7.10 prompt. Type 'HELP' for help.")
 
     def msdos(data):
@@ -95,6 +99,7 @@ def layout(first, second):
         for name, data in second.items():
             folder, _, base = name.rpartition('/')
             files[base if folder in ('DOSGUI', 'MEMMAKER') else name] = data
+    files['NEOSHARE.COM'] = (ROOT / 'tools/dos_guest/neoshare.com').read_bytes()
     placed = {'/' + name: files[name] for name in SYSTEM}
     for name in ('IFSHLP.SYS', 'DBLBUFF.SYS'):
         placed['/' + name] = files[name]

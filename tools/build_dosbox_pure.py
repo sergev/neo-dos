@@ -42,7 +42,8 @@ EXTRA = {'neo98_adc.inc': ROOT / 'tools/dosbox_pure_adc.inc', 'dos_voodoo_frame.
          'neo98_clipboard.inc': ROOT / 'tools/dosbox_pure_clipboard.inc',
          'neo98_dpmi.inc': ROOT / 'tools/dosbox_pure_dpmi.inc',
          'neo98_packet.inc': ROOT / 'tools/dosbox_pure_packet.inc',
-         'neo98_boot.inc': ROOT / 'tools/dosbox_pure_boot.inc'}
+         'neo98_boot.inc': ROOT / 'tools/dosbox_pure_boot.inc',
+         'neo98_share.inc': ROOT / 'tools/dosbox_pure_share.inc'}
 # An extra file only one translation unit includes: a change compiles that unit alone.
 INCLUDED_BY = {'neo98_adc.inc': 'src/hardware/sblaster.cpp', 'neo98_voodoo.inc': 'src/hardware/voodoo.cpp',
                'neo98_serial.inc': 'src/hardware/serialport/serialport.cpp',
@@ -51,7 +52,8 @@ INCLUDED_BY = {'neo98_adc.inc': 'src/hardware/sblaster.cpp', 'neo98_voodoo.inc':
                'neo98_clipboard.inc': 'dosbox_pure_libretro.cpp',
                'neo98_dpmi.inc': 'dosbox_pure_libretro.cpp',
                'neo98_packet.inc': 'dosbox_pure_libretro.cpp',
-               'neo98_boot.inc': 'dosbox_pure_libretro.cpp'}
+               'neo98_boot.inc': 'dosbox_pure_libretro.cpp',
+               'neo98_share.inc': 'dosbox_pure_libretro.cpp'}
 LIBRARY_NAME = 'libdosbox-pure.a'
 # The same objects as a dynamic library that exports the libretro entry points
 # and the shared state alone. The host loads one copy of it per DOS session,
@@ -2311,12 +2313,12 @@ RESUME_COMPAT_EXTRA = {
 #   takes over the descriptors of an older state (DpmiOldTable).
 # - 0.2.42: the host's look between two frames, DOS_Execute for Borland's DOS
 #   extender and the PSP calls of the DPMI host are code only.
-# - MS-DOS from a disk image (dosbox_pure_boot.inc): code that only runs with a
+# - MS-DOS from a disk image (dosbox_pure_boot.inc, dosbox_pure_share.inc): code that only runs with a
 #   boot drive, the drive number BOOT gives a boot sector, and fields of
 #   Neo98DbpState, which no state holds.
 COMPATIBLE_KEYS = {
-    '6f659f58bd4e': 'fbe7d185adee', # Linux, 0.2.38
-    'a5fca829077a': '7730e2d0f87a', # macOS, 0.2.38
+    '22972c962e24': 'fbe7d185adee', # Linux, 0.2.38
+    '199055865e67': '7730e2d0f87a', # macOS, 0.2.38
 }
 
 

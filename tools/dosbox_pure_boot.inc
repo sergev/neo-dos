@@ -7,6 +7,7 @@
 // anew and boots again, after a power off it has finished.
 void updateDPT(void);
 static bool DBP_Neo98Boots() { return DBP_Neo98.active && DBP_Neo98.boot_drive; }
+#include "neo98_share.inc"
 
 // The host's file as a disk of the machine. The stream has no buffer: a
 // sector the guest has written is the host system's from then on, so nothing
@@ -88,6 +89,7 @@ static void DBP_Neo98BootMount()
 	if (!Drives['C'-'A']) Drives['C'-'A'] = new memoryDrive();
 	IDE_SetupControllers(true);
 	updateDPT();
+	DBP_Neo98ShareInstall();
 }
 
 static void DBP_Neo98BootLine(std::string& data)

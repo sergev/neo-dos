@@ -80,6 +80,9 @@ struct Launch
     // `command`, `directory` and the drives of the provider are not used.
     char boot_drive = 0;
     Disk disks[DiskCapacity];
+    // A folder of the host such a machine sees as a drive, once its MS-DOS
+    // has loaded NEOSHARE.COM; empty for none.
+    char share[1024] = {};
 };
 // A picture of the DOS screen. XRGB8888 rows without padding; the pointer is
 // the provider's and stays valid until the next Frame call of that session.

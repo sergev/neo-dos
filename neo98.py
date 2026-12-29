@@ -454,6 +454,7 @@ def dos_arguments(parser):
     parser.add_argument("--memory", type=int, metavar="MB", help="dos: memory of the machine, default 32")
     parser.add_argument("--machine", action="append", default=[], metavar="NAME=VALUE",
                         help="dos: option of DOSBox Pure without its prefix, as in cycles=max or sblaster_type=sbpro2")
+    parser.add_argument("--share", metavar="FOLDER", help="dos: folder of this computer MS-DOS sees as drive H:")
     parser.add_argument("--fullscreen", action="store_true", help="dos: start in full screen")
     parser.add_argument("--floppy1", type=Path, help="dos-setup: image of MS-DOS 7.1 installation disk 1")
     parser.add_argument("--floppy2", type=Path, help="dos-setup: image of installation disk 2 (EDIT, SCANDISK, DOSSHELL ...)")
@@ -478,7 +479,8 @@ def dos_command(args):
     for option, values in (("--disk", disks), ("--floppy", args.floppy), ("--machine", args.machine)):
         for value in values:
             command += [option, value]
-    for option, value in (("--boot", args.boot), ("--memory", args.memory), ("--cdrom", args.cdrom), ("--scale", args.scale)):
+    for option, value in (("--boot", args.boot), ("--memory", args.memory), ("--cdrom", args.cdrom), ("--scale", args.scale),
+                          ("--share", args.share)):
         if value:
             command += [option, str(value)]
     return subprocess.call(command + (["--fullscreen"] if args.fullscreen else []))

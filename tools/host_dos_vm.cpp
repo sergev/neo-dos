@@ -22,6 +22,7 @@
 #include "../src/comm_host.h"
 #include "host_ethernet.h"
 #include "host_modem.h"
+#include "msdos_share.h"
 #include "../third_party/dosbox-pure/libretro-common/include/libretro.h"
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -489,6 +490,7 @@ class Machine
         int descriptor;
     };
     std::vector<DiskChange> disk_changes; // under `lock`
+    MsdosShare share; // of the DOS thread while the machine runs
     // The image, checked and locked; -1 with the reason. A drive without a
     // disk has nothing to lock and answers -1 without a reason.
     static int LockDisk(const DosVm::Disk &disk, char *error, unsigned capacity)
@@ -554,6 +556,16 @@ class Machine
             return false;
         }
         state->boot_drive = launch.boot_drive;
+        if (launch.share[0])
+        {
+            if (!share.Open(launch.share))
+            {
+                snprintf(error, capacity, "The shared folder %s cannot be read.", launch.share);
+                return false;
+            }
+            state->share = &share.Files();
+            Logf("DOSVM shared folder %s", launch.share);
+        }
         return true;
     }
     bool ChangeDisk(const DosVm::Disk &disk, char *error, unsigned capacity)
@@ -857,6 +869,8 @@ class Machine
         core.unload_game();
         core.deinit();
         core.state()->active = false;
+        core.state()->share = nullptr;
+        share.Close();
         ReleaseDisks();
         // The DOS thread has ended: the network goes with the machine.
         modem.reset();
@@ -2212,6 +2226,15 @@ class Machine
             if (self && !strcmp(variable->key, "dosbox_pure_keyboard_layout"))
             {
                 variable->value = self->layout_option;
+                return true;
+            }
+            // The core's own choice is a slow 386 in real mode and everything
+            // the host has in protected mode, so EMM386 in CONFIG.SYS would
+            // decide how fast MS-DOS is. It gets a Pentium of 100 MHz, fast
+            // for its time and not too fast for its programs.
+            if (self && self->core.state()->boot_drive && !strcmp(variable->key, "dosbox_pure_cycles"))
+            {
+                variable->value = "77000";
                 return true;
             }
             for (const auto &option : default_options)

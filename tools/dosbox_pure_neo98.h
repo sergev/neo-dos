@@ -46,6 +46,8 @@ struct Neo98DbpFiles
     void (*retain)(void *owner, const char *path) = nullptr;
     void (*release)(void *owner, const char *path) = nullptr;
     void (*space)(void *owner, unsigned long long &total, unsigned long long &available) = nullptr;
+    // Only for the shared folder of an MS-DOS started from a disk.
+    unsigned (*set_attributes)(void *owner, const char *path, unsigned attributes) = nullptr;
     char label[12] = {};
 };
 
@@ -94,6 +96,9 @@ struct Neo98DbpState
     // Another disk in a floppy or CD-ROM drive while the machine runs: the
     // host writes `disks` between two frames and sets this last.
     volatile bool disks_changed = false;
+    // The shared folder of such a machine (tools/dosbox_pure_share.inc), or
+    // null: called on the DOS thread, with paths below its root.
+    const Neo98DbpFiles *share = nullptr;
     static constexpr unsigned DriveCapacity = 26;
     // DOS-thread reader of the host's copied microphone ring. rate=0 reads
     // the current ADC level; otherwise unsigned 8-bit mono at rate Hz.

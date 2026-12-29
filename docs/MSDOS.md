@@ -7,6 +7,7 @@ disk image. [MSDOS-SETUP.md](MSDOS-SETUP.md) says how to make that image.
 python3 neo98.py dos                                  # the installed disk
 python3 neo98.py dos --floppy game1.img --floppy game2.img
 python3 neo98.py dos --cdrom game.iso
+python3 neo98.py dos --share ~/dosfiles               # this folder is drive H:
 python3 neo98.py dos --boot a --floppy disk1.img --floppy disk2.img   # the original installer
 ```
 
@@ -34,6 +35,31 @@ A disk image dropped on the window goes into drive A:, an ISO or CUE file into
 the CD-ROM drive. `SHUTDOWN S` in MS-DOS switches the machine off and closes
 the window.
 
+## The shared folder
+
+With `--share FOLDER` a folder of the host is drive H: in MS-DOS. Both sides see
+each other's changes at once. `NEOSHARE.COM`, which the setup puts into
+`AUTOEXEC.BAT`, makes the drive; `NEOSHARE X:` takes another letter. It also
+halts the processor while MS-DOS waits for a key, so that a machine at its
+prompt costs the host next to nothing.
+
+- Only 8.3 names exist on H:. A file with a longer name appears under an alias
+  such as `LONGNA~1.TXT`, and a file MS-DOS makes has its name in capitals.
+- Files whose name begins with a dot are hidden from MS-DOS, and so are files
+  of more than 4 GB.
+- Of the attributes only read-only exists.
+- H: is no disk: FORMAT, CHKDSK, SCANDISK and disk editors do not work on it.
+
+`NEOSHARE.COM` is a network redirector (INT 2Fh AH=11h). It hands every call to
+`tools/dosbox_pure_share.inc` in the machine, and `tools/msdos_share.h` does the
+work on the host.
+
+## Speed
+
+The machine is a Pentium of 100 MHz, whatever `CONFIG.SYS` loads. For another
+speed give DOSBox Pure's number of it: `--machine cycles=7800` is a 386 of
+33 MHz, `--machine cycles=max` all the host can do.
+
 ## Disk images
 
 - What MS-DOS writes is in the image at once. Closing the window loses only
@@ -51,4 +77,5 @@ the window.
 | `src/dos_vm.h`, `tools/host_dos_vm.cpp` | The machine as the host sees it; `Launch::boot_drive` starts it from a disk |
 | `tools/dosbox_pure_boot.inc` | The core's side: disks, IDE controllers, restart and power off |
 | `tools/msdos_run.cpp`, `tools/msdos_script.h` | The machine without a window, for the setup and the tests |
+| `tools/dos_guest/neoshare.*`, `tools/dosbox_pure_share.inc`, `tools/msdos_share.h` | The shared folder |
 | `tools/setup_msdos.py`, `tools/msdos_images.py` | The setup and the installation disks |

@@ -19,7 +19,7 @@ namespace
 using MsdosMenu::Action;
 
 const char usage[] =
-    "neo98-dos [--disk IMAGE] [--disk-read-only IMAGE] [--floppy IMAGE]... [--cdrom IMAGE]\n"
+    "neo98-dos [--disk IMAGE] [--disk-read-only IMAGE] [--floppy IMAGE]... [--cdrom IMAGE] [--share FOLDER]\n"
     "          [--boot A|C] [--memory MB] [--machine NAME=VALUE]... [--scale N] [--fullscreen] [--verbose]\n";
 
 bool verbose = false;
@@ -609,6 +609,7 @@ int main(int argc, char **argv)
         }
         else if (name == "--floppy") window.floppies.push_back(argv[i]);
         else if (name == "--cdrom") cdrom = argv[i];
+        else if (name == "--share") snprintf(launch.share, sizeof launch.share, "%s", argv[i]);
         else if (name == "--boot") launch.boot_drive = (char)(argv[i][0] & 0x5f);
         else if (name == "--memory") launch.memory_mb = (unsigned)atoi(argv[i]);
         else if (name == "--scale") window.scale = std::clamp(atoi(argv[i]), 1, 8);
