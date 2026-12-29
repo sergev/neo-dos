@@ -5,7 +5,7 @@
 The steps of a script go through the events of SDL, as those of a person do
 (NEO98_DOS_SCRIPT). First the boot sector of tools/test_msdos_boot.py: a key,
 a restart of the machine, a key, and the window ends when the machine is
-switched off. With the installation disks also MS-DOS itself: typing with
+switched off. A state saved and loaded from the menu. With the installation disks also MS-DOS itself: typing with
 Shift, a paste and a copy of the screen, a dropped and an ejected disk, the
 mouse in a program that shows where it is, a reset, and the end by closing.
 
@@ -24,13 +24,14 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import msdos_images    # noqa: E402
 from native_app import build_dos_host    # noqa: E402
 from test_msdos_boot import HELLO, floppy    # noqa: E402
+from test_msdos_states import COUNTER_BYTES    # noqa: E402
 
 # Numbers of SDL_Scancode (USB usages) and of MsdosMenu::Action.
 KEYS = {**{chr(97 + i): 4 + i for i in range(26)}, **{str(i): 29 + i for i in range(1, 10)}, '0': 39,
         '\n': 40, ' ': 44, '\\': 49, '.': 55, '-': 45}
 SHIFTED = {':': 51, '>': 55, '*': 37}
 LEFT_SHIFT, LEFT_CONTROL, LEFT_ALT = 225, 224, 226
-EJECT_FLOPPY, PASTE, COPY, RESTART = 3, 6, 7, 9
+EJECT_FLOPPY, PASTE, COPY, RESTART, SAVE_STATE, LOAD_STATE = 3, 6, 7, 9, 14, 15
 # A program that prints the mouse's place each time it changes: INT 33h
 # AX=0, then AX=3 in a loop; "X" and "Y" in hex; ends with a key.
 MOUSE = '''\
@@ -102,6 +103,12 @@ def main():
         space = typed(' ')
         jobs = [pool.submit(run, folder, 'own', [f'expect {HELLO}', *space, 'wait 1000', f'expect {HELLO}', *space, 'wait 20000'],
                             '--floppy', disk)]
+        (folder / 'hard').mkdir()
+        hard = folder / 'hard/c.img'
+        hard.write_bytes(COUNTER_BYTES + bytes(4 * 1024 * 1024 - 512))
+        jobs.append(pool.submit(run, folder, 'states', [
+            'expect COUNT A', *space, 'expect COUNT B', f'do {SAVE_STATE}', *space, 'expect COUNT C', f'do {LOAD_STATE}', 'wait 300',
+            'expect COUNT B', *space, 'wait 200', 'expect COUNT C', 'quit', 'wait 20000'], '--disk', hard))
         output = run(folder, 'missing', [], '--floppy', folder / 'none.img', code=1)
         assert 'cannot be opened' in output, output
         dos = all((msdos_images.FOLDER / f'disk{number}.img').is_file() for number in (1, 2))
@@ -127,6 +134,7 @@ def main():
                 *typed('cls\n'), f'do {RESTART}', 'wait 800', 'expect DOS READY', 'quit', 'wait 20000'], '--floppy', start))
         for job in jobs:
             job.result()
+        assert (folder / 'hard/c.img.before-load').exists() and hard.read_bytes()[512:513] == b'C'
         if dos:
             assert msdos_images.read(start, 'KEYS.TXT').strip() == b'Shift: Ab*'
             assert msdos_images.read(start, 'PASTE.TXT').strip() == 'pasted é'.encode('cp437')

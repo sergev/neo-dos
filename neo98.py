@@ -455,6 +455,7 @@ def dos_arguments(parser):
     parser.add_argument("--machine", action="append", default=[], metavar="NAME=VALUE",
                         help="dos: option of DOSBox Pure without its prefix, as in cycles=max or sblaster_type=sbpro2")
     parser.add_argument("--share", metavar="FOLDER", help="dos: folder of this computer MS-DOS sees as drive H:")
+    parser.add_argument("--state", metavar="NAME", help="dos: begin with a saved state of the installed disk, or 'latest'")
     parser.add_argument("--fullscreen", action="store_true", help="dos: start in full screen")
     parser.add_argument("--floppy1", type=Path, help="dos-setup: image of MS-DOS 7.1 installation disk 1")
     parser.add_argument("--floppy2", type=Path, help="dos-setup: image of installation disk 2 (EDIT, SCANDISK, DOSSHELL ...)")
@@ -468,6 +469,13 @@ def dos_command(args):
     if args.command == "dos-build":
         print(f"MS-DOS: {binary}")
         return 0
+    if args.state:
+        states = OUT / "msdos71/states"
+        names = sorted(path.parent.name for path in states.glob("*/state.txt") if not path.parent.name.startswith("."))
+        name = names[-1] if args.state == "latest" and names else args.state
+        if name not in names:
+            raise RuntimeError(f"There is no saved state {args.state}. " + ("States: " + ", ".join(names) if names else "None is saved yet."))
+        return subprocess.call([str(binary), "--state", str(states / name), *(["--fullscreen"] if args.fullscreen else [])])
     disks = args.disk
     installed = OUT / "msdos71/c.img"
     if not disks and installed.exists():

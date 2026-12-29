@@ -20,7 +20,8 @@ using MsdosMenu::Action;
 
 const char usage[] =
     "neo98-dos [--disk IMAGE] [--disk-read-only IMAGE] [--floppy IMAGE]... [--cdrom IMAGE] [--share FOLDER]\n"
-    "          [--boot A|C] [--memory MB] [--machine NAME=VALUE]... [--scale N] [--fullscreen] [--verbose]\n";
+    "          [--boot A|C] [--memory MB] [--machine NAME=VALUE]... [--scale N] [--fullscreen] [--verbose]\n"
+    "neo98-dos --state FOLDER\n";
 
 bool verbose = false;
 void Log(const char *line)
@@ -51,6 +52,7 @@ class Window
 {
   public:
     DosVm::Launch launch;
+    std::string state; // the folder of a saved state to begin with
     std::vector<std::string> floppies; // of the command line; one is in the drive
     int scale = 0;
     bool fullscreen = false;
@@ -98,7 +100,14 @@ class Window
     bool Start()
     {
         char error[1200] = {};
-        session = provider->Start(provider->owner, launch, error, sizeof error);
+        if (state.empty()) session = provider->Start(provider->owner, launch, error, sizeof error);
+        else
+        {
+            std::string reason;
+            MsdosStates::Load(*provider, session, launch, state, reason);
+            snprintf(error, sizeof error, "%s", reason.c_str());
+            state.clear();
+        }
         seen = 0;
         paused = false;
         if (!session) Tell(window, "MS-DOS cannot start", error);
@@ -127,6 +136,11 @@ class Window
             if (!session) return 1;
             Sound();
             Picture();
+            if (!note.empty() && SDL_GetTicks64() > note_end)
+            {
+                note.clear();
+                Show();
+            }
             if (script_at < script.size() && !ScriptStep()) return 1;
             unsigned code = 0;
             bool crashed = false;
@@ -266,7 +280,7 @@ class Window
                 Action action;
             } keys[] = {{SDL_SCANCODE_RETURN, Action::Fullscreen}, {SDL_SCANCODE_P, Action::Pause}, {SDL_SCANCODE_V, Action::Paste},
                         {SDL_SCANCODE_C, Action::CopyScreen},      {SDL_SCANCODE_N, Action::NextFloppy}, {SDL_SCANCODE_E, Action::EjectFloppy},
-                        {SDL_SCANCODE_HOME, Action::Restart}};
+                        {SDL_SCANCODE_HOME, Action::Restart},     {SDL_SCANCODE_S, Action::SaveState},  {SDL_SCANCODE_L, Action::LoadState}};
             for (const auto &key : keys)
                 if (key.code == code) return Do(key.action, "");
         }
@@ -399,20 +413,64 @@ class Window
                 for (const auto code : {SDL_SCANCODE_LCTRL, SDL_SCANCODE_LALT, SDL_SCANCODE_DELETE}) Send(code, down);
             break;
         case Action::Restart: return Restart();
+        case Action::SaveState:
+        {
+            std::string name, error;
+            const bool saved = MsdosStates::Save(launch, MsdosStates::Folder(launch), name, error);
+            if (!saved)
+            {
+                Capture(false);
+                Tell(window, "The state cannot be saved", error);
+            }
+            else Note("State saved");
+            break;
+        }
+        case Action::LoadState: LoadState(path); break;
         case Action::PowerOff: return !MayEnd();
         }
         return true;
+    }
+    void LoadState(std::string name)
+    {
+        const std::string folder = MsdosStates::Folder(launch);
+        const auto states = MsdosStates::List(folder);
+        Capture(false);
+        if (states.empty()) return Tell(window, "There is no saved state", "Save one first; states are kept beside the hard disk image.");
+        if (name.empty()) name = states.front();
+        if (!Ask("Load the state " + name + "?",
+                 "MS-DOS goes back to that moment, and so does its disk: files written since then are no longer on it. The disk as it is "
+                 "now is kept beside it as NAME.before-load until you load a state again.", "Load"))
+            return;
+        ReleaseKeys();
+        std::string error;
+        const bool loaded = MsdosStates::Load(*provider, session, launch, folder + "/" + name, error);
+        seen = 0;
+        paused = false;
+        if (!loaded) Tell(window, "The state cannot be loaded", error);
+        else Note("State loaded");
+        Show();
+    }
+    // A word in the title for two seconds.
+    void Note(const char *text)
+    {
+        note = text;
+        note_end = SDL_GetTicks64() + 2000;
+        Show();
     }
     // Everything DOS has written is in the image already, but not what a
     // program still holds in memory.
     bool MayEnd()
     {
         Capture(false);
+        return Ask("Switch the machine off?",
+                   "MS-DOS is running. A program that still has files open loses what it has not written.", "Switch Off");
+    }
+    bool Ask(const std::string &title, const std::string &text, const char *yes)
+    {
         if (Scripted()) return true;
         const SDL_MessageBoxButtonData choices[] = {{SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Cancel"},
-                                                    {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Switch Off"}};
-        const SDL_MessageBoxData box = {SDL_MESSAGEBOX_WARNING, window, "Switch the machine off?",
-                                        "MS-DOS is running. A program that still has files open loses what it has not written.",
+                                                    {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, yes}};
+        const SDL_MessageBoxData box = {SDL_MESSAGEBOX_WARNING, window, title.c_str(), text.c_str(),
                                         2, choices, nullptr};
         int answer = 1;
         if (SDL_ShowMessageBox(&box, &answer)) return true;
@@ -460,6 +518,7 @@ class Window
         std::string title = "MS-DOS";
         if (floppy[0]) title += " - A: " + Name(floppy);
         if (paused) title += " - Paused";
+        if (!note.empty()) title += " - " + note;
         if (captured)
 #ifdef __APPLE__
             title += " - Control+Option releases the mouse";
@@ -467,7 +526,8 @@ class Window
             title += " - Ctrl+Alt releases the mouse";
 #endif
         SDL_SetWindowTitle(window, title.c_str());
-        MsdosMenu::Update({Name(floppy), Name(Drive('D', true).path), floppies.size() > 1, paused, captured, fullscreen});
+        MsdosMenu::Update({Name(floppy), Name(Drive('D', true).path), floppies.size() > 1, paused, captured, fullscreen,
+                           MsdosStates::List(MsdosStates::Folder(launch))});
     }
 
     // --- For tools/test_msdos_window.py --------------------------------
@@ -579,6 +639,8 @@ class Window
     bool redraw = true, paused = false, captured = false, chord = false;
     bool held[SDL_NUM_SCANCODES] = {};
     unsigned buttons = 0;
+    std::string note;
+    unsigned long long note_end = 0;
     float rest_x = 0, rest_y = 0;
     SDL_AudioDeviceID sound = 0;
     DosVm::SoundPacer pacer;
@@ -610,6 +672,7 @@ int main(int argc, char **argv)
         else if (name == "--floppy") window.floppies.push_back(argv[i]);
         else if (name == "--cdrom") cdrom = argv[i];
         else if (name == "--share") snprintf(launch.share, sizeof launch.share, "%s", argv[i]);
+        else if (name == "--state") window.state = argv[i];
         else if (name == "--boot") launch.boot_drive = (char)(argv[i][0] & 0x5f);
         else if (name == "--memory") launch.memory_mb = (unsigned)atoi(argv[i]);
         else if (name == "--scale") window.scale = std::clamp(atoi(argv[i]), 1, 8);

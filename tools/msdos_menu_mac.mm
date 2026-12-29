@@ -29,6 +29,7 @@ static MsdosMenu::State shown;
         if ([panel runModal] != NSModalResponseOK || !panel.URL.fileSystemRepresentation) return;
         path = panel.URL.fileSystemRepresentation;
     }
+    if (action == Action::LoadState && item.representedObject) path = [item.representedObject UTF8String];
     requests.push_back({action, path});
 }
 - (BOOL)validateMenuItem:(NSMenuItem *)item
@@ -38,6 +39,7 @@ static MsdosMenu::State shown;
     case Action::NextFloppy: return shown.several_floppies;
     case Action::EjectFloppy: return !shown.floppy.empty();
     case Action::EjectCdrom: return !shown.cdrom.empty();
+    case Action::LoadState: return !shown.states.empty();
     case Action::ReleaseMouse: return shown.captured;
     case Action::Pause: item.state = shown.paused ? NSControlStateValueOn : NSControlStateValueOff; return YES;
     case Action::Fullscreen: item.state = shown.fullscreen ? NSControlStateValueOn : NSControlStateValueOff; return YES;
@@ -48,6 +50,7 @@ static MsdosMenu::State shown;
 
 static Neo98DosMenu *target;
 static NSMenuItem *eject_floppy, *eject_cdrom;
+static NSMenu *states;
 
 static NSMenuItem *Add(NSMenu *menu, NSString *title, Action action, NSString *key = @"", NSEventModifierFlags flags = NSEventModifierFlagCommand)
 {
@@ -87,6 +90,11 @@ void Install()
     Add(machine, @"Release Mouse (Control+Option)", Action::ReleaseMouse);
     Add(machine, @"Full Screen", Action::Fullscreen, @"f");
     [machine addItem:[NSMenuItem separatorItem]];
+    Add(machine, @"Save State", Action::SaveState, @"s");
+    Add(machine, @"Load Latest State…", Action::LoadState, @"l");
+    NSMenuItem *list = [machine addItemWithTitle:@"Load State" action:nil keyEquivalent:@""];
+    list.submenu = states = [[NSMenu alloc] initWithTitle:@"Load State"];
+    [machine addItem:[NSMenuItem separatorItem]];
     Add(machine, @"Send Ctrl+Alt+Del", Action::CtrlAltDelete);
     Add(machine, @"Restart", Action::Restart, @"r", shift);
     Add(machine, @"Power Off", Action::PowerOff);
@@ -98,6 +106,16 @@ void Update(const State &state)
         eject_floppy.title = state.floppy.empty() ? @"Eject Floppy Disk" : [NSString stringWithFormat:@"Eject “%s”", state.floppy.c_str()];
     if (state.cdrom != shown.cdrom)
         eject_cdrom.title = state.cdrom.empty() ? @"Eject CD-ROM" : [NSString stringWithFormat:@"Eject “%s”", state.cdrom.c_str()];
+    if (state.states != shown.states)
+    {
+        [states removeAllItems];
+        for (const auto &name : state.states)
+        {
+            if (states.numberOfItems == 20) break;
+            NSString *title = [NSString stringWithUTF8String:name.c_str()];
+            if (title) Add(states, title, Action::LoadState).representedObject = title;
+        }
+    }
     shown = state;
 }
 Request Take()

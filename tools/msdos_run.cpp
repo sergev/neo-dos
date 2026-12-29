@@ -5,7 +5,10 @@
 // msdos-run --boot A|C [--floppy|--floppy-read-only IMAGE] [--disk|--disk-read-only IMAGE]
 //   [--cdrom IMAGE] [--share FOLDER] [--option NAME=VALUE] [--memory MB] [--seconds N] [--output PPM] STEP...
 //
-// STEP, in their order: --expect TEXT, --type TEXT ({ENTER}, {F3}, {CTRL-ALT-DEL}),
+// --state FOLDER loads a saved state (tools/msdos_states.h) instead of starting
+// the machine from a disk; the other options are then those of the state.
+// STEP, in their order: --save NAME, --load NAME (a state beside drive C:),
+// --expect TEXT, --type TEXT ({ENTER}, {F3}, {CTRL-ALT-DEL}),
 // --screen LABEL, --change IMAGE (floppy A:), --wait MILLISECONDS, --finish
 // (the machine is switched off). --seconds is the patience of one step.
 // Exit code: 0 when every step came true, 4 when one did not, 3 when the
@@ -41,6 +44,7 @@ int main(int argc, char **argv)
     std::vector<Step> steps;
     unsigned seconds = 30, disks = 0;
     const char *output = nullptr;
+    std::string state;
     char next_hard_disk = 'C';
     const auto disk = [&](const char *path, char letter, bool read_only, bool cdrom) {
         DosVm::Disk entry;
@@ -69,6 +73,9 @@ int main(int argc, char **argv)
         else if (name == "--screen") steps.push_back({Step::Screen, value, {}});
         else if (name == "--wait") steps.push_back({Step::Wait, value, {}});
         else if (name == "--change") steps.push_back({Step::Change, value, disk(value, 'A', false, false)});
+        else if (name == "--save") steps.push_back({Step::Save, value, {}});
+        else if (name == "--load") steps.push_back({Step::Load, value, {}});
+        else if (name == "--state") state = value;
         else if (name == "--boot") launch.boot_drive = char(value[0] & 0x5f);
         else if (name == "--seconds") seconds = (unsigned)atoi(value);
         else if (name == "--memory") launch.memory_mb = (unsigned)atoi(value);
@@ -90,7 +97,7 @@ int main(int argc, char **argv)
             return 2;
         }
     }
-    if (!launch.boot_drive)
+    if (!launch.boot_drive && state.empty())
     {
         fprintf(stderr, "--boot A or --boot C is missing\n");
         return 2;
@@ -98,15 +105,24 @@ int main(int argc, char **argv)
     HostDosVm::Install(Print, nullptr, 0);
     const auto *provider = DosVm::Current();
     char error[1200] = {};
-    auto *session = provider->Start(provider->owner, launch, error, sizeof error);
+    DosVm::Session *session = nullptr;
+    if (std::string reason; !state.empty() && !MsdosStates::Load(*provider, session, launch, state, reason))
+        snprintf(error, sizeof error, "%s", reason.c_str());
+    else if (state.empty()) session = provider->Start(provider->owner, launch, error, sizeof error);
     if (!session)
     {
         printf("MSDOS FAIL start: %s\n", error);
         HostDosVm::Uninstall();
         return 3;
     }
-    MsdosScript::Runner runner(*provider, session);
+    MsdosScript::Runner runner(*provider, session, launch);
     const bool passed = runner.Run(steps, seconds);
+    session = runner.session;
+    if (!session)
+    {
+        HostDosVm::Uninstall();
+        return 4;
+    }
     DosVm::Frame frame;
     if (output && provider->NewFrame(provider->owner, session, 0, frame)) WritePicture(output, frame);
     runner.Finished();

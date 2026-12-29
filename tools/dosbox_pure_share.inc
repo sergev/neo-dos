@@ -312,6 +312,37 @@ static struct Neo98Share
 	// calls, SCANDISK at work 3100.
 	enum { IdleGap = 2000 };
 
+	// What a saved state holds of the drive, behind everything else.
+	void Serialize(DBPArchive& ar)
+	{
+		Bit16u files = (Bit16u)open.size(), count = (Bit16u)searches.size();
+		ar << sda << drive << last_search << files << count;
+		const bool load = ar.mode == DBPArchive::MODE_LOAD;
+		if (load) { open.assign(files, std::string()); searches.clear(); idle_time = 0; idle_calls = 0; }
+		for (Bit16u i = 0; i != files; i++)
+		{
+			char path[128] = { 0 };
+			if (!load) safe_strncpy(path, open[i].c_str(), sizeof(path));
+			ar.SerializeBytes(path, sizeof(path));
+			path[127] = 0;
+			if (!load) continue;
+			open[i] = path;
+			if (path[0] && DBP_Neo98.share) Files().retain(Files().owner, path);
+		}
+		std::map<Bit16u, Search>::iterator it = searches.begin();
+		for (Bit16u i = 0; i != count; i++)
+		{
+			Bit16u number = 0; Bit32u entries = 0, next = 0;
+			if (!load) { number = it->first; entries = (Bit32u)it->second.found.size(); next = (Bit32u)it->second.next; }
+			ar << number << entries << next;
+			if (load && (entries > 0x10000 || next > entries)) { ar.had_error = DBPArchive::ERR_LAYOUT; return; }
+			Search& search = load ? searches[number] : it->second;
+			if (load) { search.found.resize(entries); search.next = next; }
+			else ++it;
+			if (entries) ar.SerializeBytes(&search.found[0], entries * sizeof(Neo98DbpEntry));
+		}
+	}
+
 	// One INT 2Fh AH=11h. False when it is not about the drive.
 	bool Call(unsigned& error)
 	{
@@ -412,6 +443,7 @@ static struct Neo98Share
 		return true;
 	}
 } neo98_share;
+static void DBP_Neo98ShareSerialize(DBPArchive& ar) { neo98_share.Serialize(ar); }
 
 // The routine NEOSHARE.COM calls, by a far call: on the stack its return
 // address, and for an INT 2Fh behind it that of DOS and the flags.

@@ -2314,11 +2314,11 @@ RESUME_COMPAT_EXTRA = {
 # - 0.2.42: the host's look between two frames, DOS_Execute for Borland's DOS
 #   extender and the PSP calls of the DPMI host are code only.
 # - MS-DOS from a disk image (dosbox_pure_boot.inc, dosbox_pure_share.inc): code that only runs with a
-#   boot drive, the drive number BOOT gives a boot sector, and fields of
+#   boot drive, also at the end of a state, the drive number BOOT gives a boot sector, and fields of
 #   Neo98DbpState, which no state holds.
 COMPATIBLE_KEYS = {
-    '526c842ebdf1': 'fbe7d185adee', # Linux, 0.2.38
-    'a770dac5a813': '7730e2d0f87a', # macOS, 0.2.38
+    'f7b24177c9e7': 'fbe7d185adee', # Linux, 0.2.38
+    'cd81853c6956': '7730e2d0f87a', # macOS, 0.2.38
 }
 
 

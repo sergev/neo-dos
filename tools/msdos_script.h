@@ -4,7 +4,7 @@
 // (tools/setup_msdos.py) and the tests (tools/test_msdos_*.py) drive the
 // machine with it through tools/msdos_run.cpp, without a window.
 #pragma once
-#include "../src/dos_vm.h"
+#include "msdos_states.h"
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -17,7 +17,7 @@ namespace MsdosScript
 {
 struct Step
 {
-    enum Kind { Expect, Type, Screen, Change, Wait, Finish } kind;
+    enum Kind { Expect, Type, Screen, Change, Wait, Save, Load, Finish } kind;
     std::string text;
     DosVm::Disk disk;
 };
@@ -96,7 +96,10 @@ inline bool NextKey(const std::string &text, size_t &at, Key &key)
 class Runner
 {
   public:
-    Runner(const DosVm::Provider &p, DosVm::Session *s) : provider(p), session(s) {}
+    Runner(const DosVm::Provider &p, DosVm::Session *s, const DosVm::Launch &l = {}) : session(s), launch(l), provider(p) {}
+    // Loading a state makes a new machine.
+    DosVm::Session *session;
+    DosVm::Launch launch;
     // The text screen, a line per row without the blanks at its end; empty in
     // a graphics mode.
     std::vector<std::string> Screen() const
@@ -152,17 +155,31 @@ class Runner
                 break;
             case Step::Change:
                 done = provider.ChangeDisk(provider.owner, session, step.disk, error, sizeof error);
+                if (done)
+                    for (auto &disk : launch.disks)
+                        if (disk.letter == step.disk.letter && !disk.cdrom) disk = step.disk;
                 if (done) Rest(100);
                 break;
             case Step::Wait:
                 Rest((unsigned)atoi(step.text.c_str()));
                 done = true;
                 break;
+            case Step::Save:
+            case Step::Load:
+            {
+                std::string reason, name = step.text;
+                const std::string folder = MsdosStates::Folder(launch);
+                done = step.kind == Step::Save ? MsdosStates::Save(launch, folder, name, reason)
+                                               : MsdosStates::Load(provider, session, launch, folder + "/" + name, reason);
+                snprintf(error, sizeof error, "%s", reason.c_str());
+                if (!session) return printf("MSDOS FAIL load: %s\n", error), false;
+                break;
+            }
             case Step::Finish:
                 while (!(done = Finished()) && std::chrono::steady_clock::now() < end) Rest(10);
                 break;
             }
-            static const char *const names[] = {"expect", "type", "screen", "change", "wait", "finish"};
+            static const char *const names[] = {"expect", "type", "screen", "change", "wait", "save", "load", "finish"};
             if (done) continue;
             printf("MSDOS FAIL step=%s text=\"%s\" finished=%u crashed=%u %s%s\n", names[step.kind], step.text.c_str(),
                    finished ? 1u : 0u, crashed ? 1u : 0u, message, error);
@@ -224,6 +241,5 @@ class Runner
         } while (std::chrono::steady_clock::now() < end);
     }
     const DosVm::Provider &provider;
-    DosVm::Session *session;
 };
 } // namespace MsdosScript

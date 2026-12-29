@@ -70,6 +70,29 @@ class MsdosShare
     }
     ~MsdosShare() { Close(); }
     const Neo98DbpFiles &Files() const { return files; }
+    // The aliases given so far, for a saved state: the program in it knows its
+    // files by them. A line for each: folder, name, alias.
+    std::string SaveNames() const
+    {
+        std::string text;
+        for (const auto &folder : aliases)
+            for (const auto &entry : folder.second)
+            {
+                const std::string line = folder.first.substr(root.size()) + '\t' + entry.first + '\t' + entry.second;
+                if (line.find('\n') == std::string::npos && std::count(line.begin(), line.end(), '\t') == 2) text += line + '\n';
+            }
+        return text;
+    }
+    void LoadNames(const std::string &text)
+    {
+        for (size_t at = 0; at < text.size();)
+        {
+            const size_t end = std::min(text.find('\n', at), text.size()), first = text.find('\t', at);
+            const size_t second = first < end ? text.find('\t', first + 1) : std::string::npos;
+            if (second < end) aliases[root + text.substr(at, first - at)][text.substr(first + 1, second - first - 1)] = text.substr(second + 1, end - second - 1);
+            at = end + 1;
+        }
+    }
 
   private:
     // DOS error codes.

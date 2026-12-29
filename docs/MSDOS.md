@@ -8,6 +8,7 @@ python3 neo98.py dos                                  # the installed disk
 python3 neo98.py dos --floppy game1.img --floppy game2.img
 python3 neo98.py dos --cdrom game.iso
 python3 neo98.py dos --share ~/dosfiles               # this folder is drive H:
+python3 neo98.py dos --state latest                   # go on from the last saved state
 python3 neo98.py dos --boot a --floppy disk1.img --floppy disk2.img   # the original installer
 ```
 
@@ -29,6 +30,7 @@ On the Mac everything is in the menu bar. These keys work on both systems:
 | E | eject the floppy disk |
 | V, C | paste the clipboard; copy the text on the screen |
 | P | pause |
+| S, L | save a state; load the newest one |
 | Home | restart the machine, also when MS-DOS hangs |
 
 A disk image dropped on the window goes into drive A:, an ISO or CUE file into
@@ -53,6 +55,26 @@ prompt costs the host next to nothing.
 `NEOSHARE.COM` is a network redirector (INT 2Fh AH=11h). It hands every call to
 `tools/dosbox_pure_share.inc` in the machine, and `tools/msdos_share.h` does the
 work on the host.
+
+## Saved states
+
+A state is the whole machine at one moment, in the middle of a game or of a
+command line. Save State and Load State are in the menu Machine; the states are
+folders in `states` beside the image of drive C:, and deleting such a folder
+deletes the state.
+
+- **Loading a state also puts the disks back**, because the memory of MS-DOS
+  knows what was on them. Files written to C: since then are gone from it. The
+  disk as it was before the load is kept as `c.img.before-load`, until the next
+  load. The same holds for a floppy MS-DOS can write to.
+- The files of the shared folder belong to the host. They are not saved and
+  not put back.
+- A state holds a copy of the disk. On APFS, and on Btrfs and XFS, it takes only
+  the space of what changes; elsewhere it takes as much as the files on the disk.
+- After an update of the emulated machine older states cannot be loaded. Neo98
+  says so and changes nothing.
+
+`tools/msdos_states.h` does all this.
 
 ## Speed
 

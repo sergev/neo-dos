@@ -96,6 +96,10 @@ struct Neo98DbpState
     // Another disk in a floppy or CD-ROM drive while the machine runs: the
     // host writes `disks` between two frames and sets this last.
     volatile bool disks_changed = false;
+    // Set by the host before the start of a machine that is to take a saved
+    // state: its MS-DOS begins to start until the state is in, and what it
+    // writes to the disks, which are the state's already, is dropped.
+    volatile bool hold_disk_writes = false;
     // The shared folder of such a machine (tools/dosbox_pure_share.inc), or
     // null: called on the DOS thread, with paths below its root.
     const Neo98DbpFiles *share = nullptr;

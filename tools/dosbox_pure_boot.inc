@@ -13,6 +13,16 @@ static bool DBP_Neo98Boots() { return DBP_Neo98.active && DBP_Neo98.boot_drive; 
 // sector the guest has written is the host system's from then on, so nothing
 // is lost when this process ends in any way. The core itself keeps what is
 // written to a read-only image in memory and drops it at the end.
+struct Neo98DiskFile : rawFile
+{
+	Neo98DiskFile(FILE* file, bool writable) : rawFile(file, writable) {}
+	virtual bool Write(Bit8u* data, Bit16u* size)
+	{
+		if (!DBP_Neo98.hold_disk_writes) return rawFile::Write(data, size);
+		fseek_wrap(f, *size, SEEK_CUR); // the disk counts on the position behind what it wrote
+		return true;
+	}
+};
 static imageDisk* DBP_Neo98OpenDisk(const Neo98DbpDisk& d)
 {
 	FILE* file = fopen_wrap(d.path, d.read_only ? "rb" : "rb+");
@@ -25,7 +35,7 @@ static imageDisk* DBP_Neo98OpenDisk(const Neo98DbpDisk& d)
 	fseek_wrap(file, 0, SEEK_END);
 	const Bit32u kilobytes = (Bit32u)(ftell_wrap(file) / 1024);
 	const bool floppy = d.letter < 'C';
-	DOS_File* stream = new rawFile(file, !d.read_only);
+	DOS_File* stream = new Neo98DiskFile(file, !d.read_only);
 	stream->AddRef();
 	imageDisk* disk = new imageDisk(stream, d.path, floppy ? kilobytes : 0, !floppy);
 	// A blank hard disk has no partition to take the geometry from; it gets one

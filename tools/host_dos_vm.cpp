@@ -70,6 +70,7 @@ std::atomic<bool> swallow_writes{false};
 std::mutex awaited_lock;
 std::vector<unsigned char> awaited_state;
 bool state_awaited = false;
+std::string awaited_names; // under awaited_lock, SetShareNames
 
 void Log(const char *text)
 {
@@ -556,6 +557,10 @@ class Machine
             return false;
         }
         state->boot_drive = launch.boot_drive;
+        {
+            std::lock_guard<std::mutex> guard(awaited_lock);
+            state->hold_disk_writes = state_awaited;
+        }
         if (launch.share[0])
         {
             if (!share.Open(launch.share))
@@ -564,6 +569,9 @@ class Machine
                 return false;
             }
             state->share = &share.Files();
+            std::lock_guard<std::mutex> guard(awaited_lock);
+            share.LoadNames(awaited_names);
+            awaited_names.clear();
             Logf("DOSVM shared folder %s", launch.share);
         }
         return true;
@@ -1464,6 +1472,7 @@ class Machine
                         error = "This older DOS state lacks resume data for the waiting DOS function. Loading it here would lose data.";
                 }
                 swallow_writes = false;
+                state->hold_disk_writes = false;
                 const bool okay = error.empty() && core.unserialize(in.at, (size_t)size);
                 if (!okay && error.empty() && (state->state_error == 3 || state->state_error == 4) && state_loading)
                 {
@@ -1983,7 +1992,9 @@ class Machine
             }
             for (const auto &event : pending)
             {
-                if (!state_loading)
+                // (A machine that starts from a disk needs no keys to come to
+                // where a state can go in.)
+                if (!state_loading && !core.state()->boot_drive)
                 {
                     if (boot_keys.size() < BootKeyLimit)
                     {
@@ -2895,6 +2906,16 @@ void StateRelease()
     // A startup failure can consume awaited_state before ProviderStart
     // returns a session. There is then no live machine whose Stop clears it.
     if (!active) swallow_writes = false;
+}
+std::string ShareNames()
+{
+    Machine *m = StateMachine(nullptr);
+    return m ? m->share.SaveNames() : std::string();
+}
+void SetShareNames(std::string names)
+{
+    std::lock_guard<std::mutex> guard(awaited_lock);
+    awaited_names = std::move(names);
 }
 bool StatePicture(std::vector<unsigned> &pixels, unsigned &width, unsigned &height)
 {

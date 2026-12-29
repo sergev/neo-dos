@@ -5,6 +5,7 @@
 // only queues what was chosen; the main loop takes it from there.
 #pragma once
 #include <string>
+#include <vector>
 
 namespace MsdosMenu
 {
@@ -24,6 +25,8 @@ enum class Action
     ReleaseMouse,
     Fullscreen,
     PowerOff,
+    SaveState,
+    LoadState, // path the name of a state, empty for the newest
 };
 struct Request
 {
@@ -34,6 +37,7 @@ struct State
 {
     std::string floppy, cdrom; // the names shown; empty without a disk
     bool several_floppies = false, paused = false, captured = false, fullscreen = false;
+    std::vector<std::string> states; // the newest first
 };
 #ifdef __APPLE__
 void Install();
