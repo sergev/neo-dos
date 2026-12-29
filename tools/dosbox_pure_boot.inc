@@ -27,7 +27,10 @@ static imageDisk* DBP_Neo98OpenDisk(const Neo98DbpDisk& d)
 	DOS_File* stream = new rawFile(file, !d.read_only);
 	stream->AddRef();
 	imageDisk* disk = new imageDisk(stream, d.path, floppy ? kilobytes : 0, !floppy);
-	if (floppy ? !disk->active : disk->Set_GeometryForHardDisk() != 0)
+	// A blank hard disk has no partition to take the geometry from; it gets one
+	// by its size, for FDISK to work with.
+	if (!floppy) disk->Set_GeometryForHardDisk();
+	if (floppy ? !disk->active : !disk->cylinders)
 	{
 		log_cb(RETRO_LOG_ERROR, "[NEO98] %s is no disk image for drive %c:\n", d.path, d.letter);
 		delete disk;
@@ -63,12 +66,24 @@ static void DBP_Neo98InsertCdrom(const Neo98DbpDisk& d)
 // controllers they and the CD-ROM drive are attached to.
 static void DBP_Neo98BootMount()
 {
+	unsigned hard_disks = 0;
 	for (const Neo98DbpDisk& d : DBP_Neo98.disks)
 	{
 		if (!d.letter || !d.path[0]) continue;
 		if (d.cdrom) DBP_Neo98InsertCdrom(d);
-		else if (d.letter >= 'A' && d.letter < 'A' + MAX_DISK_IMAGES) imageDiskList[d.letter - 'A'] = DBP_Neo98OpenDisk(d);
+		else if (d.letter >= 'A' && d.letter < 'A' + MAX_DISK_IMAGES) 
+		{
+			// A disk that cannot be used is no drive the guest silently lacks:
+			// the machine ends, and the host tells the person why.
+			if (!(imageDiskList[d.letter - 'A'] = DBP_Neo98OpenDisk(d)) && !DBP_Neo98.crashed)
+			{
+				DBP_Neo98.crashed = true;
+				snprintf(DBP_Neo98.crash_message, sizeof(DBP_Neo98.crash_message), "The disk image of drive %c: cannot be used.", d.letter);
+			}
+			if (d.letter >= 'C' && imageDiskList[d.letter - 'A']) hard_disks++;
+		}
 	}
+	mem_writeb(BIOS_HARDDISK_COUNT, (Bit8u)hard_disks);
 	// The core changes to its drive C: before it runs the line.
 	if (!Drives['C'-'A']) Drives['C'-'A'] = new memoryDrive();
 	IDE_SetupControllers(true);
@@ -77,12 +92,8 @@ static void DBP_Neo98BootMount()
 
 static void DBP_Neo98BootLine(std::string& data)
 {
-	if (!imageDiskList[DBP_Neo98.boot_drive - 'A'])
+	if (DBP_Neo98.crashed)
 	{
-		// BOOT would only print its usage. The machine ends at once, and the
-		// host tells the person why.
-		DBP_Neo98.crashed = true;
-		safe_strncpy(DBP_Neo98.crash_message, "The disk to start from cannot be used.", sizeof(DBP_Neo98.crash_message));
 		data += "exit\n";
 		return;
 	}

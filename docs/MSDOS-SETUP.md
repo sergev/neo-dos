@@ -1,0 +1,46 @@
+# Installing MS-DOS 7.1
+
+Neo98 starts the unofficial MS-DOS 7.1, the DOS under Windows 98, from a disk
+image. You need the images of its two installation disks; Neo98 contains
+nothing of them.
+
+```sh
+brew install mtools          # Linux: sudo apt install mtools
+python3 neo98.py dos-setup --floppy1 disk1.img --floppy2 disk2.img
+```
+
+The result is `build/msdos71/c.img`, a FAT32 disk of 2 GB that takes a few
+megabytes on the host until it fills. The two images are only read. An
+installed disk is replaced only with `--reset`, and every file on it is lost.
+
+## What the setup does
+
+`tools/setup_msdos.py` makes the "Full installation" of the installer without
+its questions:
+
+1. It takes the files out of the packages on the disks and puts them where
+   the installer puts them: the system in `C:\`, the rest in `C:\DOS71`.
+2. It changes `CONFIG.SYS`, `AUTOEXEC.BAT` and `MSDOS.SYS` as the installer
+   does with its default answers.
+3. It starts MS-DOS from a changed copy of disk 1. The installer's programs
+   `GDISK` and `BOOTPART` write the two boot records.
+4. It starts MS-DOS from the new disk and switches it off again. Only a disk
+   that passed this takes its place in `build/msdos71`.
+
+Differences from the installer's defaults:
+
+- No start logo, and no delay before the start.
+- The line for the country settings in `CONFIG.SYS` is active, for the USA.
+- `DRVSPACE.BIN` is in `C:\DOS71`, not in `C:\`. In the root MS-DOS would load
+  it at every start, and the disk is not compressed.
+
+Without `--floppy2` there is no EDIT, SCANDISK, QBASIC, MSD, HELP, DOSSHELL,
+MEMMAKER and ANSI.SYS.
+
+## Tests
+
+`tools/test_msdos_boot.py` needs no file of MS-DOS. `test_msdos_gate.py` and
+`test_msdos_setup.py` take the disks from the folder `NEO98_MSDOS_IMAGES`, by
+default `tmp/msdos7.1` with `disk1.img` and `disk2.img`, and skip without them.
+`tools/msdos_run.cpp` starts the machine without a window and works through a
+list of steps: wait for a text, type, change a disk.

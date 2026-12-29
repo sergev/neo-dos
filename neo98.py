@@ -444,6 +444,12 @@ def cli_command(args):
     return subprocess.call(command, cwd=ROOT)
 
 
+def dos_arguments(parser):
+    """MS-DOS 7.1 on a machine of its own: dos-setup."""
+    parser.add_argument("--floppy1", type=Path, help="dos-setup: image of MS-DOS 7.1 installation disk 1")
+    parser.add_argument("--floppy2", type=Path, help="dos-setup: image of installation disk 2 (EDIT, SCANDISK, DOSSHELL ...)")
+
+
 def main():
     # The SDK for ARM64 applications has arguments of its own:
     # neo98.py sdk-build source.c -o program.exe [--gui]. docs/ARM64-APPS.md.
@@ -457,13 +463,15 @@ def main():
                "cli/build-cli: Linux terminal runtime; app: platform app package; dmg: macOS disk image; "
                "test: the host test suite (same as test-host).")
     parser.add_argument("command", nargs="?", default="run",
-                        choices=[*HOST_COMMANDS, "app", "dmg", "test", "test-host", "setup",
+                        choices=[*HOST_COMMANDS, "app", "dmg", "test", "test-host", "setup", "dos-setup",
                                  "import-winmine", "import-dibeng", "import-text", "import-user"])
     parser.add_argument("--iso", type=Path, help="setup: local, bootable Windows 98 SE ISO; without it setup only completes a finished build/win98-c")
     parser.add_argument("--setup-timeout", type=int, default=7200,
                         help="setup: maximum installation time in seconds (default 7200)")
     parser.add_argument("--reset", action="store_true",
-                        help="setup: discard this ISO's incomplete generated install and start again")
+                        help="setup: discard this ISO's incomplete generated install and start again; "
+                             "dos-setup: replace the installed disk and everything on it")
+    dos_arguments(parser)
     parser.add_argument("--winmine-exe", type=Path, help="original Windows 95 OSR2 WINMINE.EXE")
     parser.add_argument("--dibeng-dll", type=Path, help="original Windows 98 SE DIBENG.DLL")
     parser.add_argument("--no-build", action="store_true",
@@ -524,6 +532,12 @@ def main():
             configure(args.target, args.gpu, cli=args.command in ("cli", "build-cli"))
         elif args.target != "auto" or args.gpu != "auto":
             parser.error("--target and --gpu apply to build, run, host, build-cli, cli and the Linux app")
+        if args.command == "dos-setup":
+            command = [str(analysis_python()), str(ROOT / "tools/setup_msdos.py")]
+            for name in ("floppy1", "floppy2"):
+                if getattr(args, name):
+                    command += ["--" + name, str(getattr(args, name))]
+            return subprocess.call(command + (["--reset"] if args.reset else []))
         if args.command == "setup":
             # Without --iso setup only completes a finished folder with the
             # steps a newer setup adds (tools/setup_win98.py, complete).

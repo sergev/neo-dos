@@ -2240,6 +2240,17 @@ static bool INLINE ValidHandle(Bit16u handle) {''')
 
 PATCHES['src/ints/ems.cpp'] = patch_ems
 
+
+def patch_boot_drive(text):
+    """DL names the drive a boot sector was loaded from, 80h for the first
+    hard disk, as every BIOS does. The boot record GDISK writes reads the rest
+    of the disk by it; upstream gives zero, the floppy, for any drive."""
+    return replace_once(text, 'reg_edx = 0; //Head 0 drive 0',
+                        "reg_edx = (drive >= 'C' ? 0x80 + (drive - 'C') : drive - 'A'); // NEO98: the drive, head 0")
+
+
+PATCHES['src/dos/dos_programs.cpp'] = patch_boot_drive
+
 def patched_sources():
     return {name: function((SOURCE / name).read_text()) for name, function in PATCHES.items()}
 
@@ -2301,10 +2312,11 @@ RESUME_COMPAT_EXTRA = {
 # - 0.2.42: the host's look between two frames, DOS_Execute for Borland's DOS
 #   extender and the PSP calls of the DPMI host are code only.
 # - MS-DOS from a disk image (dosbox_pure_boot.inc): code that only runs with a
-#   boot drive, and fields of Neo98DbpState, which no state holds.
+#   boot drive, the drive number BOOT gives a boot sector, and fields of
+#   Neo98DbpState, which no state holds.
 COMPATIBLE_KEYS = {
-    '89f2b599b14f': 'fbe7d185adee', # Linux, 0.2.38
-    '599de8c1af21': '7730e2d0f87a', # macOS, 0.2.38
+    '6f659f58bd4e': 'fbe7d185adee', # Linux, 0.2.38
+    'a5fca829077a': '7730e2d0f87a', # macOS, 0.2.38
 }
 
 
