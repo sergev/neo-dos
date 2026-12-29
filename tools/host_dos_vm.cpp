@@ -25,6 +25,8 @@
 #include "../third_party/dosbox-pure/libretro-common/include/libretro.h"
 #include <dlfcn.h>
 #include <fcntl.h>
+#include <sys/file.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #ifdef __APPLE__
 #include <copyfile.h>
@@ -476,11 +478,130 @@ class Machine
     Neo98DbpDrive drives[Neo98DbpState::DriveCapacity];
     unsigned drive_count = 0, drive_generation = 0;
 
+    // The disk images of a machine that starts from a disk. Each one this
+    // machine writes to is locked for as long as it is in a drive: two
+    // machines on one file system destroy it.
+    int disk_locks[DosVm::DiskCapacity] = {-1, -1, -1, -1, -1, -1, -1, -1};
+    struct DiskChange
+    {
+        unsigned index;
+        DosVm::Disk disk;
+        int descriptor;
+    };
+    std::vector<DiskChange> disk_changes; // under `lock`
+    // The image, checked and locked; -1 with the reason. A drive without a
+    // disk has nothing to lock and answers -1 without a reason.
+    static int LockDisk(const DosVm::Disk &disk, char *error, unsigned capacity)
+    {
+        error[0] = 0;
+        if (!disk.path[0]) return -1;
+        const bool write = !disk.read_only && !disk.cdrom;
+        const int descriptor = open(disk.path, (write ? O_RDWR : O_RDONLY) | O_CLOEXEC);
+        struct stat info = {};
+        if (descriptor < 0 || fstat(descriptor, &info) || !S_ISREG(info.st_mode))
+            snprintf(error, capacity, "The disk image %s cannot be opened: %s", disk.path,
+                     descriptor < 0 ? strerror(errno) : "it is not a file");
+        else if (!disk.cdrom && (info.st_size < 512 || info.st_size % 512))
+            snprintf(error, capacity, "%s is not a disk image.", disk.path);
+        else if (disk.letter < 'C' && !disk.cdrom && info.st_size > 2949120)
+            snprintf(error, capacity, "%s is too large for a floppy disk.", disk.path);
+        else if (write && flock(descriptor, LOCK_EX | LOCK_NB))
+            snprintf(error, capacity, "The disk image %s is in use by another machine.", disk.path);
+        else
+            return descriptor;
+        if (descriptor >= 0) close(descriptor);
+        return -1;
+    }
+    void ReleaseDisks()
+    {
+        for (int &descriptor : disk_locks)
+        {
+            if (descriptor >= 0) close(descriptor);
+            descriptor = -1;
+        }
+        std::lock_guard<std::mutex> guard(lock);
+        for (const auto &change : disk_changes)
+            if (change.descriptor >= 0) close(change.descriptor);
+        disk_changes.clear();
+    }
+    static void CoreDisk(const DosVm::Disk &disk, Neo98DbpDisk &out)
+    {
+        out.letter = disk.letter;
+        out.read_only = disk.read_only;
+        out.cdrom = disk.cdrom;
+        snprintf(out.path, sizeof out.path, "%s", disk.path);
+    }
+    bool StartDisks(const DosVm::Launch &launch, char *error, unsigned capacity)
+    {
+        ReleaseDisks();
+        if (!launch.boot_drive) return true;
+        auto *state = core.state();
+        bool found = false;
+        for (unsigned i = 0; i < DosVm::DiskCapacity; ++i)
+        {
+            const auto &disk = launch.disks[i];
+            if (!disk.letter) continue;
+            disk_locks[i] = LockDisk(disk, error, capacity);
+            if (error[0]) return false;
+            CoreDisk(disk, state->disks[i]);
+            if (disk.letter == launch.boot_drive && !disk.cdrom && disk.path[0]) found = true;
+            Logf("DOSVM disk %c: %s%s%s", disk.letter, disk.path[0] ? disk.path : "(empty)", disk.read_only ? " read-only" : "",
+                 disk.cdrom ? " cdrom" : "");
+        }
+        if (!found)
+        {
+            snprintf(error, capacity, "There is no disk to start from in drive %c:.", launch.boot_drive);
+            return false;
+        }
+        state->boot_drive = launch.boot_drive;
+        return true;
+    }
+    bool ChangeDisk(const DosVm::Disk &disk, char *error, unsigned capacity)
+    {
+        auto *state = core.state();
+        for (unsigned i = 0; i < DosVm::DiskCapacity; ++i)
+        {
+            // The letters are written before the machine starts and stay.
+            if (!state->boot_drive || state->disks[i].letter != disk.letter || state->disks[i].cdrom != disk.cdrom ||
+                (!disk.cdrom && disk.letter >= 'C'))
+                continue;
+            const int descriptor = LockDisk(disk, error, capacity);
+            if (error[0]) return false;
+            std::lock_guard<std::mutex> guard(lock);
+            disk_changes.push_back({i, disk, descriptor});
+            return true;
+        }
+        snprintf(error, capacity, "The machine has no drive %c: for this disk.", disk.letter);
+        return false;
+    }
+    // Between two frames: the core takes the disks at the start of the next.
+    std::vector<int> TakeDiskChanges()
+    {
+        std::vector<int> old;
+        std::vector<DiskChange> changes;
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            changes.swap(disk_changes);
+        }
+        auto *state = core.state();
+        for (const auto &change : changes)
+        {
+            CoreDisk(change.disk, state->disks[change.index]);
+            state->disks[change.index].changed = true;
+            state->disks_changed = true;
+            old.push_back(disk_locks[change.index]);
+            disk_locks[change.index] = change.descriptor;
+            Logf("DOSVM disk %c: %s", change.disk.letter, change.disk.path[0] ? change.disk.path : "(empty)");
+        }
+        return old;
+    }
+
     bool Start(const DosVm::Launch &launch, char *error, unsigned capacity)
     {
         auto *state = core.state();
         *state = Neo98DbpState();
         state->active = true;
+        if (!StartDisks(launch, error, capacity)) return false;
         microphone_requests=0;microphone_seen=0;microphone_time=0;
         state->microphone_owner=this;
         state->microphone=MicrophoneRead;
@@ -736,6 +857,7 @@ class Machine
         core.unload_game();
         core.deinit();
         core.state()->active = false;
+        ReleaseDisks();
         // The DOS thread has ended: the network goes with the machine.
         modem.reset();
         router.reset();
@@ -1864,8 +1986,11 @@ class Machine
                 if (keyboard) keyboard(event.down, event.key, 0, 0);
             }
             FeedPaste();
+            const auto disks_out = TakeDiskChanges();
             const auto run_start = std::chrono::steady_clock::now();
             core.run();
+            for (const int descriptor : disks_out)
+                if (descriptor >= 0) close(descriptor);
             const double run_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - run_start).count();
             auto *state = core.state();
             ++input_clock;
@@ -2441,6 +2566,7 @@ DosVm::Session *ProviderStart(void *, const DosVm::Launch &launch, char *error, 
     if (!LoadDosCore(free_machine->slot, free_machine->core, error, capacity) || !free_machine->Start(launch, error, capacity))
     {
         free_machine->ReleaseAllSerial();
+        free_machine->ReleaseDisks();
         free_machine->in_use = false;
         return nullptr;
     }
@@ -2621,6 +2747,9 @@ void Install(Logger log, const Drive *drives, unsigned count)
     provider.VoodooFrame = ProviderVoodooFrame;
     provider.VoodooReadback = ProviderVoodooReadback;
     provider.VoodooDrawn = ProviderVoodooDrawn;
+    provider.ChangeDisk = [](void *, DosVm::Session *session, const DosVm::Disk &disk, char *error, unsigned capacity) {
+        return reinterpret_cast<Machine *>(session)->ChangeDisk(disk, error, capacity);
+    };
     DosVm::SetProvider(&provider);
 }
 void Uninstall()

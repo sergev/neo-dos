@@ -70,8 +70,30 @@ struct Neo98DbpDrive
     unsigned serial = 0;
 };
 
+// A disk of a machine that starts an operating system of its own
+// (tools/dosbox_pure_boot.inc): an image file in a drive. A and B are
+// floppies, C to F hard disks; a CD image names the letter the core keeps it
+// under, the guest's own CD-ROM driver gives it another.
+struct Neo98DbpDisk
+{
+    char letter = 0;
+    char path[1024] = {};          // empty: a floppy or CD-ROM drive without a disk
+    bool read_only = false;        // writes stay in memory and end with the machine
+    bool cdrom = false;
+    bool changed = false;          // set by the host with disks_changed
+};
+
 struct Neo98DbpState
 {
+    static constexpr unsigned DiskCapacity = 8;
+    // 'A' or 'C': the machine starts from this disk instead of running
+    // `command` on the DOS of the core, and `drives` are not used. A restart
+    // by the guest boots again; a power off sets `finished`.
+    char boot_drive = 0;
+    Neo98DbpDisk disks[DiskCapacity];
+    // Another disk in a floppy or CD-ROM drive while the machine runs: the
+    // host writes `disks` between two frames and sets this last.
+    volatile bool disks_changed = false;
     static constexpr unsigned DriveCapacity = 26;
     // DOS-thread reader of the host's copied microphone ring. rate=0 reads
     // the current ADC level; otherwise unsigned 8-bit mono at rate Hz.

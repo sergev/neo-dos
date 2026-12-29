@@ -32,6 +32,7 @@ EXIT_CODE = 42
 
 def build_probe(out):
     core = core_dylib()
+    out.mkdir(parents=True, exist_ok=True)
     binary = out / 'probe-dosbox-pure'
     flags = ['-std=c++17', '-O1', '-g', '-fsanitize=address,undefined', '-pthread', f'-DNEO98_DOSBOX_CORE="{core}"']
     subprocess.run(['clang++', *flags, str(ROOT / 'tools/probe_dosbox_pure.cpp'),

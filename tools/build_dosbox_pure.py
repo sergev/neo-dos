@@ -41,7 +41,8 @@ EXTRA = {'neo98_adc.inc': ROOT / 'tools/dosbox_pure_adc.inc', 'dos_voodoo_frame.
          'neo98_files.inc': ROOT / 'tools/dosbox_pure_files.inc',
          'neo98_clipboard.inc': ROOT / 'tools/dosbox_pure_clipboard.inc',
          'neo98_dpmi.inc': ROOT / 'tools/dosbox_pure_dpmi.inc',
-         'neo98_packet.inc': ROOT / 'tools/dosbox_pure_packet.inc'}
+         'neo98_packet.inc': ROOT / 'tools/dosbox_pure_packet.inc',
+         'neo98_boot.inc': ROOT / 'tools/dosbox_pure_boot.inc'}
 # An extra file only one translation unit includes: a change compiles that unit alone.
 INCLUDED_BY = {'neo98_adc.inc': 'src/hardware/sblaster.cpp', 'neo98_voodoo.inc': 'src/hardware/voodoo.cpp',
                'neo98_serial.inc': 'src/hardware/serialport/serialport.cpp',
@@ -49,7 +50,8 @@ INCLUDED_BY = {'neo98_adc.inc': 'src/hardware/sblaster.cpp', 'neo98_voodoo.inc':
                'neo98_files.inc': 'dosbox_pure_libretro.cpp',
                'neo98_clipboard.inc': 'dosbox_pure_libretro.cpp',
                'neo98_dpmi.inc': 'dosbox_pure_libretro.cpp',
-               'neo98_packet.inc': 'dosbox_pure_libretro.cpp'}
+               'neo98_packet.inc': 'dosbox_pure_libretro.cpp',
+               'neo98_boot.inc': 'dosbox_pure_libretro.cpp'}
 LIBRARY_NAME = 'libdosbox-pure.a'
 # The same objects as a dynamic library that exports the libretro entry points
 # and the shared state alone. The host loads one copy of it per DOS session,
@@ -312,6 +314,8 @@ static bool DBP_Neo98WindowsThere()
 // The host already knows the medium. Only during these constructors,
 // bypass DOSBox Pure's search for images on guest drives.
 int DBP_Neo98CdromType = 0;
+// NEO98: a machine that starts from a disk image (neo98_boot.inc).
+#include "neo98_boot.inc"
 // The drives of DBP_Neo98.drives, each letter DOS does not have yet: at the
 // start, and again for drives that came while the machine ran. A letter it
 // has stays as it is, also when the host has another folder behind it now:
@@ -394,6 +398,7 @@ static void DBP_Neo98MountDrives()
 }
 static void DBP_Neo98Mount()
 {
+	if (DBP_Neo98Boots()) { DBP_Neo98BootMount(); return; }
 	// The DOS of a DOS box of Windows 98 SE: MS-DOS 7.10 (INT 21h AX=3000h
 	// answered 0A07h, 3306h BX 0A07h; tools/dos_dpmi_api_fixture.asm, R).
 	dos.version.major = 7;
@@ -423,6 +428,7 @@ static void DBP_Neo98Autoexec(std::string& data)
 	// The search path of a DOS box under Win98, from its AUTOEXEC.BAT: the
 	// external commands of the tree (CHOICE, MORE, EDIT, XCOPY ...) run in
 	// the machine, only the internal ones come from this shell.
+	if (DBP_Neo98Boots()) { DBP_Neo98BootLine(data); return; }
 	const char* dir = DBP_Neo98.working_directory;
 	if (dir[0] && dir[1] == ':')
 	{
@@ -470,6 +476,9 @@ static void init_dosbox_load_dosboxconf(''')
 			// upper memory.
 			dos->HandleInputline("umb=false");
 		}
+		// The processor upstream gives an operating system it boots.
+		if (DBP_Neo98Boots())
+			if (Section* cpu = control->GetSection("cpu")) cpu->HandleInputline("cputype=pentium_mmx");
 	}
 	dbp_boot_time = time_cb();
 	control->Init();''')
@@ -517,6 +526,7 @@ static void init_dosbox_load_dosboxconf(''')
     # NEO98_DOS_FRAME_HOOKS repeats it for tools/test_dos_frame_hook.py.
     text = replace_once(text, '''	DBP_ThreadControl(skip_emulate ? TCM_RESUME_FRAME : TCM_NEXT_FRAME);
 ''', '''	static const int neo98_hooks = getenv("NEO98_DOS_FRAME_HOOKS") ? atoi(getenv("NEO98_DOS_FRAME_HOOKS")) : 1;
+	DBP_Neo98ChangeDisks();
 	for (int i = 0; i < neo98_hooks; i++) DBP_Neo98FrameHook(); // NEO98: paste keys, the text screen
 
 	DBP_ThreadControl(skip_emulate ? TCM_RESUME_FRAME : TCM_NEXT_FRAME);
@@ -527,6 +537,11 @@ static void init_dosbox_load_dosboxconf(''')
 				DBP_Shutdown();
 ''', '''			handle_state_exited:
 			DBP_Buffer& buf = dbp_buffers[buffer_active];
+			if (DBP_Neo98Boots() && dbp_crash_message.empty() && dbp_biosreboot && !dbp_biospoweroff)
+			{
+				DBP_ForceReset(); // NEO98: the guest restarts the machine
+				return;
+			}
 			if (DBP_Neo98.active)
 			{
 				// NEO98: the machine has stopped. Report it and keep showing
@@ -554,7 +569,8 @@ static void init_dosbox_load_dosboxconf(''')
     text = replace_once(text, '''	DBP_ThreadControl(TCM_FINISH_FRAME);
 	if (dbp_biosreboot || dbp_state == DBPSTATE_EXITED)
 	{''', '''	DBP_ThreadControl(TCM_FINISH_FRAME);
-	if (dbp_biosreboot || (dbp_state == DBPSTATE_EXITED && !(DBP_Neo98.active && DBP_Neo98.program_finished))) // NEO98
+	if ((dbp_biosreboot && !(DBP_Neo98Boots() && dbp_biospoweroff)) || // NEO98: a power off is no restart
+		(!dbp_biosreboot && dbp_state == DBPSTATE_EXITED && !(DBP_Neo98.active && DBP_Neo98.program_finished))) // NEO98
 	{''')
     # 5. A second machine in the same process. RetroArch unloads the core's
     # library between two games, so upstream frees the picture buffers in
@@ -2284,9 +2300,11 @@ RESUME_COMPAT_EXTRA = {
 #   takes over the descriptors of an older state (DpmiOldTable).
 # - 0.2.42: the host's look between two frames, DOS_Execute for Borland's DOS
 #   extender and the PSP calls of the DPMI host are code only.
+# - MS-DOS from a disk image (dosbox_pure_boot.inc): code that only runs with a
+#   boot drive, and fields of Neo98DbpState, which no state holds.
 COMPATIBLE_KEYS = {
-    'e1f62d116392': 'fbe7d185adee', # Linux, 0.2.38
-    '5f8406a875c6': '7730e2d0f87a', # macOS, 0.2.38
+    '89f2b599b14f': 'fbe7d185adee', # Linux, 0.2.38
+    '599de8c1af21': '7730e2d0f87a', # macOS, 0.2.38
 }
 
 

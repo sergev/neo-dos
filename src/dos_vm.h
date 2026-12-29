@@ -13,6 +13,17 @@
 #include "dos_voodoo_frame.h"
 namespace DosVm
 {
+// A disk image in a drive of a machine that starts an operating system of
+// its own: A and B floppies, C to F hard disks, or a CD image.
+struct Disk
+{
+    char letter = 0;
+    char path[1024] = {};
+    // What the guest writes stays in memory and ends with the machine.
+    bool read_only = false;
+    bool cdrom = false;
+};
+constexpr unsigned DiskCapacity = 8;
 // What the PIF says about the start, in the terms the machine understands.
 struct Launch
 {
@@ -65,6 +76,10 @@ struct Launch
     // (src/dos_voodoo.h): the machine hands over what the card draws
     // (Provider::VoodooFrame) instead of drawing it in software.
     bool voodoo_host = false;
+    // 'A' or 'C': the machine starts MS-DOS from this disk, as a PC does, and
+    // `command`, `directory` and the drives of the provider are not used.
+    char boot_drive = 0;
+    Disk disks[DiskCapacity];
 };
 // A picture of the DOS screen. XRGB8888 rows without padding; the pointer is
 // the provider's and stays valid until the next Frame call of that session.
@@ -201,6 +216,10 @@ struct Provider
     // the caller is done with it: drawn, the buffers filled. The machine
     // stands still in its read until then.
     void (*VoodooDrawn)(void *owner, Session *) = nullptr;
+    // Another disk in a floppy or CD-ROM drive of a machine started from a
+    // disk; an empty path takes the disk out. False with the reason when
+    // the image cannot be used, and the drive then keeps its disk.
+    bool (*ChangeDisk)(void *owner, Session *, const Disk &, char *error, unsigned capacity) = nullptr;
 };
 void SetProvider(const Provider *);
 const Provider *Current();

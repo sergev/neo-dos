@@ -128,6 +128,36 @@ def dos_vm_objects(flags, cache):
 
 
 
+# The DOS machine without the Windows runtime: the provider, and what it needs
+# of src/. Everything that runs MS-DOS links these and nothing else of src/.
+DOS_SOURCES = ('dos_vm', 'sound_synth', 'sound_microphone', 'sound_mixer', 'pc_speaker', 'volume')
+
+
+def build_dos_tool(source='msdos_run.cpp', name='msdos-run', *, sanitized=False, extra=(), compile_flags=(), link_flags=()):
+    """build/native-app/<name> from tools/<source>, for MS-DOS from a disk
+    image. Needs no Windows installation and none of its generated tables."""
+    from native_build import compile_objects
+    out = ROOT / 'build/native-app'
+    out.mkdir(parents=True, exist_ok=True)
+    flags = ['-std=c++17', '-g', '-pthread', '-Wimplicit-fallthrough', '-Werror=implicit-fallthrough', *compile_flags,
+             *(['-O1', '-fsanitize=address,undefined'] if sanitized else ['-O2'])]
+    cache = out / 'object-cache-dos'
+    env = neo98.tool_environment()
+    objects = dos_vm_objects(flags, cache)
+    objects += compile_objects(ROOT, [ROOT / 'tools' / source, *(ROOT / 'tools' / item for item in extra),
+                                      *(ROOT / 'src' / f'{item}.cpp' for item in DOS_SOURCES)], flags, env, cache)
+    binary = out / name
+    temporary = out / f'{name}.{os.getpid()}.tmp'
+    try:
+        subprocess.run(['clang++', *flags, *map(str, objects), *link_flags,
+                        *(['-ldl'] if sys.platform.startswith('linux') else []), '-o', str(temporary)],
+                       cwd=ROOT, env=env, check=True)
+        os.replace(temporary, binary)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return binary
+
+
 def link_runner(flags, compile_flags, source, inputs, link_flags, temporary, env):
     """Compile tools/<source> and link it with the given inputs into temporary.
 
