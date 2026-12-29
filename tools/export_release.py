@@ -26,8 +26,8 @@ FILES = {'CMakeLists.txt', 'neo.py', 'Run.command', 'COPYING', 'README.md',
          'ARCHITECTURE.md', 'CLAUDE.md', '.gitignore', '.gitattributes', '.coderabbit.yaml',
          'THIRD_PARTY.md', 'NOTICE', 'NOTICE.md', '.github/workflows/release.yml'}
 DOCS = {'docs/BUILDING.md', 'docs/ARM64-APPS.md', 'docs/FREEDOS-BOOT.md'}
-# The only image; every other one is rejected.
-IMAGES = {'docs/images/icon.png'}
+# The README screenshot and the icon. Every other image is rejected.
+IMAGES = {'docs/images/icon.png', 'docs/images/msdos-prompt.png'}
 PATTERNS = [re.compile(p, re.I) for p in (
     rb'andreashorvat[h]', rb'/User[s]/', rb'a[r]m98', rb'pico_it[x]', rb'win95-phon[e]',
     rb'\b[A-Z0-9]{5}(?:-[A-Z0-9]{5}){4}\b', # retail product keys

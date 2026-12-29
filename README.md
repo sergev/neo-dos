@@ -4,6 +4,8 @@
 
 <p align="center"><a href="#getting-started">Getting started</a> · <a href="#using-neo-dos">Using Neo-DOS</a> · <a href="#building-the-app">Building the app</a> · <a href="docs/MSDOS.md">Manual</a></p>
 
+<p align="center"><img src="docs/images/msdos-prompt.png" width="640" alt="The MS-DOS 7.1 prompt in Neo-DOS after the commands VER and DIR /W"></p>
+
 Neo-DOS starts the unofficial MS-DOS 7.1, a standalone release of the DOS under
 Windows 98, on an emulated PC. You give it the images of the two
 installation disks once. It installs MS-DOS from them by itself, in a few
