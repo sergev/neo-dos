@@ -1,10 +1,10 @@
 name: Something else
-description: Setting up Windows, Neo98 itself, the packages, or an idea.
+description: Setting up MS-DOS, Neo-DOS itself, the package, or an idea.
 body:
   - type: markdown
     attributes:
       value: |
-        Please don't attach Windows files or your product key.
+        Please don't attach files of MS-DOS.
   - type: textarea
     id: what
     attributes:
@@ -15,8 +15,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: Neo98 version
-      placeholder: "0.2.6"
+      label: Neo-DOS version
+      description: The commit you built.
+      placeholder: "de550e2"
     validations:
       required: true
   - type: input
@@ -30,5 +31,5 @@ body:
   - type: textarea
     id: more
     attributes:
-      label: Logs and pictures
-      description: Neo98's logs are in `~/Library/Logs/Neo98` on the Mac and in `~/.local/state/neo98` on Linux.
+      label: Output and pictures
+      description: What Neo-DOS printed in the terminal, if anything, and screenshots.

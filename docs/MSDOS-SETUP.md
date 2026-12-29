@@ -1,7 +1,7 @@
 # Installing MS-DOS 7.1
 
-Neo98 starts the unofficial MS-DOS 7.1, the DOS under Windows 98, from a disk
-image. You need the images of its two installation disks; Neo98 contains
+Neo-DOS starts the unofficial MS-DOS 7.1, the DOS under Windows 98, from a disk
+image. You need the images of its two installation disks; Neo-DOS contains
 nothing of them. The app asks for them at its first start
 ([MSDOS.md](MSDOS.md)); in a checkout:
 

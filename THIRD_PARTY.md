@@ -1,14 +1,49 @@
 # Third-party software
 
-Neo98 builds on a lot of open source work. Thank you to everyone behind these
-projects.
+Neo-DOS builds on a lot of open source work. Thank you to everyone behind these
+projects. The license texts are in [LICENSES](LICENSES), and the app carries a
+copy of them.
+
+## In Neo-DOS
+
+| Project | What Neo-DOS uses it for | License |
+| --- | --- | --- |
+| [DOSBox Pure](https://github.com/schellingb/dosbox-pure) | The PC that MS-DOS runs on | GPL-2.0-or-later |
+| [SDL](https://www.libsdl.org) (the version of the machine that builds: with Homebrew SDL 3 with sdl2-compat) | Window, input and sound | zlib |
+
+Neo-DOS uses a patched build of DOSBox Pure. `unicorn/dependencies.json` pins its
+version and checksum, and the patches are part of the source code of Neo-DOS
+(`tools/build_dosbox_pure.py`, `tools/dosbox_pure_*.inc`).
+
+The app also carries two separate programs for the installation of MS-DOS. They
+are not linked into Neo-DOS and keep their own licenses (copies in
+`toolkit/licenses`). `tools/setup_toolkit.json` pins their versions and checksums.
+
+| Project | What Neo-DOS uses it for | License |
+| --- | --- | --- |
+| [mtools](https://www.gnu.org/software/mtools/) | Writing the FAT disk | GPL-3.0-or-later |
+| [Python](https://www.python.org) ([python-build-standalone](https://github.com/astral-sh/python-build-standalone)) | Running the setup | PSF-2.0 |
+
+An AppImage of Neo-DOS begins with the runtime described
+[below](#appimage).
+
+## Microsoft software
+
+Neo-DOS contains no Microsoft software. MS-DOS comes from the installation disks
+of the user, and Microsoft's license terms apply to it.
+
+## In the Windows 98 part
+
+The rest of this page is about Neo98, the Windows 98 part that is still in this
+repository ([docs/WINDOWS-98.md](docs/WINDOWS-98.md)). Of what it
+lists, only DOSBox Pure, SDL, mtools, Python and the runtime of an AppImage are
+in packages of Neo-DOS too.
 
 The exact versions, download addresses and checksums are pinned in
 `fex/dependencies.json`, `unicorn/dependencies.json` and
-`sdk/dependencies.json`. The license texts are in [LICENSES](LICENSES), and
-the app carries a copy of them in `Neo98.app/Contents/Resources`.
+`sdk/dependencies.json`.
 
-## Inside the app
+## Inside the Neo98 app
 
 | Project | What Neo98 uses it for | License |
 | --- | --- | --- |
@@ -72,7 +107,7 @@ source code and the build recipe are in that repository at that revision.
 ## Source code for the GPL parts
 
 Unicorn, DOSBox Pure and the FreeDOS boot sector are licensed under the GPL,
-like Neo98 itself. That's why every release on GitHub links to their
+like Neo98 itself. That's why every release of Neo98 links to their
 complete source code, at exactly the versions used for that release and
 including Neo98's changes: `unicorn-source.tar.gz`,
 `dosbox-pure-source.tar.gz` and `freedos-boot-source.tar.gz`. The unchanged
@@ -120,8 +155,8 @@ Build and test scripts download these, but they never end up in the app:
 The Wayland protocol files in `tools/host_wayland/protocols` come from the
 Wayland project and are licensed under MIT.
 
-## Microsoft software
+## Files of Windows
 
-Neo98 contains no Microsoft software. The files it needs from Windows, such
+Neo98 contains no Microsoft software either. The files it needs from Windows, such
 as system DLLs, fonts and icons, come from the user's own Windows 98 CD, and
 Microsoft's license terms apply to them.

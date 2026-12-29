@@ -1,4 +1,8 @@
-# Known gaps
+# Known gaps of the Windows 98 part
+
+This page is about the Windows 98 part, which is no longer developed
+([WINDOWS-98.md](WINDOWS-98.md)). The limits of
+Neo-DOS are in [MSDOS.md](MSDOS.md) and the [README](../README.md#limits).
 
 What Windows 98 SE does and Neo98 does not, as far as the sources and the
 other pages say so. Each line is one gap: where it is written, what Windows

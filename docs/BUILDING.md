@@ -1,267 +1,112 @@
-# Building Neo98
+# Building Neo-DOS
 
 Everything goes through one script, `neo.py`, in the top folder of the
-repository. It fetches the dependencies, builds the app and runs it.
+repository. It fetches the dependencies, builds the program, installs MS-DOS
+and starts it.
 
-## macOS
+## What you need
 
-You need a Mac with Apple Silicon, the Xcode Command Line Tools
+**macOS:** a Mac with Apple Silicon, the Xcode Command Line Tools
 (`xcode-select --install`) and a few packages from [Homebrew](https://brew.sh):
 
 ```sh
-brew install llvm lld cmake ninja pkg-config sdl2
+brew install llvm lld sdl2 mtools
 ```
 
-Then, from the repository folder:
+**Linux:** a 64-bit x86 PC. On Ubuntu 24.04:
 
 ```sh
-python3 neo.py app    # build/Neo98.app
-python3 neo.py dmg    # build/Neo98.dmg, the disk image for the releases
+sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev python3-venv mtools
+export NEO98_LLVM_BIN=/usr/lib/llvm-18/bin
 ```
 
-The first build downloads FEX, Unicorn, DOSBox Pure and a few smaller
-libraries at pinned versions, checks their hashes and compiles them. That
-takes a while. Later builds only recompile what changed.
-
-Release builds leave Media Center out. Set `NEO98_WITH_HOST_MEDIA=1` to add
-it to your own builds. Media Center plays music and videos through Kodi if
-Kodi is installed on the Mac.
-
-## Installing Windows without the app
-
-The app has its setup assistant. When you work from the command line, the
-same installation runs with:
+## Building and running
 
 ```sh
-brew install qemu mtools cabextract tesseract
-python3 neo.py win98-setup --iso '/path/to/Windows 98 Second Edition.iso'
+python3 neo.py build                                          # build/native-app/neo98-dos
+python3 neo.py setup --floppy1 disk1.img --floppy2 disk2.img  # MS-DOS 7.1 into build/msdos71
+python3 neo.py run
 ```
 
-Setup asks for the product key without showing it, installs Windows in the
-background and puts drive C: in `build/win98-c`. To use a Windows folder
-somewhere else, set `NEO98_WIN98_ROOT` to it.
+The first build downloads DOSBox Pure at a pinned version, checks its hash and
+compiles it. It also creates `build/analysis-venv`, a Python environment for the
+build scripts and tests. Later builds only recompile what changed.
 
-## Running from the command line
+`run` builds first when something changed; `--no-build` skips that.
+[MSDOS-SETUP.md](MSDOS-SETUP.md) describes the setup and [MSDOS.md](MSDOS.md) the
+options of `run`. `NEO98_OUTPUT_DIR` names another folder than `build` for the
+installed disk.
+
+## The app
 
 ```sh
-python3 neo.py win98-run                                # the Windows desktop
-python3 neo.py win98-run --app mspaint                  # Paint
-python3 neo.py win98-run --exe 'C:\WINDOWS\NOTEPAD.EXE' # any program by its Windows path
-python3 neo.py win98-run --seamless                     # every program in its own Mac window
-python3 neo.py win98-run --drive 'D=/path/to/folder' --cdrom /path/to/game.iso
+python3 neo.py dos-app    # build/Neo-DOS.app; Linux: build/Neo-DOS.AppDir and Neo-DOS-linux-x64.tar.gz
 ```
 
-`win98-run` builds first when something changed; add `--no-build` to skip that.
-Windows programs run on FEX by default. `NEO98_CPU=unicorn` switches to the
-Unicorn backend, which is slower but handy for comparing behavior. 16-bit
-programs always use Unicorn.
+The package carries SDL, mtools and a Python for the setup
+(`tools/setup_toolkit.py --dos` builds the last two), and nothing of MS-DOS.
+On Linux it also needs `patchelf`, and
+`build/analysis-venv/bin/python tools/msdos_app.py --appimage` makes an AppImage
+as well.
 
-The keys type what the layout of your keyboard says: Neo98 takes German, US
-English, Spanish, Latin American or Norwegian from your desktop session or
-the system's keyboard settings. Set `NEO98_KEYMAP=DE`, `US`, `ES`, `LA` or `NO`
-to choose one yourself. [KEYBOARD-MAP.md](KEYBOARD-MAP.md) explains the details.
-
-The menu bar and the setup assistant on the Mac are in Spanish when Spanish is the first language of
-the Mac, else in English. `NEO98_LANGUAGE=en` or `es` chooses one yourself.
-The texts are in `tools/host_text_mac.h`.
-
-Programs that write to drive C: really change it. When you experiment, point
-`--drive-c` at a copy.
-
-Windows starts with the date and time of your computer. When you set the
-clock in Windows, Neo98 remembers how far it is from your computer's clock, in
-the file `win98-c.clock` next to drive C:, and Windows has that date again at
-the next start. To go back to your computer's time, delete that file or start
-once with `--host-clock`.
+A Mac app starts on the macOS its files were made for or a newer one. The
+libraries of Homebrew are made for the macOS of the machine that builds, so an
+app you build yourself needs your version of macOS. It is signed ad hoc unless
+`NEO98_SIGN_IDENTITY` names a certificate.
 
 ## Tests
 
-The tests live in `tools/` as `test_*.py` files, and each one can run on its
-own:
+The tests are scripts of their own, `tools/test_*.py`. Those of MS-DOS:
+
+| Test | Without the disks of MS-DOS |
+| --- | --- |
+| `test_msdos_boot.py`: start from an image, restart, power off, locked images | runs |
+| `test_msdos_window.py`: keyboard, mouse, clipboard, disks and menu | first part |
+| `test_msdos_states.py`: saved states | first part |
+| `test_msdos_network.py`: the network card and the modem | first part, with `nasm` |
+| `test_msdos_app.py`: the package, its first start and the next ones | checks the package |
+| `test_msdos_gate.py`: the kernel, HIMEM, EMM386 and a mouse driver | skipped |
+| `test_msdos_setup.py`: the installation and the disk it makes | skipped |
+| `test_msdos_share.py`: the shared folder | skipped |
 
 ```sh
-python3 tools/test_release_smoke.py --source build/win98-c --program NOTEPAD.EXE
+python3 neo.py build                                            # once: makes build/analysis-venv
+build/analysis-venv/bin/python tools/test_msdos_boot.py
+NEO98_MSDOS_IMAGES=/path/to/disks build/analysis-venv/bin/python tools/test_msdos_setup.py
 ```
 
-`python3 tools/test_public.py` runs every test that needs no Windows
-installation, a few at a time, and prints one table. This is what CI runs on
-Linux x64 and macOS. Tests that need drive C: are listed as NEEDS-WIN98
-instead of failing. `tools/public_tests.json` lists the tests known to fail on
-each platform; the run fails only on other failures.
+`NEO98_MSDOS_IMAGES` is a folder with `disk1.img` and `disk2.img`, by default
+`tmp/msdos7.1`. [MSDOS-SETUP.md](MSDOS-SETUP.md) has more about the tests.
 
-Tests that start Windows programs need an installed Windows in
-`build/win98-c` (or the folder in `NEO98_WIN98_ROOT`). They work on a private
-copy of it and keep the sound off.
+`python3 tools/test_public.py --jobs 4` runs every test in the repository that
+can run without a Windows installation, and prints one table; `--only msdos`
+runs those above. CI runs all of them on Linux x64 and macOS. Most of the tests
+still belong to the Windows part.
 
-The copy comes from a snapshot of the state setup left, `win98-c.setup`
-beside the folder, with a manifest of every file that tells when a test
-wrote into it (`tools/win98_c.py`). A drive C: that setup did not make on
-this machine, such as a copy of another installation, gets its snapshot
-with `python3 tools/win98_c.py --snapshot FOLDER`, and `NEO98_WIN98_ROOT=FOLDER`
-then runs the tests against it. A folder whose name ends in `.setup`, given
-with `NEO98_WIN98_PRISTINE=1`, is taken as the snapshot itself; its manifest
-is written when a test first uses it.
-
-The tests also run over a drive of Windows 95 OSR2, which shares most of
-its programs and DLLs with Windows 98. Where the two differ, a test reads
-the version of the drive's KERNEL32.DLL (`win98_c.kernel_version`) and
-expects that version's content, as measured in it or read from its files:
-Windows 95's Start menu is a popup menu of USER (`win98_c.start_menu_class`),
-its desktop has other icons, its SYSTEM.INI the cells of Courier New for
-MS-DOS windows, its Explorer starts the Welcome box at every logon unless
-the user turned it off (`test_support.welcome_off`). A test whose subject
-Windows 95 does not have (System Information, Lucida Console,
-DirectSoundCapture, the upgrade step of MSPRINT.DLL) skips and says why.
-
-The native tests compile the sources of `src/` into a runner of their own,
-or link the sanitized runtime objects of `tools/native_app.py`, as the
-hosts are built (`NEO98_RUNTIME_CONTENT`): the runner reads the tables of
-KERNEL32, USER and GDI out of drive C: when it starts and takes Fixedsys
-out of its VGAFIX.FON (`tools/runner_windows.py`,
-`tools/runner_windows_data.h`), so a public checkout builds and runs them
-with only `NEO98_WIN98_ROOT`. A runner whose guest reads the registry also
-reads the drive's hives, as the hosts do. `runner_windows.build` links a
-test's own sources against those objects; a source the test changes or
-includes itself takes the place of its object. Built this way, GDI gives a
-new DC and USER its system font out of the catalogue of installed fonts,
-which an application fills when it starts: a runner that makes a DC or
-starts USER before any program reads the fonts first
-(`tools/runner_windows_fonts.h`). The headless probe that tests of programs
-start (`tools/probe_application.cpp`, `native_app.build_fast`) is built the
-same way: it mounts drive C:, reads the tables out of it and starts the
-registry from its hives, as the hosts do.
-
-A few tests build their Windows or DOS fixtures with the MinGW cross compiler
-(`i686-w64-mingw32-gcc`) or with `nasm`, and skip without them. On macOS:
-`brew install mingw-w64 nasm`; on Ubuntu: `sudo apt install gcc-mingw-w64-i686 nasm`.
+Some tests build their guest programs with `nasm` or with the MinGW cross
+compiler (`i686-w64-mingw32-gcc`), and skip without them. On macOS:
+`brew install mingw-w64 nasm`; on Ubuntu:
+`sudo apt install gcc-mingw-w64-i686 nasm`.
 
 ## Checks before every commit
 
-`tools/check_release.py` checks that every tracked file may be published:
-no product keys, issue numbers, addresses or other provenance notes about
-Windows binaries, private tools or evidence files, broken document links or
-untranslated prose. CI runs it on every push and pull request. Run it before
-each commit with the hook in `.githooks`, once per checkout:
+`tools/check_release.py` checks that every tracked file may be published: no
+product keys, private paths, broken document links or untranslated prose, among
+others. CI runs it on every push and pull request. Let it run before each
+commit with the hook in `.githooks`, once per checkout:
 
 ```sh
 git config core.hooksPath .githooks
 ```
 
-The hook checks only the staged changes; `python3 tools/check_release.py`
-checks the whole tree. A finding names the file and the rule, never the
-matched text.
+The hook checks only the staged changes; `python3 tools/check_release.py` checks
+the whole tree. A finding names the file and the rule, never the matched text.
 
-## Linux
+## Releases
 
-The Linux version is experimental. It runs the x86 code of Windows programs
-directly on the processor, so it needs a 64-bit x86 PC and a kernel with
-Syscall User Dispatch (Linux 5.11 or newer). It has been tested on Ubuntu
-24.04.
+There is no release of Neo-DOS yet. The release workflow
+(`.github/workflows/release.yml`) and `tools/make_release_assets.py` still build
+the packages of Neo98.
 
-On Ubuntu:
-
-```sh
-sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev libgtk-3-dev \
-    cmake python3-venv pkg-config zlib1g-dev xwayland \
-    qemu-system-x86 mtools cabextract tesseract-ocr
-export NEO98_LLVM_BIN=/usr/lib/llvm-18/bin
-python3 neo.py win98-setup --iso '/path/to/Windows 98 Second Edition.iso'
-python3 neo.py win98-run --gpu none
-```
-
-The window uses GTK and SDL 2 under X11 or XWayland.
-
-Native Wayland output (`SDL_VIDEODRIVER=wayland`) remains a deprecated
-choice. Its tests, `tools/test_linux_wayland.py` and
-`tools/test_linux_wayland_trails.py`, need a Wayland session;
-`tools/weston_session.py` gives them one without a desktop: Weston, drawing
-into the X server of `DISPLAY`, whose pointer (moved with XTEST) and
-keyboard are Weston's. With `--fetch`, a Debian or Ubuntu system without
-Weston gets it and the libraries it lacks unpacked into `build/weston`,
-without root:
-
-```sh
-xvfb-run -a -s "-screen 0 1280x1024x24" python3 tools/weston_session.py --fetch -- \
-    build/analysis-venv/bin/python tools/test_linux_wayland_trails.py
-```
-
-`--gpu none` leaves out 3D graphics. For 3D, install the Vulkan packages as
-well and drop `--gpu none`; Vulkan is the default on Linux:
-
-```sh
-sudo apt install libvulkan-dev libshaderc-dev glslang-tools mesa-vulkan-drivers
-python3 neo.py win98-run
-```
-
-`python3 neo.py app --target linux-x64` packs everything into
-`build/Neo98.AppDir`, including shaderc, which the Vulkan renderer uses to
-compile shaders while a game runs. Start it with `build/Neo98.AppDir/AppRun`,
-or run `AppRun --install-launcher` once to add Neo98 to your desktop's app
-list. The package needs the same or a newer glibc than the machine that
-built it.
-
-The release is built on Ubuntu 22.04, so that it starts there and on
-everything newer. That Ubuntu has no shaderc package and an SDL older than
-the hosts need: `python3 tools/build_shaderc.py` and
-`python3 tools/build_sdl2.py` build both from their pinned sources into
-`build/toolchain/usr`, and the build uses that SDL when
-`build/toolchain/usr/bin` is first on `PATH`
-(`.github/workflows/release.yml` has the packages to install).
-
-shaderc is licensed under Apache 2.0, which works with the GPL version 3 but
-not with version 2. The Linux version contains no Unicorn, the only part of
-Neo98 that is limited to the GPL version 2, so a Linux package with shaderc
-is distributed under the GPL version 3. The Mac app contains Unicorn and
-stays under version 2. Neo98's own license, GPL-2.0-or-later, allows both.
-
-## Making a release
-
-`python3 tools/export_release.py DESTINATION` copies the public source tree
-into an empty folder and refuses to finish if it finds private paths,
-product keys or files that don't belong in the repository.
-
-`python3 tools/make_release_assets.py` builds everything that goes on a
-GitHub release: `Neo98.dmg`, the Neo98 source archive, the source archives
-of the GPL components in the app (Unicorn, DOSBox Pure and the FreeDOS boot
-sector) and `SHA256SUMS`. The GitHub workflow in `.github/workflows` does
-the same when a `v*` tag is pushed.
-
-The Mac app names the oldest macOS it starts on by its own files
-(`tools/mac_app.py`, `app_minimum`): the libraries of Homebrew are made for
-the macOS of the machine that builds it, so an app you build yourself needs
-your macOS or a newer one. A release is only built if that is the version in
-`README.md` (`tools/test_mac_app_minimum_host.py`).
-
-The workflow sets `NEO98_RELEASE_VERSION` to the tag. With it the packages
-know their version and update themselves ([UPDATES.md](UPDATES.md)), and the
-release gets a `latest.json`, by which installed copies find it. They do so
-from the moment the draft is published. Without the variable a package never
-looks for updates. To try an update before a release, start the workflow by
-hand twice, with the versions 0.0.1 and 0.0.2: it signs and notarizes both
-and publishes nothing.
-
-Releases carry a setup toolkit, built by `python3 tools/setup_toolkit.py`:
-QEMU (only `qemu-system-i386`), mtools, cabextract, Tesseract and Python,
-with every library they need. With it a downloaded release installs Windows
-from an ISO without Homebrew, apt or the Xcode tools. Building the toolkit
-needs `ninja`, `pkg-config`, GLib, pixman and Tesseract (macOS: `brew install
-ninja pkg-config glib pixman tesseract`; Ubuntu: `sudo apt install ninja-build
-pkg-config libglib2.0-dev libpixman-1-dev tesseract-ocr patchelf`).
-
-For a Linux release, run `python3 tools/make_release_assets.py --no-sources`,
-or `python3 tools/linux_app.py --release` for the package alone. Both release
-scripts leave Media Center out, even when `NEO98_WITH_HOST_MEDIA=1` is set.
-
-Without further settings the app is signed ad hoc, which is enough on your
-own Mac. A release for other people is signed with a Developer ID
-certificate and notarized by Apple:
-
-```sh
-xcrun notarytool store-credentials neo98-notary   # once, with an App Store Connect API key
-NEO98_SIGN_IDENTITY='Developer ID Application: Your Name (TEAMID)' \
-    python3 tools/make_release_assets.py --notarize neo98-notary
-```
-
-The script signs the app with the hardened runtime and the entitlements in
-`tools/arm64_hypervisor.entitlements` (Hypervisor.framework, the camera and
-the microphone), has Apple notarize it, and does the same for the disk image.
+[WINDOWS-98-BUILDING.md](WINDOWS-98-BUILDING.md) has the build reference of the
+Windows part.

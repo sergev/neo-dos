@@ -1,131 +1,99 @@
-# How Neo98 works
+# How Neo-DOS works
 
-A Windows 98 program needs three things: its own code in memory, the Windows
-system around it, and a PC underneath. Neo98 provides all three on a Mac
-and on a Linux PC, without booting Windows. This page explains the main parts and where they
-live in the source.
+Neo-DOS is a PC in a window with MS-DOS 7.1 on its hard disk. MS-DOS is the
+original code and knows nothing of the host. Everything around it falls into
+four parts: the machine, the window, the setup, and the helpers that connect
+MS-DOS with the host.
 
-## Loading a program
+```text
+ neo.py run / Neo-DOS.app             neo.py setup / first start of the app
+          |                                          |
+ window: tools/neo98_dos.cpp          tools/setup_msdos.py
+          |                                          |
+          |                           no window: tools/msdos_run.cpp
+          |                                          |
+          +------------- src/dos_vm.h ---------------+
+                              |
+                   tools/host_dos_vm.cpp     shared folder, network, states
+                              |
+              DOSBox Pure + tools/dosbox_pure_*.inc
+                              |
+                       MS-DOS 7.1 on c.img
+```
 
-Neo98 reads the program file itself. 32-bit programs are PE files
-(`src/pe32.*`), 16-bit programs are NE files (`src/ne_loader.*`). The loader
-maps the program and its DLLs into a 4 GB address space laid out like
-Windows 98's, applies relocations and connects the imports. Resources such as
-dialogs, menus and icons are read from the same files.
+## The machine
 
-## Running x86 code
+DOSBox Pure provides the PC: processor, BIOS, VGA, Sound Blaster, IDE.
+`tools/build_dosbox_pure.py` copies a pinned version of its source, patches the
+copy, and builds a dynamic library from it. The original in `third_party` is
+never changed. The larger additions are in `tools/dosbox_pure_*.inc`.
 
-On the Mac, FEX translates the program's x86 code to ARM64 in blocks and
-caches the result (`tools/host_fex_cpu.cpp`). Unicorn, which is based on
-QEMU, runs 16-bit code and serves as a second backend for 32-bit code.
-On Linux x64 the code runs directly on the processor, 32-bit and 16-bit
-alike (`tools/host_native_cpu.cpp`): Neo98 gives the program the segments
-Windows 98 would, and the kernel hands back every system call and fault the
-program causes. The processes take their turns at the same 32-bit addresses
-there, and a change from one to the next exchanges only the pages and
-segments in which the two differ (`tools/host_direct_cpu.inc`). All of them
-sit behind one interface, `X86::Cpu` in
-`src/x86_cpu.h`, so the rest of Neo98 doesn't care which one runs.
+The rest of the program sees the machine only through `src/dos_vm.h`.
+`tools/host_dos_vm.cpp` implements that interface over the libretro API of the
+core. The core keeps its machine in global variables, so every machine opens a
+copy of the library of its own.
 
-When a program calls a Windows function that Neo98 implements, execution
-leaves the translated code and continues in C++. Guest addresses are always
-32 bits wide, and no Windows handle ever exposes a pointer of the host.
+`Launch::boot_drive` says that the machine starts from a disk.
+`tools/dosbox_pure_boot.inc` then lets the DOS of the core run one command,
+`BOOT`, which loads the boot sector. From there on only MS-DOS runs. When the
+guest restarts, the machine is built anew and boots again; when it switches the
+power off, the machine has ended.
 
-## Which parts of Windows are Neo98's own
+## Disks
 
-`src/dll_routes.h` decides this for every DLL. Neo98 has its own
-implementation of KERNEL32, USER32, GDI32, ADVAPI32 and WINMM, of the 16-bit
-system modules they share their state with (KERNEL, USER and GDI), and of
-everything that talks to hardware on a real PC: the display driver, the
-DirectDraw and DirectSound drivers, and the OpenGL and Glide drivers.
+A disk is an image file on the host. The machine writes each sector straight
+through to it, so nothing is lost however the program ends. An image is locked
+while it is in a drive. The machine has a floppy drive, a CD-ROM drive
+and up to four hard disks.
 
-Every other DLL comes from your Windows installation and runs as ordinary x86
-code, just like the program itself: the shell, the common controls and
-dialogs, the C runtime, the user-mode parts of DirectX and so on. That's why
-Explorer and the file dialogs look and behave exactly like on Windows 98.
+## The window
 
-Neo98 also ships no Windows data. Messages, icons, cursors, menus, code
-pages and similar tables are read from `C:\WINDOWS` when Neo98 starts
-(`tools/host_windows_data.h`). If a file is missing, Neo98 stops with a
-message that says so.
+`tools/neo98_dos.cpp` shows the picture, plays the sound and passes on keyboard
+and mouse, all with SDL. The menu bar and the dialogs of the Mac are in
+`tools/msdos_menu_mac.mm` and `tools/msdos_dialogs_mac.mm`. Linux has the keys
+instead of a menu, and `zenity` or `kdialog` for its dialogs.
 
-## Processes and threads
+`tools/msdos_run.cpp` is the same machine without a window. It works through a
+list of steps, such as waiting for a text, typing, or changing a disk. The setup
+and most tests use it. The steps are in `tools/msdos_script.h`.
 
-Each Windows process gets its own address space, modules, handles and
-threads. Windows threads run as fibers on a single host thread and take turns
-at waits and messages (`src/fiber*`, `src/x86_threads.cpp`). This keeps the
-order of events as Windows 98 programs expect it. 16-bit programs share one
-task, as they did on Windows 98, and use the same windows and classes as
-32-bit ones; how their records and window procedures are translated is in
-[docs/WIN16-WINDOWS.md](docs/WIN16-WINDOWS.md). What a process costs the host in memory,
-and what comes back when it frees something or ends, is in
-[docs/HOST-MEMORY.md](docs/HOST-MEMORY.md).
+## The setup
 
-## Graphics, sound and input
+`tools/setup_msdos.py` takes the files out of the packages on the two
+installation disks, writes them with mtools into a FAT32 image, and changes the
+start files as the installer would. MS-DOS itself, started from a copy of disk
+1, writes the boot records. The finished disk has to start once before it is
+used. [docs/MSDOS-SETUP.md](docs/MSDOS-SETUP.md) describes each step.
 
-Everything a program draws ends up in Neo98's display driver. 2D drawing is
-done in software, the way Windows 98's own display drivers did it. Direct3D,
-OpenGL and Glide go to the GPU through one interface, `Gpu::Backend` in
-`src/gpu_backend.h`: on the Mac through Metal (`tools/host_metal.mm`), with
-Direct3D shaders translated to the Metal shading language
-(`src/d3d_shader_msl.cpp`), on Linux through Vulkan (`tools/host_vulkan.cpp`).
+`tools/msdos_app.py` packages the window, the setup, mtools and a Python for it
+as an app; `tools/msdos_first_start.h` runs the setup at its first start.
 
-A picture the GPU drew stays there as long as no program reads its bytes. For
-a full-screen program on Linux it then goes to the screen without a copy
-through memory (`tools/vulkan_present.h`): into the X11 window, or, in
-`neo98-kms`, as a buffer the display shows as it is. Where the pointer, a gamma
-ramp or an overlay lies over it, and where the display does not take the
-buffer, the picture is read back and drawn by the CPU.
-`NEO98_VULKAN_PRESENT=copy` always does that.
+## The shared folder
 
-Sound from all programs is mixed in `src/sound*` and played through SDL. SDL
-also provides the window and input. The menu bar is native on both: AppKit on
-the Mac (`tools/host_menu.mm`), GTK on Linux (`tools/host_gtk_linux.h`).
+`NEOSHARE.COM` (`tools/dos_guest/neoshare.asm`) is a resident program in MS-DOS
+that answers the network redirector interface, INT 2Fh AH=11h. It hands every
+call to the machine (`tools/dosbox_pure_share.inc`), and `tools/msdos_share.h`
+does the work on the host's folder. It also halts the processor while MS-DOS
+only waits for a key.
 
-## Drives, registry and machines
+## Saved states
 
-Drive C: and any other drive is a normal folder on the host. The registry
-starts from the hives in `C:\WINDOWS`, and Neo98 writes changes into a
-journal file next to the drive instead of rewriting the hives. Programs of
-the host may write into a drive's folder while Windows runs;
-[docs/HOST-DRIVES.md](docs/HOST-DRIVES.md) says how Windows sees that. A date and
-time set in Windows is kept the same way, as the distance to the host's clock
-in a small file next to the drive (`tools/clock_file.h`); the host's own
-clock is never set.
+A state holds the machine and a copy of every disk it can write to, because the
+memory of MS-DOS knows what was on them. `tools/msdos_states.h` saves and
+loads both together. Host connections and the shared folder are not part of it.
 
-A game machine (`tools/host_game_machine.h`) puts a private write layer over
-drive C:. The game sees the normal drive, but everything it writes stays in
-the game machine. Save states store a machine's memory and execution state
-so a game can continue exactly where it stopped.
+## Network
 
-DOS programs run in DOSBox Pure, which Neo98 drives through its libretro
-interface (`tools/host_dos_vm.cpp`). Their settings live in the usual PIF
-property pages.
+The machine has an NE2000 card. Behind it is a router in the program itself
+(`tools/host_ethernet.h`) that answers DHCP, ARP and DNS and carries TCP and UDP
+through ordinary sockets of the host, so it needs no special rights.
+`tools/host_modem.h` is the modem. See
+[docs/DOS-NETWORK.md](docs/DOS-NETWORK.md).
 
-On the Mac, programs compiled for Windows on ARM run directly on the
-processor, right next to x86 programs on the same desktop. [docs/ARM64-APPS.md](docs/ARM64-APPS.md)
-explains how that works and how to build such programs.
+## What is left of Windows 98
 
-## Finding your way around
-
-| Folder or file | What's in it |
-| --- | --- |
-| `src/pe32.*`, `src/ne_loader.*` | Loading programs and DLLs |
-| `src/x86_app.*`, `src/x86_modules.cpp` | Processes, modules and the dispatch of API calls |
-| `src/x86_cpu*`, `tools/host_fex_cpu.cpp`, `tools/host_native_cpu.cpp` | CPU backends |
-| `src/user*`, `src/gdi*`, `src/dib*` | Windows, controls, painting and text |
-| `src/win98_*` | Windows 98 behavior that doesn't depend on the host |
-| `src/virtual_memory.*`, `src/x86_memory.cpp` | Memory reservations and page protection |
-| `src/files.*`, `src/registry*` | Drives, files and the registry |
-| `tools/neo98_host.cpp`, `tools/host_*` | The Mac side and what both hosts share: window, menus, input, sound, graphics, devices |
-| `tools/neo98_linux.cpp`, `tools/linux_*`, `tools/host_*_linux.h` | The Linux side |
-| `tools/mac_app.py`, `tools/linux_app.py`, `tools/native_app.py` | Building the host and the app |
-| `sdk/` | The SDK for native ARM64 Windows programs |
-| `tools/test_*.py` | Tests |
-
-## Tests
-
-Most tests start a real Windows program on a private copy of drive C: and
-check what it does: which windows appear, what they draw, what ends up in
-files and in the registry. Others test single parts of Neo98 directly in C++.
-[docs/BUILDING.md](docs/BUILDING.md) shows how to run them.
+Neo-DOS grew out of Neo98, and most files in `src/` and many in `tools/` still
+belong to its Windows runtime. The MS-DOS program links only
+`tools/host_dos_vm.cpp` and the few files of `src/` in `DOS_SOURCES`
+(`tools/native_app.py`). [docs/WINDOWS-98.md](docs/WINDOWS-98.md) says what
+the rest is and where it is described.

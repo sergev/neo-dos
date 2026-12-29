@@ -94,7 +94,7 @@ deletes the state.
   the programs of the state are told that theirs are closed.
 - A state holds a copy of the disk. On APFS, and on Btrfs and XFS, it takes only
   the space of what changes; elsewhere it takes as much as the files on the disk.
-- After an update of the emulated machine older states cannot be loaded. Neo98
+- After an update of the emulated machine older states cannot be loaded. Neo-DOS
   says so and changes nothing.
 
 `tools/msdos_states.h` does all this.
@@ -102,7 +102,7 @@ deletes the state.
 ## Network
 
 The machine has a network card, an NE2000 at port 300h with IRQ 10. MS-DOS needs
-a packet driver for it, which neither the installation disks nor Neo98 contain;
+a packet driver for it, which neither the installation disks nor Neo-DOS contain;
 the one of Crynwr works, and the programs of mTCP are a good start:
 
 ```bat

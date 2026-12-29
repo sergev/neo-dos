@@ -5,22 +5,22 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for trying Neo98. The details below are what it takes to find the cause.
-        Please don't attach Windows files or your product key.
+        Thanks for trying Neo-DOS. The details below are what it takes to find the cause.
+        Please don't attach files of MS-DOS.
   - type: input
     id: program
     attributes:
       label: Program
       description: Name and version, and where it came from (original CD, demo, download). A link helps if it is freely available.
-      placeholder: "Re-Volt demo 1.0, from archive.org"
+      placeholder: "Commander Keen 4 shareware 1.4, from archive.org"
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Neo98 version
-      description: The version of the release you downloaded, or the commit if you built it yourself.
-      placeholder: "0.2.6"
+      label: Neo-DOS version
+      description: The commit you built.
+      placeholder: "de550e2"
     validations:
       required: true
   - type: dropdown
@@ -36,29 +36,25 @@ body:
     id: system-details
     attributes:
       label: System version
-      description: The macOS version and Mac model, or the Linux distribution with its version, desktop and graphics card.
-      placeholder: "macOS 15.1 on a MacBook Air M2 / Ubuntu 24.04, GNOME, Radeon RX 6600"
+      description: The macOS version and Mac model, or the Linux distribution with its version and desktop.
+      placeholder: "macOS 15.1 on a MacBook Air M2 / Ubuntu 24.04, GNOME"
     validations:
       required: true
-  - type: dropdown
-    id: windows
+  - type: input
+    id: options
     attributes:
-      label: Windows 98 you installed
-      options:
-        - English Second Edition
-        - German Second Edition
-        - Something else
-    validations:
-      required: true
+      label: Options and changes
+      description: The options you started Neo-DOS with, and what you changed in CONFIG.SYS or AUTOEXEC.BAT.
+      placeholder: "--machine cycles=max --cdrom game.iso; no EMM386"
   - type: textarea
     id: steps
     attributes:
       label: What you did
-      description: Step by step, from starting Neo98. Did you install the program inside Neo98, and did its setup finish?
+      description: Step by step, from starting Neo-DOS. Did you install the program in MS-DOS, and did its setup finish?
       placeholder: |
-        1. Ran SETUP.EXE from the CD image, setup finished.
-        2. Started the game from the Start menu.
-        3. Chose "Single Race".
+        1. Copied the game from drive H: to C:\KEEN4.
+        2. Started KEEN4E.EXE at the prompt.
+        3. Chose "New Game".
     validations:
       required: true
   - type: textarea
@@ -71,7 +67,5 @@ body:
   - type: textarea
     id: report
     attributes:
-      label: Crash report and pictures
-      description: |
-        If Neo98 wrote a crash report, zip its folder and drop it here. They are in `~/Library/Logs/Neo98/crash-reports` on the Mac and in `~/.local/state/neo98/crash-reports` on Linux.
-        If the program hangs or looks wrong without a crash, choose Machine > Write crash report in Neo98's menu (Cmd+Shift+B on the Mac) to write a report of that moment. A screenshot helps too.
+      label: Output and pictures
+      description: What Neo-DOS printed in the terminal, if anything. A screenshot helps too.
