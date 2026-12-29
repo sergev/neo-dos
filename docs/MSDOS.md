@@ -69,12 +69,37 @@ deletes the state.
   load. The same holds for a floppy MS-DOS can write to.
 - The files of the shared folder belong to the host. They are not saved and
   not put back.
+- Network connections do not outlive the machine that made them. After a load
+  the programs of the state are told that theirs are closed.
 - A state holds a copy of the disk. On APFS, and on Btrfs and XFS, it takes only
   the space of what changes; elsewhere it takes as much as the files on the disk.
 - After an update of the emulated machine older states cannot be loaded. Neo98
   says so and changes nothing.
 
 `tools/msdos_states.h` does all this.
+
+## Network
+
+The machine has a network card, an NE2000 at port 300h with IRQ 10. MS-DOS needs
+a packet driver for it, which neither the installation disks nor Neo98 contain;
+the one of Crynwr works, and the programs of mTCP are a good start:
+
+```bat
+NE2000 0x60 10 0x300
+SET MTCPCFG=C:\NET\TCP.CFG
+DHCP
+HTGET http://example.com/
+```
+
+`TCP.CFG` needs the line `PACKETINT 0x60`. DHCP gives the machine the address
+10.0.2.15. It reaches the internet through the host, as behind a home router;
+nothing outside can reach it. The host itself is 10.0.2.2, with every server
+that listens there, also one that only listens on localhost. `--no-network`
+leaves the card out.
+
+A modem on a serial port is there for terminal programs:
+`--machine neo98_modem=com1`, and `ATD"host:port"` dials.
+[DOS-NETWORK.md](DOS-NETWORK.md) describes the modem and the router.
 
 ## Speed
 
@@ -100,4 +125,6 @@ speed give DOSBox Pure's number of it: `--machine cycles=7800` is a 386 of
 | `tools/dosbox_pure_boot.inc` | The core's side: disks, IDE controllers, restart and power off |
 | `tools/msdos_run.cpp`, `tools/msdos_script.h` | The machine without a window, for the setup and the tests |
 | `tools/dos_guest/neoshare.*`, `tools/dosbox_pure_share.inc`, `tools/msdos_share.h` | The shared folder |
+| `tools/host_ethernet.h`, `tools/host_modem.h` | The router behind the network card, and the modem |
+| `tools/msdos_states.h` | Saved states |
 | `tools/setup_msdos.py`, `tools/msdos_images.py` | The setup and the installation disks |

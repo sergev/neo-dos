@@ -456,6 +456,7 @@ def dos_arguments(parser):
                         help="dos: option of DOSBox Pure without its prefix, as in cycles=max or sblaster_type=sbpro2")
     parser.add_argument("--share", metavar="FOLDER", help="dos: folder of this computer MS-DOS sees as drive H:")
     parser.add_argument("--state", metavar="NAME", help="dos: begin with a saved state of the installed disk, or 'latest'")
+    parser.add_argument("--no-network", action="store_true", help="dos: a machine without the NE2000 network card")
     parser.add_argument("--fullscreen", action="store_true", help="dos: start in full screen")
     parser.add_argument("--floppy1", type=Path, help="dos-setup: image of MS-DOS 7.1 installation disk 1")
     parser.add_argument("--floppy2", type=Path, help="dos-setup: image of installation disk 2 (EDIT, SCANDISK, DOSSHELL ...)")
@@ -491,7 +492,7 @@ def dos_command(args):
                           ("--share", args.share)):
         if value:
             command += [option, str(value)]
-    return subprocess.call(command + (["--fullscreen"] if args.fullscreen else []))
+    return subprocess.call(command + (["--fullscreen"] if args.fullscreen else []) + (["--no-network"] if args.no_network else []))
 
 
 def main():

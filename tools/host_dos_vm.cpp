@@ -70,7 +70,7 @@ std::atomic<bool> swallow_writes{false};
 std::mutex awaited_lock;
 std::vector<unsigned char> awaited_state;
 bool state_awaited = false;
-std::string awaited_names; // under awaited_lock, SetShareNames
+StateExtras awaited_extras; // under awaited_lock
 
 void Log(const char *text)
 {
@@ -570,8 +570,7 @@ class Machine
             }
             state->share = &share.Files();
             std::lock_guard<std::mutex> guard(awaited_lock);
-            share.LoadNames(awaited_names);
-            awaited_names.clear();
+            share.LoadNames(awaited_extras.names);
             Logf("DOSVM shared folder %s", launch.share);
         }
         return true;
@@ -681,24 +680,33 @@ class Machine
             modem = std::make_unique<HostModem::Modem>();
             Logf("DOSVM modem COM%d", modem_port + 1);
         }
-        if (LaunchOption(options, "neo98_packet_driver", network))
+        // A program on the DOS of the core has a packet driver there already;
+        // a machine that starts from a disk has a network card for its own.
+        unsigned long vector = 0;
+        const bool card = state->boot_drive && LaunchOption(options, "neo98_network_card", network) && network == "ne2000";
+        if (!state->boot_drive && LaunchOption(options, "neo98_packet_driver", network)) vector = strtoul(network.c_str(), nullptr, 16);
+        if (card || (vector >= 0x60 && vector <= 0x80))
         {
-            const unsigned long vector = strtoul(network.c_str(), nullptr, 16);
-            if (vector >= 0x60 && vector <= 0x80)
+            static const unsigned char mac[6] = {0x52, 0x54, 0x00, 0x12, 0x34, 0x56};
+            router = std::make_unique<HostEthernet::Router>(mac);
+            if (card)
             {
-                static const unsigned char mac[6] = {0x52, 0x54, 0x00, 0x12, 0x34, 0x56};
-                router = std::make_unique<HostEthernet::Router>(mac);
-                state->packet_vector = (unsigned)vector;
-                memcpy(state->packet_mac, mac, sizeof mac);
-                state->packet_owner = this;
-                state->packet_send = [](void *o, const unsigned char *frame, unsigned length) {
-                    static_cast<Machine *>(o)->router->Send(frame, length);
-                };
-                state->packet_receive = [](void *o, unsigned char *out, unsigned capacity) {
-                    return static_cast<Machine *>(o)->router->Receive(out, capacity);
-                };
-                Logf("DOSVM packet driver INT %02lXh", vector);
+                // They wait here until the card of the state is there.
+                std::lock_guard<std::mutex> guard(awaited_lock);
+                router->ResetConnections(awaited_extras.connections);
             }
+            state->packet_vector = (unsigned)vector;
+            state->network_card = card;
+            memcpy(state->packet_mac, mac, sizeof mac);
+            state->packet_owner = this;
+            state->packet_send = [](void *o, const unsigned char *frame, unsigned length) {
+                static_cast<Machine *>(o)->router->Send(frame, length);
+            };
+            state->packet_receive = [](void *o, unsigned char *out, unsigned capacity) {
+                return static_cast<Machine *>(o)->router->Receive(out, capacity);
+            };
+            if (card) Logf("DOSVM network card NE2000 at 300h IRQ 10");
+            else Logf("DOSVM packet driver INT %02lXh", vector);
         }
         // The serial ports: a port the host has an endpoint for is a 16550
         // with that line, held by this machine from its first register write
@@ -2907,15 +2915,16 @@ void StateRelease()
     // returns a session. There is then no live machine whose Stop clears it.
     if (!active) swallow_writes = false;
 }
-std::string ShareNames()
+StateExtras TakeStateExtras()
 {
     Machine *m = StateMachine(nullptr);
-    return m ? m->share.SaveNames() : std::string();
+    if (!m) return {};
+    return {m->share.SaveNames(), m->router ? m->router->SaveConnections() : std::string()};
 }
-void SetShareNames(std::string names)
+void GiveStateExtras(StateExtras extras)
 {
     std::lock_guard<std::mutex> guard(awaited_lock);
-    awaited_names = std::move(names);
+    awaited_extras = std::move(extras);
 }
 bool StatePicture(std::vector<unsigned> &pixels, unsigned &width, unsigned &height)
 {

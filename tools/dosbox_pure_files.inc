@@ -1174,6 +1174,7 @@ bool DBP_Neo98Lfn()
 // The DPMI host of the machine (neo98_dpmi.inc) is part of the state too.
 void DBP_Neo98DpmiSerialize(DBPArchive &ar);
 static void DBP_Neo98ShareSerialize(DBPArchive& ar); // neo98_share.inc
+void DBP_Neo98CardSerialize(DBPArchive& ar); // the patched dbp_network.cpp
 void DBPSerialize_Neo98(DBPArchive& ar)
 {
 	if (ar.mode == DBPArchive::MODE_ZERO) return;
@@ -1250,5 +1251,5 @@ void DBPSerialize_Neo98(DBPArchive& ar)
 	DBP_Neo98DpmiSerialize(ar);
 	// Only a machine that started from a disk has more, so the states of the
 	// others are laid out as before.
-	if (DBP_Neo98.boot_drive) DBP_Neo98ShareSerialize(ar);
+	if (DBP_Neo98.boot_drive) { DBP_Neo98ShareSerialize(ar); DBP_Neo98CardSerialize(ar); }
 }

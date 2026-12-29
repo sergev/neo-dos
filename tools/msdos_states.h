@@ -4,6 +4,7 @@
 //   disk-C.img     the disk in drive C: at that moment, and so for each drive
 //                  MS-DOS can write to
 //   names          the 8.3 names of the shared folder
+//   connections    the open connections of the network
 //   state.txt      what the machine was started with, a line each
 // The memory of MS-DOS knows what is on its disks, so the two are only right
 // together: loading a state also puts its disks back. A disk that has changed
@@ -188,8 +189,9 @@ inline bool Save(const DosVm::Launch &launch, const std::string &folder, std::st
     }
     if (okay)
     {
-        const std::string names = HostDosVm::ShareNames();
-        okay = Write(fresh + "/machine.state", bytes.data(), bytes.size()) && Write(fresh + "/names", names.data(), names.size()) &&
+        const auto extras = HostDosVm::TakeStateExtras();
+        okay = Write(fresh + "/machine.state", bytes.data(), bytes.size()) && Write(fresh + "/names", extras.names.data(), extras.names.size()) &&
+               Write(fresh + "/connections", extras.connections.data(), extras.connections.size()) &&
                Write(fresh + "/state.txt", text.data(), text.size()) && !rename(fresh.c_str(), place.c_str());
     }
     if (!okay && error.empty()) error = std::string("The state cannot be written: ") + strerror(errno);
@@ -202,7 +204,8 @@ struct Loaded
 {
     DosVm::Launch launch;
     std::vector<unsigned char> bytes;
-    std::string names, folder;
+    HostDosVm::StateExtras extras;
+    std::string folder;
     struct Disk
     {
         std::string path, stamp, copy;
@@ -212,7 +215,8 @@ struct Loaded
 // Reads a state and checks it, and changes nothing yet.
 inline bool Read(const std::string &folder, Loaded &out, std::string &error)
 {
-    std::ifstream text(folder + "/state.txt"), machine(folder + "/machine.state", std::ios::binary), names(folder + "/names", std::ios::binary);
+    std::ifstream text(folder + "/state.txt"), machine(folder + "/machine.state", std::ios::binary), names(folder + "/names", std::ios::binary),
+        connections(folder + "/connections", std::ios::binary);
     std::string line;
     if (!std::getline(text, line) || line != "neo98-state 1" || !machine) return error = folder + " is no saved state.", false;
     out = Loaded();
@@ -250,7 +254,8 @@ inline bool Read(const std::string &folder, Loaded &out, std::string &error)
     }
     okay &= (size_t)snprintf(out.launch.options, sizeof out.launch.options, "%s", options.c_str()) < sizeof out.launch.options;
     out.bytes.assign(std::istreambuf_iterator<char>(machine), {});
-    out.names.assign(std::istreambuf_iterator<char>(names), {});
+    out.extras.names.assign(std::istreambuf_iterator<char>(names), {});
+    out.extras.connections.assign(std::istreambuf_iterator<char>(connections), {});
     if (!okay || out.bytes.empty() || !out.launch.boot_drive) return error = "The state " + folder + " is not complete.", false;
     if (engine != HostDosVm::StateEngine()) return error = "The state was saved by another version of Neo98, whose machine is not the same.", false;
     return true;
@@ -296,9 +301,10 @@ inline bool Load(const DosVm::Provider &provider, DosVm::Session *&session, DosV
     char reason[1200] = {};
     if (PlaceDisks(state, undo, error))
     {
-        HostDosVm::SetShareNames(state.names);
+        HostDosVm::GiveStateExtras(state.extras);
         HostDosVm::StateLoad(std::move(state.bytes));
         session = provider.Start(provider.owner, state.launch, reason, sizeof reason);
+        HostDosVm::GiveStateExtras({});
         if (session && Await(nullptr, error))
         {
             HostDosVm::StateRelease();
@@ -309,7 +315,6 @@ inline bool Load(const DosVm::Provider &provider, DosVm::Session *&session, DosV
         else provider.Stop(provider.owner, session);
         session = nullptr;
         HostDosVm::StateRelease();
-        HostDosVm::SetShareNames("");
     }
     for (const auto &path : undo) rename((path + ".before-load").c_str(), path.c_str());
     if (ran) session = provider.Start(provider.owner, launch, reason, sizeof reason);

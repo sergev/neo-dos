@@ -96,11 +96,16 @@ void StateLoad(std::vector<unsigned char> bytes);
 int StatePoll(std::vector<unsigned char> *bytes, std::string &error);
 // The machine goes on (after machine_pause has taken over, or at once).
 void StateRelease();
-// The names the shared folder of a machine started from a disk has given its
-// files (tools/msdos_share.h): asked while the machine stands with its state,
-// and given back before the start of the machine that takes the state.
-std::string ShareNames();
-void SetShareNames(std::string names);
+// What the host holds beside the state of a machine started from a disk: asked
+// while the machine stands with its state, and given back before the start of
+// the machine that takes the state.
+struct StateExtras
+{
+    std::string names;       // the names of the shared folder, tools/msdos_share.h
+    std::string connections; // the open ones of the network, tools/host_ethernet.h
+};
+StateExtras TakeStateExtras();
+void GiveStateExtras(StateExtras extras);
 // The last picture of the one DOS machine: rows of 0x00RRGGBB.
 bool StatePicture(std::vector<unsigned> &pixels, unsigned &width, unsigned &height);
 } // namespace HostDosVm

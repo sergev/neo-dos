@@ -20,7 +20,7 @@ using MsdosMenu::Action;
 
 const char usage[] =
     "neo98-dos [--disk IMAGE] [--disk-read-only IMAGE] [--floppy IMAGE]... [--cdrom IMAGE] [--share FOLDER]\n"
-    "          [--boot A|C] [--memory MB] [--machine NAME=VALUE]... [--scale N] [--fullscreen] [--verbose]\n"
+    "          [--boot A|C] [--memory MB] [--machine NAME=VALUE]... [--scale N] [--no-network] [--fullscreen] [--verbose]\n"
     "neo98-dos --state FOLDER\n";
 
 bool verbose = false;
@@ -659,11 +659,13 @@ int main(int argc, char **argv)
     std::string cdrom;
     unsigned disks = 2; // the floppy and the CD-ROM drive come first, also empty
     char next = 'C';
+    bool network = true;
     for (int i = 1; i < argc; ++i)
     {
         const std::string name = argv[i];
         if (name == "--fullscreen") window.fullscreen = true;
         else if (name == "--verbose") verbose = true;
+        else if (name == "--no-network") network = false;
         else if (++i >= argc)
         {
             fprintf(stderr, "%s", usage);
@@ -693,6 +695,11 @@ int main(int argc, char **argv)
             fprintf(stderr, "unknown argument %s\n%s", name.c_str(), usage);
             return 2;
         }
+    }
+    if (network)
+    {
+        const size_t used = strlen(launch.options);
+        snprintf(launch.options + used, sizeof launch.options - used, "neo98_network_card=ne2000\n");
     }
     launch.disks[0].letter = 'A';
     launch.disks[1].letter = 'D';

@@ -100,6 +100,10 @@ struct Neo98DbpState
     // state: its MS-DOS begins to start until the state is in, and what it
     // writes to the disks, which are the state's already, is dropped.
     volatile bool hold_disk_writes = false;
+    // Such a machine has a network card, an NE2000 at 300h with IRQ 10. Its
+    // frames go through packet_send and packet_receive below, with the
+    // address packet_mac; packet_vector is zero, MS-DOS loads its own driver.
+    bool network_card = false;
     // The shared folder of such a machine (tools/dosbox_pure_share.inc), or
     // null: called on the DOS thread, with paths below its root.
     const Neo98DbpFiles *share = nullptr;

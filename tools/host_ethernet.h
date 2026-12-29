@@ -177,6 +177,33 @@ class Router
         for (auto &c : tcp) n += c.fd >= 0;
         return n;
     }
+    // For a saved state: the open connections, a line each. They end with
+    // this router; the one the machine has after the load tells it so, or a
+    // program that only receives would wait for ever.
+    std::string SaveConnections() const
+    {
+        std::string text;
+        for (auto &c : tcp)
+        {
+            if (c.fd < 0) continue;
+            char line[96];
+            snprintf(line, sizeof line, "%u %u %u %u %u %u %u\n", c.guest, (unsigned)c.guest_port, c.remote, (unsigned)c.remote_port, c.snd_una,
+                     c.snd_nxt, c.rcv_nxt);
+            text += line;
+        }
+        return text;
+    }
+    void ResetConnections(const std::string &text)
+    {
+        for (size_t at = 0; at < text.size(); at = std::min(text.find('\n', at), text.size() - 1) + 1)
+        {
+            unsigned guest, guest_port, remote, remote_port, una, nxt, received;
+            if (sscanf(text.c_str() + at, "%u %u %u %u %u %u %u", &guest, &guest_port, &remote, &remote_port, &una, &nxt, &received) != 7) continue;
+            // The machine may not have had the last bytes yet.
+            Reset(remote, guest, remote_port, guest_port, nxt, received, true);
+            if (una != nxt) Reset(remote, guest, remote_port, guest_port, una, received, true);
+        }
+    }
 
   private:
     u8 mac[6];

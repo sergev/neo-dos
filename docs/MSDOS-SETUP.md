@@ -41,7 +41,9 @@ MEMMAKER and ANSI.SYS.
 ## Tests
 
 `tools/test_msdos_boot.py` needs no file of MS-DOS. `test_msdos_window.py`
-needs none for its first part. `test_msdos_gate.py`, `test_msdos_setup.py` and
+needs none for its first part, nor do `test_msdos_states.py` and
+`test_msdos_network.py`; the latter also takes a folder with a packet driver and
+mTCP from `NEO98_MSDOS_NET`. `test_msdos_gate.py`, `test_msdos_setup.py` and
 `test_msdos_share.py` take the disks from the folder `NEO98_MSDOS_IMAGES`, by
 default `tmp/msdos7.1` with `disk1.img` and `disk2.img`, and skip without them.
 `tools/msdos_run.cpp` starts the machine without a window and works through a

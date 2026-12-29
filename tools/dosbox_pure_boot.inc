@@ -100,6 +100,7 @@ static void DBP_Neo98BootMount()
 	IDE_SetupControllers(true);
 	updateDPT();
 	DBP_Neo98ShareInstall();
+	if (DBP_Neo98.network_card) NET_SetupEthernet();
 }
 
 static void DBP_Neo98BootLine(std::string& data)

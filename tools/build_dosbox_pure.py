@@ -2253,6 +2253,77 @@ def patch_boot_drive(text):
 
 PATCHES['src/dos/dos_programs.cpp'] = patch_boot_drive
 
+
+def patch_network_card(text):
+    """The NE2000 of a machine started from a disk (tools/dosbox_pure_boot.inc)
+    is wired to the host (Neo98DbpState::packet_send and packet_receive), not
+    to the network play of a libretro frontend, and the host's router answers
+    DHCP. Frames wait at the host until the card has room for them."""
+    text = replace_once(text, '#include <stdarg.h> /* va_list */\n', '#include <stdarg.h> /* va_list */\n#include "dbp_serialize.h" // NEO98\n')
+    text = replace_once(text, 'struct EthernetHeader { Bit8u dest_mac[6]', '''#include "neo98_dbp.h" // NEO98
+static bool DBP_Neo98Card() { const Neo98DbpState* n = DBP_Neo98State(); return n->active && n->network_card && n->packet_send && n->packet_receive; }
+
+struct EthernetHeader { Bit8u dest_mac[6]''')
+    text = replace_once(text, '		memcpy(s.physaddr, dbp_net_addr.mac, 6);\n',
+                        '		memcpy(s.physaddr, (DBP_Neo98Card() ? DBP_Neo98State()->packet_mac : dbp_net_addr.mac), 6); // NEO98\n')
+    text = replace_once(text, '''			// Send the packet to the system driver
+			if (dbp_net_connected) {''', '''			// Send the packet to the system driver
+			if (DBP_Neo98Card()) // NEO98
+			{
+				// The program names page and length: only what lies in the memory of the card.
+				const Bit32u from = s.tx_page_start * 256u;
+				if (from >= BX_NE2K_MEMSTART && from + s.tx_bytes <= BX_NE2K_MEMEND)
+					DBP_Neo98State()->packet_send(DBP_Neo98State()->packet_owner, &s.mem[from - BX_NE2K_MEMSTART], s.tx_bytes);
+			}
+			else if (dbp_net_connected) {''')
+    text = replace_once(text, '			if (s.tx_bytes >= sizeof(DHCPPacket)\n', '			if (!DBP_Neo98Card() && s.tx_bytes >= sizeof(DHCPPacket) // NEO98\n')
+    text = replace_once(text, '''	static void dosbox_tick_handler(void)
+	{
+''', '''	// NEO98: whether the ring has room for a frame of the full length.
+	bool neo98_room() const
+	{
+		if (s.CR.stop || !s.CR.start || s.page_stop <= s.page_start || !s.DCR.loop || s.TCR.loop_cntl) return false;
+		return (s.curr_page < s.bound_ptr ? s.bound_ptr - s.curr_page : (s.page_stop - s.page_start) - (s.curr_page - s.bound_ptr)) > 7;
+	}
+	static void neo98_tick()
+	{
+		Bit8u frame[1600];
+		Neo98DbpState* n = DBP_Neo98State();
+		for (int i = 0; i != 8 && self->neo98_room(); i++)
+		{
+			const unsigned length = n->packet_receive(n->packet_owner, frame, sizeof(frame));
+			if (!length) return;
+			self->rx_frame(frame, length);
+		}
+	}
+	// The card in a saved state. The end of a sending frame is an event of
+	// the machine, which upstream leaves out of its states.
+	void neo98_serialize(DBPArchive& ar)
+	{
+		ar.SerializeBytes(&s, sizeof(s));
+		if (ar.mode != DBPArchive::MODE_LOAD) return;
+		PIC_RemoveEvents(dosbox_tx_event);
+		if (s.tx_timer_active) PIC_AddEvent(dosbox_tx_event, 0.1f, 0);
+	}
+
+	static void dosbox_tick_handler(void)
+	{
+		if (DBP_Neo98Card()) { neo98_tick(); return; } // NEO98
+''')
+    return replace_once(text, 'NE2K* NE2K::self;\n', '''NE2K* NE2K::self;
+void DBP_Neo98CardSerialize(DBPArchive& ar) // NEO98
+{
+	const Bit8u here = (NE2K::self ? 1 : 0);
+	Bit8u there = here;
+	ar << there;
+	if (there != here) { ar.had_error = DBPArchive::ERR_LAYOUT; return; }
+	if (there) NE2K::self->neo98_serialize(ar);
+}
+''')
+
+
+PATCHES['src/dbp_network.cpp'] = patch_network_card
+
 def patched_sources():
     return {name: function((SOURCE / name).read_text()) for name, function in PATCHES.items()}
 
@@ -2313,12 +2384,13 @@ RESUME_COMPAT_EXTRA = {
 #   takes over the descriptors of an older state (DpmiOldTable).
 # - 0.2.42: the host's look between two frames, DOS_Execute for Borland's DOS
 #   extender and the PSP calls of the DPMI host are code only.
-# - MS-DOS from a disk image (dosbox_pure_boot.inc, dosbox_pure_share.inc): code that only runs with a
-#   boot drive, also at the end of a state, the drive number BOOT gives a boot sector, and fields of
+# - MS-DOS from a disk image (dosbox_pure_boot.inc, dosbox_pure_share.inc, the
+#   network card): code that only runs with a boot drive, also at the end of a
+#   state, the drive number BOOT gives a boot sector, and fields of
 #   Neo98DbpState, which no state holds.
 COMPATIBLE_KEYS = {
-    'f7b24177c9e7': 'fbe7d185adee', # Linux, 0.2.38
-    'cd81853c6956': '7730e2d0f87a', # macOS, 0.2.38
+    '1cd2c6584cb0': 'fbe7d185adee', # Linux, 0.2.38
+    '0381269c7d89': '7730e2d0f87a', # macOS, 0.2.38
 }
 
 
