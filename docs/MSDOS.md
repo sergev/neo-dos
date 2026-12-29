@@ -40,7 +40,7 @@ the window.
 With `--share FOLDER` a folder of the host is drive H: in MS-DOS. Both sides see
 each other's changes at once. `NEOSHARE.COM`, which the setup puts into
 `AUTOEXEC.BAT`, makes the drive; `NEOSHARE X:` takes another letter. It also
-halts the processor while MS-DOS waits for a key, so that a machine at its
+halts the processor while MS-DOS only waits for a key, so that a machine at its
 prompt costs the host next to nothing.
 
 - Only 8.3 names exist on H:. A file with a longer name appears under an alias

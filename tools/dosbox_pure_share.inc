@@ -17,8 +17,10 @@ static struct Neo98Share
 	std::vector<std::string> open; // path of the file of an SFT entry, by number less one; empty: free
 	std::map<Bit16u, Search> searches;
 	Bit16u last_search;
+	double idle_time;         // of the last idle call, in milliseconds of the machine
+	unsigned idle_calls;      // that came one right after the other
 
-	void Reset() { sda = 0; open.clear(); searches.clear(); last_search = 0; trace = getenv("NEO98_SHARE_TRACE") != NULL; }
+	void Reset() { sda = 0; open.clear(); searches.clear(); last_search = 0; idle_time = 0; idle_calls = 0; trace = getenv("NEO98_SHARE_TRACE") != NULL; }
 	const Neo98DbpFiles& Files() const { return *DBP_Neo98.share; }
 
 	// Offsets in the SDA of DOS 4 to 7.
@@ -296,6 +298,20 @@ static struct Neo98Share
 		return 0;
 	}
 
+	// A program says it is idle. It is when it does so again and again with
+	// next to nothing in between; one that works between two calls goes on.
+	Bit8u Idle()
+	{
+		const double now = PIC_FullIndex(), instructions = (now - idle_time) * CPU_CycleMax;
+		if (trace) fprintf(stderr, "NEOSHARE idle gap=%.0f\n", instructions);
+		idle_time = now;
+		idle_calls = instructions >= 0 && instructions < IdleGap ? idle_calls + 1 : 0;
+		return idle_calls >= 32;
+	}
+	// Measured: the prompt and EDIT leave at most 1200 instructions between two
+	// calls, SCANDISK at work 3100.
+	enum { IdleGap = 2000 };
+
 	// One INT 2Fh AH=11h. False when it is not about the drive.
 	bool Call(unsigned& error)
 	{
@@ -403,6 +419,7 @@ static Bitu DBP_Neo98ShareCall()
 {
 	const Bit32u stack = SegPhys(ss) + reg_sp;
 	if (reg_ax == 0x4E00) { reg_al = neo98_share.Install(); return CBRET_NONE; }
+	if (reg_ax == 0x4E01) { reg_al = neo98_share.Idle(); return CBRET_NONE; }
 	const Bit16u function = reg_ax;
 	unsigned error = 0;
 	const bool ours = neo98_share.Call(error);

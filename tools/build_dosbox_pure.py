@@ -2317,8 +2317,8 @@ RESUME_COMPAT_EXTRA = {
 #   boot drive, the drive number BOOT gives a boot sector, and fields of
 #   Neo98DbpState, which no state holds.
 COMPATIBLE_KEYS = {
-    '22972c962e24': 'fbe7d185adee', # Linux, 0.2.38
-    '199055865e67': '7730e2d0f87a', # macOS, 0.2.38
+    '526c842ebdf1': 'fbe7d185adee', # Linux, 0.2.38
+    'a770dac5a813': '7730e2d0f87a', # macOS, 0.2.38
 }
 
 

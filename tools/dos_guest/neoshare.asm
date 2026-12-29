@@ -12,8 +12,9 @@
 ; DOSLFN answers those calls for every drive and finds nothing on one that is
 ; no FAT disk, so this program, loaded after it, says "not supported" first:
 ; COMMAND.COM then asks again for the 8.3 name.
-; It also halts the processor while DOS waits for a key, so that a machine
-; at its prompt does not keep the host busy; that works without a folder too.
+; It also halts the processor while DOS or a program does nothing but wait for
+; a key, so that a machine at its prompt does not keep the host busy; that
+; works without a folder too.
 ;
 ; Build: nasm -f bin neoshare.asm -o neoshare.com  (tools/test_msdos_share.py
 ; compares the result with the neoshare.com beside this file)
@@ -42,14 +43,24 @@ int2f:  cmp ah,11h
         call far [cs:host]
         iret
         jmp far [cs:old2f]
-.idle:  sti
-        hlt
+.idle:  call idle
         mov al,0
         iret
 
-int28:  sti                     ; DOS waits for a key
-        hlt
+int28:  call idle               ; DOS waits for a key
         jmp far [cs:old28]
+
+; Programs also call these two between pieces of their work, as SCANDISK does.
+; The host knows how much ran since the last call, and halts only a loop.
+idle:   push ax
+        mov ax,4e01h
+        call far [cs:host]
+        cmp al,1
+        pop ax
+        jne .work
+        sti
+        hlt
+.work:  ret
 
 int21:  cmp ah,71h
         jne .chain
