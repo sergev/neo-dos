@@ -158,6 +158,19 @@ def build_dos_tool(source='msdos_run.cpp', name='msdos-run', *, sanitized=False,
     return binary
 
 
+def build_dos_host(*, sanitized=False):
+    """build/native-app/neo98-dos, the window of MS-DOS (tools/neo98_dos.cpp)."""
+    cflags = subprocess.check_output(['sdl2-config', '--cflags'], text=True).split()
+    libs = subprocess.check_output(['sdl2-config', '--libs'], text=True).split()
+    extra = ()
+    if sys.platform == 'darwin':
+        extra = ('msdos_menu_mac.mm',)
+        cflags += ['-fobjc-arc']
+        libs += ['-framework', 'AppKit', '-framework', 'UniformTypeIdentifiers']
+    return build_dos_tool('neo98_dos.cpp', 'neo98-dos-sanitized' if sanitized else 'neo98-dos', sanitized=sanitized,
+                          extra=extra, compile_flags=cflags, link_flags=libs)
+
+
 def link_runner(flags, compile_flags, source, inputs, link_flags, temporary, env):
     """Compile tools/<source> and link it with the given inputs into temporary.
 

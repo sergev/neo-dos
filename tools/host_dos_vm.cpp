@@ -774,7 +774,7 @@ class Machine
             memset(held, 0, sizeof held);
             mouse_dx = mouse_dy = 0;
             pointer_x = pointer_y = 0;
-            mouse_buttons = 0;
+            mouse_buttons = mouse_pressed = mouse_shown = 0;
             program[0] = 0;
             keyboard = nullptr;
             windows.clear();
@@ -893,6 +893,7 @@ class Machine
         pointer_x = (int)((long long)x * 0xfffe / 65535) - 0x7fff;
         pointer_y = (int)((long long)y * 0xfffe / 65535) - 0x7fff;
         mouse_buttons = buttons;
+        mouse_pressed |= buttons;
     }
     unsigned Audio(short *out, unsigned frames)
     {
@@ -1765,7 +1766,7 @@ class Machine
     bool held[RETROK_LAST] = {};
     int mouse_dx = 0, mouse_dy = 0;
     int pointer_x = 0, pointer_y = 0;
-    unsigned mouse_buttons = 0;
+    unsigned mouse_buttons = 0, mouse_pressed = 0, mouse_shown = 0; // the last two: see Loop
     double fps = 60;
     unsigned exit_code = 0;
     bool crashed = false;
@@ -1986,6 +1987,13 @@ class Machine
                 if (keyboard) keyboard(event.down, event.key, 0, 0);
             }
             FeedPaste();
+            {
+                // The core looks at the buttons once a frame. A press that
+                // began and ended since the last frame counts for this one.
+                std::lock_guard<std::mutex> guard(lock);
+                mouse_shown = mouse_buttons | mouse_pressed;
+                mouse_pressed = 0;
+            }
             const auto disks_out = TakeDiskChanges();
             const auto run_start = std::chrono::steady_clock::now();
             core.run();
@@ -2164,6 +2172,13 @@ class Machine
             }
             // Fixed first, then what the PIF's fields decide, then the PIF's
             // own option pages, then the defaults of this host.
+            // A machine that starts MS-DOS has a PS/2 mouse, which knows
+            // steps and no place: the core must not make them of the place.
+            if (self && self->core.state()->boot_drive && !strcmp(variable->key, "dosbox_pure_mouse_input"))
+            {
+                variable->value = "virtual";
+                return true;
+            }
             for (const auto &option : fixed_options)
                 if (!strcmp(option.key, variable->key))
                 {
@@ -2393,9 +2408,9 @@ class Machine
                 self->mouse_dy = 0;
                 return (int16_t)dy;
             }
-            case RETRO_DEVICE_ID_MOUSE_LEFT: return (self->mouse_buttons & 1) ? 1 : 0;
-            case RETRO_DEVICE_ID_MOUSE_RIGHT: return (self->mouse_buttons & 2) ? 1 : 0;
-            case RETRO_DEVICE_ID_MOUSE_MIDDLE: return (self->mouse_buttons & 4) ? 1 : 0;
+            case RETRO_DEVICE_ID_MOUSE_LEFT: return (self->mouse_shown & 1) ? 1 : 0;
+            case RETRO_DEVICE_ID_MOUSE_RIGHT: return (self->mouse_shown & 2) ? 1 : 0;
+            case RETRO_DEVICE_ID_MOUSE_MIDDLE: return (self->mouse_shown & 4) ? 1 : 0;
             default: return 0;
             }
         }

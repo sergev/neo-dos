@@ -445,9 +445,43 @@ def cli_command(args):
 
 
 def dos_arguments(parser):
-    """MS-DOS 7.1 on a machine of its own: dos-setup."""
+    """MS-DOS 7.1 on a machine of its own: dos, dos-build and dos-setup."""
+    parser.add_argument("--disk", action="append", default=[], metavar="IMAGE",
+                        help="dos: hard disk image, C: first; default the disk of dos-setup, build/msdos71/c.img")
+    parser.add_argument("--floppy", action="append", default=[], metavar="IMAGE",
+                        help="dos: floppy disk image for A:; repeat it for a set of disks to change between")
+    parser.add_argument("--boot", choices=("a", "c"), help="dos: the drive to start from, default c")
+    parser.add_argument("--memory", type=int, metavar="MB", help="dos: memory of the machine, default 32")
+    parser.add_argument("--machine", action="append", default=[], metavar="NAME=VALUE",
+                        help="dos: option of DOSBox Pure without its prefix, as in cycles=max or sblaster_type=sbpro2")
+    parser.add_argument("--fullscreen", action="store_true", help="dos: start in full screen")
     parser.add_argument("--floppy1", type=Path, help="dos-setup: image of MS-DOS 7.1 installation disk 1")
     parser.add_argument("--floppy2", type=Path, help="dos-setup: image of installation disk 2 (EDIT, SCANDISK, DOSSHELL ...)")
+
+
+def dos_command(args):
+    binary = ROOT / "build/native-app/neo98-dos"
+    if not args.no_build:
+        subprocess.run([str(analysis_python()), "-c", "from tools.native_app import build_dos_host; build_dos_host()"],
+                       cwd=ROOT, check=True)
+    if args.command == "dos-build":
+        print(f"MS-DOS: {binary}")
+        return 0
+    disks = args.disk
+    installed = OUT / "msdos71/c.img"
+    if not disks and installed.exists():
+        disks = [str(installed)]
+    if not disks and not args.floppy:
+        raise RuntimeError("MS-DOS is not installed yet. Install it with: "
+                           "python3 neo98.py dos-setup --floppy1 disk1.img --floppy2 disk2.img")
+    command = [str(binary)]
+    for option, values in (("--disk", disks), ("--floppy", args.floppy), ("--machine", args.machine)):
+        for value in values:
+            command += [option, value]
+    for option, value in (("--boot", args.boot), ("--memory", args.memory), ("--cdrom", args.cdrom), ("--scale", args.scale)):
+        if value:
+            command += [option, str(value)]
+    return subprocess.call(command + (["--fullscreen"] if args.fullscreen else []))
 
 
 def main():
@@ -463,7 +497,7 @@ def main():
                "cli/build-cli: Linux terminal runtime; app: platform app package; dmg: macOS disk image; "
                "test: the host test suite (same as test-host).")
     parser.add_argument("command", nargs="?", default="run",
-                        choices=[*HOST_COMMANDS, "app", "dmg", "test", "test-host", "setup", "dos-setup",
+                        choices=[*HOST_COMMANDS, "app", "dmg", "test", "test-host", "setup", "dos", "dos-build", "dos-setup",
                                  "import-winmine", "import-dibeng", "import-text", "import-user"])
     parser.add_argument("--iso", type=Path, help="setup: local, bootable Windows 98 SE ISO; without it setup only completes a finished build/win98-c")
     parser.add_argument("--setup-timeout", type=int, default=7200,
@@ -532,6 +566,8 @@ def main():
             configure(args.target, args.gpu, cli=args.command in ("cli", "build-cli"))
         elif args.target != "auto" or args.gpu != "auto":
             parser.error("--target and --gpu apply to build, run, host, build-cli, cli and the Linux app")
+        if args.command in ("dos", "dos-build"):
+            return dos_command(args)
         if args.command == "dos-setup":
             command = [str(analysis_python()), str(ROOT / "tools/setup_msdos.py")]
             for name in ("floppy1", "floppy2"):
