@@ -94,11 +94,3 @@ The machine has an NE2000 card. Behind it is a router in the program itself
 through ordinary sockets of the host, so it needs no special rights.
 `tools/host_modem.h` is the modem. See
 [docs/DOS-NETWORK.md](docs/DOS-NETWORK.md).
-
-## What is left of Windows 98
-
-Neo-DOS grew out of Neo98, and most files in `src/` and many in `tools/` still
-belong to its Windows runtime. The MS-DOS program links only
-`tools/host_dos_vm.cpp` and the few files of `src/` in `DOS_SOURCES`
-(`tools/native_app.py`). [docs/WINDOWS-98.md](docs/WINDOWS-98.md) says what
-the rest is and where it is described.

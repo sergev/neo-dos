@@ -19,7 +19,7 @@ class ExportTest(unittest.TestCase):
             (root / 'tools/release_exclusions.json').write_text('{}')
             (root / 'tools/state_corpus').mkdir()
             (root / 'tools/state_corpus/private.xz').write_bytes(b'private')
-            (root / 'neo.py').write_text('print("Neo98")')
+            (root / 'build.py').write_text('print("Neo-DOS")')
             (root / 'docs' / 'bugs').mkdir(parents=True)
             (root / 'docs' / 'bugs' / 'private.txt').write_text('private evidence')
             git = ['git', '-C', str(root), '-c', 'user.name=t', '-c', 'user.email=t@t']
@@ -28,7 +28,7 @@ class ExportTest(unittest.TestCase):
             (root / 'tools/untracked.d').write_text('build output, not tracked')
             target = Path(work) / 'export'
             release.export(root, target)
-            self.assertTrue((target / 'neo.py').exists())
+            self.assertTrue((target / 'build.py').exists())
             self.assertFalse((target / 'docs').exists())
             self.assertFalse((target / '.git').exists())
             self.assertFalse((target / 'tools/state_corpus').exists())

@@ -1,8 +1,7 @@
 # Building Neo-DOS
 
-Everything goes through one script, `neo.py`, in the top folder of the
-repository. It fetches the dependencies, builds the program, installs MS-DOS
-and starts it.
+Everything goes through one script, `build.py`, in the top folder of the
+repository. It fetches the dependencies, builds the two programs and packages them.
 
 ## What you need
 
@@ -16,21 +15,21 @@ brew install llvm lld sdl2
 **Linux:** a 64-bit x86 PC. On Ubuntu 24.04:
 
 ```sh
-sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev zlib1g-dev python3-venv
+sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev zlib1g-dev python3
 export NEO98_LLVM_BIN=/usr/lib/llvm-18/bin
 ```
 
 ## Building and running
 
 ```sh
-python3 neo.py build             # build/native-app/neo-dos and msdos-setup
+python3 build.py                 # build/native-app/neo-dos and msdos-setup
 build/native-app/msdos-setup     # MS-DOS 7.1 into build/msdos71; neo-dos also does it at its first start
 build/native-app/neo-dos
 ```
 
 The first build downloads DOSBox Pure at a pinned version, checks its hash and
-compiles it. It also creates `build/analysis-venv`, a Python environment for the
-build scripts and tests. Later builds only recompile what changed.
+compiles it. Later builds only recompile what changed. The scripts need Python 3
+and none of its packages.
 
 Python only builds, packages and tests; the two programs do not need it.
 [MSDOS-SETUP.md](MSDOS-SETUP.md) describes the setup and [MSDOS.md](MSDOS.md) the
@@ -40,13 +39,12 @@ for the installed disk, its states and the downloaded images.
 ## The app
 
 ```sh
-python3 neo.py dos-app    # build/Neo-DOS.app; Linux: build/Neo-DOS.AppDir and Neo-DOS-linux-x64.tar.gz
+python3 build.py app    # build/Neo-DOS.app; Linux: build/Neo-DOS.AppDir and Neo-DOS-linux-x64.tar.gz
 ```
 
 The package carries the two programs, DOSBox Pure and SDL, and nothing of MS-DOS.
 On Linux making it needs `patchelf`, and
-`build/analysis-venv/bin/python tools/msdos_app.py --appimage` makes an AppImage
-as well.
+`--appimage` makes an AppImage as well.
 
 A Mac app starts on the macOS its files were made for or a newer one. The
 libraries of Homebrew are made for the macOS of the machine that builds, so an
@@ -71,24 +69,22 @@ The tests are scripts of their own, `tools/test_*.py`. Those of MS-DOS:
 | `test_msdos_share.py`: the shared folder | skipped |
 
 ```sh
-python3 neo.py build                                            # once: makes build/analysis-venv
-build/analysis-venv/bin/python tools/test_msdos_boot.py
-NEO98_MSDOS_IMAGES=/path/to/disks build/analysis-venv/bin/python tools/test_msdos_setup.py
+python3 tools/test_public.py                 # all of them, four at a time
+python3 tools/test_public.py --only states   # those with this in their name
+python3 tools/test_msdos_boot.py             # one directly
+NEO98_MSDOS_IMAGES=/path/to/disks python3 tools/test_msdos_setup.py
 ```
 
 Most of them need mtools (`brew install mtools`, `sudo apt install mtools`).
 `NEO98_MSDOS_IMAGES` is a folder with `disk1.img`, `disk2.img` and optionally `dos71cd.iso` and `vc-4.05.zip`, by default
 `tmp/msdos7.1`. [MSDOS-SETUP.md](MSDOS-SETUP.md) has more about the tests.
 
-`python3 tools/test_public.py --jobs 4` runs every test in the repository that
-can run without a Windows installation, and prints one table; `--only msdos`
-runs those above. CI runs all of them on Linux x64 and macOS. Most of the tests
-still belong to the Windows part.
+`test_host_network_native.py` and the `test_dos_*` tests check parts of the
+machine and its sound without MS-DOS; some build their guest programs with
+`nasm` (`brew install nasm`, `sudo apt install nasm`) and skip without it. Exit
+code 77 means skipped. The logs are in `build/public-tests`.
 
-Some tests build their guest programs with `nasm` or with the MinGW cross
-compiler (`i686-w64-mingw32-gcc`), and skip without them. On macOS:
-`brew install mingw-w64 nasm`; on Ubuntu:
-`sudo apt install gcc-mingw-w64-i686 nasm`.
+CI runs all tests on Linux x64 and macOS.
 
 ## Checks before every commit
 
@@ -106,9 +102,8 @@ the whole tree. A finding names the file and the rule, never the matched text.
 
 ## Releases
 
-There is no release of Neo-DOS yet. The release workflow
-(`.github/workflows/release.yml`) and `tools/make_release_assets.py` still build
-the packages of Neo98.
-
-[WINDOWS-98-BUILDING.md](WINDOWS-98-BUILDING.md) has the build reference of the
-Windows part.
+There is no release of Neo-DOS yet, and no workflow for one. Whoever passes on a
+package has to offer the source code with it: that of Neo-DOS at the same
+revision, and that of DOSBox Pure, which is under the GPL too. Its archive is
+named in `tools/dependencies.json`, and `tools/build_dosbox_pure.py` with the
+`tools/dosbox_pure_*` files holds the changes.

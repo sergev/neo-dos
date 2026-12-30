@@ -7,7 +7,7 @@ of it; the setup downloads it. The app does all this at its first start
 it can also be started alone:
 
 ```sh
-python3 neo.py build
+python3 build.py
 cd build/native-app
 ./msdos-setup
 ./msdos-setup dos71cd.iso              # from your own image

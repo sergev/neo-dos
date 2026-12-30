@@ -4,7 +4,7 @@
 disk image. [MSDOS-SETUP.md](MSDOS-SETUP.md) says how to make that image.
 
 ```sh
-cd build/native-app                        # after python3 neo.py build
+cd build/native-app                        # after python3 build.py
 ./neo-dos                                  # the installed disk; the first start installs it
 ./neo-dos --floppy game1.img --floppy game2.img
 ./neo-dos --cdrom game.iso
@@ -19,7 +19,7 @@ Its own DOS only loads the boot sector.
 
 ## The app
 
-`python3 neo.py dos-app` makes `build/Neo-DOS.app`, on Linux
+`python3 build.py app` makes `build/Neo-DOS.app`, on Linux
 `build/Neo-DOS.AppDir` and a `.tar.gz` of it. It needs no Homebrew, no Python
 and no checkout on the computer where it runs. The first start
 downloads the installation CD from WinWorld and installs MS-DOS from it

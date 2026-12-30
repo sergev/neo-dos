@@ -85,12 +85,3 @@ port, nothing else.
   BOOTP, ARP, ICMP echo, DNS, UDP, TCP with lost segments, a reset for a closed
   port) and the modem command by command (dialing, `+++`, `ATO`, `ATH`,
   `BUSY`, `NO CARRIER`), against servers of the host.
-
-## In the DOS boxes of the Windows part
-
-The Windows code still in the repository ([WINDOWS-98.md](WINDOWS-98.md)) sets
-the modem on the **Network** page of a DOS program's properties
-(`src/x86_pif_options.cpp`). Instead of a card it has a built-in packet driver
-(`neo98_packet_driver=0x60`, `tools/dosbox_pure_packet.inc`), which a machine
-that starts MS-DOS from a disk does not use. `tools/test_dos_network_host.py`
-tests both.

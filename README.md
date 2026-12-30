@@ -56,7 +56,7 @@ brew install llvm lld sdl2
 On Ubuntu 24.04:
 
 ```sh
-sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev zlib1g-dev python3-venv
+sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev zlib1g-dev python3
 export NEO98_LLVM_BIN=/usr/lib/llvm-18/bin
 ```
 
@@ -65,7 +65,7 @@ Then on both:
 ```sh
 git clone https://github.com/sergev/neo-dos.git
 cd neo-dos
-python3 neo.py build
+python3 build.py
 build/native-app/neo-dos
 ```
 
@@ -106,7 +106,7 @@ the network, the speed of the machine and disk images.
 
 ## Building the app
 
-`python3 neo.py dos-app` makes `build/Neo-DOS.app`, on Linux
+`python3 build.py app` makes `build/Neo-DOS.app`, on Linux
 `build/Neo-DOS.AppDir` and a `.tar.gz` of it. The app needs no Homebrew, no
 Python and no checkout on the computer where it runs. Its first start
 downloads the installation CD, or asks for an image of it when it cannot,
@@ -132,10 +132,8 @@ is and what happened, and don't attach files of MS-DOS.
 ## Where it comes from
 
 Neo-DOS grew out of [Neo98](https://github.com/horvath456/neo98) by Andreas
-Horvath, which runs Windows 98 programs. The Windows part is no longer the goal
-of this project, but its code is still in the repository until it is removed,
-and some programs, variables and files still have `neo98` in their names.
-[docs/WINDOWS-98.md](docs/WINDOWS-98.md) lists what is left of it.
+Horvath, which runs Windows 98 programs. The Windows part has been removed here;
+it goes on there, and is in the history of this repository.
 
 ## License
 
