@@ -19,8 +19,8 @@ at the `C:\>` prompt as soon as the window opens.
   provides the processor, BIOS, VGA, Sound Blaster and disk controllers. Its
   own DOS only loads the boot sector.
 - **A setup without questions.** It makes the installer's "Full installation".
-- **A file manager.** Volkov Commander from the add-ons of the CD is in `C:\VC`;
-  type `VC`.
+- **A file manager.** [Volkov Commander](https://github.com/ddanila/vc) 4.05 is in
+  `C:\VC`; type `VC`.
 - **A shared folder.** Your home folder is drive H: in MS-DOS, or any other
   folder you choose, and both sides see each other's changes at once.
 - **Saved states.** Save the whole machine in the middle of a game or of a

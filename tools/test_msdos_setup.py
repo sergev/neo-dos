@@ -7,8 +7,8 @@ new disk: the version, the memory and CHKDSK; the programs of disk 2; a file
 written before a restart of the machine and read on the host after it is
 switched off. The two disks must not change, and a second setup must not
 replace the disk. With dos71cd.iso beside the two disks, the setup without an
-image takes it as its earlier download; the CD has the same MS-DOS and Volkov
-Commander, which starts from the PATH and edits files.
+image takes it as its earlier download; the CD has the same MS-DOS. With
+vc-4.05.zip there too, Volkov Commander starts from the PATH and edits files.
 
     build/analysis-venv/bin/python tools/test_msdos_setup.py
 """
@@ -49,18 +49,20 @@ def main():
         command = [sys.executable, str(ROOT / 'tools/setup_msdos.py'), '--runner', str(binary),
                    '--floppy1', str(originals[0]), '--floppy2', str(originals[1])]
         environment = {**os.environ, 'NEO98_OUTPUT_DIR': str(folder), 'NEO98_DOS_HOME': str(folder / 'app'),
-                       'NEO98_MSDOS_URL': 'http://127.0.0.1:1/'}
+                       'NEO98_MSDOS_URL': 'http://127.0.0.1:1/', 'NEO98_COMMANDER_URL': 'http://127.0.0.1:1/'}
         first = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=200)
-        assert first.returncode == 0, first.stdout + first.stderr
+        assert first.returncode == 0 and 'Going on without it' in first.stdout, first.stdout + first.stderr
         disk = folder / 'msdos71/c.img'
         assert sorted(path.name for path in disk.parent.iterdir()) == ['c.img', 'setup.json']
         second = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=200)
         assert second.returncode == 1 and '--reset' in second.stderr, 'a second setup replaced the disk'
         kept = folder / 'app/images'
         kept.mkdir(parents=True)
-        cd = msdos_images.FOLDER / 'dos71cd.iso'
+        cd, commander = msdos_images.FOLDER / 'dos71cd.iso', msdos_images.FOLDER / 'vc-4.05.zip'
         if cd.is_file():
             shutil.copyfile(cd, kept / cd.name)
+            if commander.is_file():
+                shutil.copyfile(commander, kept / commander.name)
             again = subprocess.run(command[:4], env={**environment, 'NEO98_OUTPUT_DIR': str(folder / 'cd')}, capture_output=True,
                                    text=True, timeout=200)
             assert again.returncode == 0 and 'not the version' not in again.stdout, again.stdout + again.stderr
@@ -91,21 +93,21 @@ def main():
                                     'echo if not errorlevel 1 ver>>s.bat{ENTER}cls{ENTER}s{ENTER}', '--expect', 'Version 7.10'),
             'shell': pool.submit(run, 'shell', '--type', 'dosshell{ENTER}', '--expect', 'MS-DOS Shell', '--screen', 'shell'),
         }
-        if cd.is_file():
+        if cd.is_file() and commander.is_file():
             jobs['commander'] = pool.submit(run, 'commander', '--type', 'cls{ENTER}path{ENTER}', '--expect', 'C:\\DOS71;C:\\VC;',
                                             '--type', 'cls{ENTER}vc{ENTER}', '--expect', '10Quit', '--screen', 'commander',
                                             disk=folder / 'cd/msdos71/c.img')
             # Shift+F4 makes a file, F4 on the only file of a folder changes it.
             jobs['edited'] = pool.submit(
                 run, 'edited', '--type', 'cls{ENTER}md c:\\work{ENTER}cd c:\\work{ENTER}vc{ENTER}', '--expect', '10Quit', '--wait', '500',
-                '--type', '{SHIFT-F4}', '--wait', '500', '--type', 'my new file.txt{ENTER}', '--expect', 'F1=Help', '--wait', '500',
-                '--type', 'first{ENTER}{ALT-F}s', '--wait', '500', '--type', '{ALT-F}x', '--expect', '10Quit', '--wait', '500',
-                '--type', '{END}{F4}', '--expect', 'F1=Help', '--wait', '500', '--type', 'second{ENTER}{ALT-F}s', '--wait', '500',
-                '--type', '{ALT-F}x', '--expect', '10Quit', '--wait', '500', disk=folder / 'cd/msdos71/c.img')
+                '--type', '{SHIFT-F4}', '--wait', '500', '--type', 'new.txt{ENTER}', '--expect', 'New-file', '--type', '{ENTER}',
+                '--expect', 'Edit: new.txt', '--type', 'first{ENTER}{F2}', '--wait', '500', '--type', '{ESC}', '--expect', 'UP--DIR', '--wait', '500',
+                '--type', '{END}{F4}', '--expect', 'Edit: new.txt', '--type', 'second{ENTER}{F2}', '--wait', '500',
+                '--type', '{ESC}', '--expect', '10Quit', '--wait', '500', disk=folder / 'cd/msdos71/c.img')
         outputs = {name: job.result() for name, job in jobs.items()}
         assert 'Errors found' not in outputs['system'] and 'errors found' not in outputs['system'], outputs['system']
-        if cd.is_file():
-            text = msdos_images.mtools('mcopy', '-n', '-i', setup_msdos.volume(folder / 'edited.img'), '::/WORK/MYNEWF~1.TXT', '-')
+        if 'edited' in jobs:
+            text = msdos_images.mtools('mcopy', '-n', '-i', setup_msdos.volume(folder / 'edited.img'), '::/WORK/NEW.TXT', '-')
             assert text.split() == [b'second', b'first'], text
         volume = setup_msdos.volume(folder / 'files.img')
         note = msdos_images.mtools('mcopy', '-n', '-i', volume, '::/WORK/NOTE.TXT', '-')
@@ -120,7 +122,7 @@ def main():
     assert hashes == [hashlib.sha256(path.read_bytes()).hexdigest() for path in originals], 'an original disk was written'
     if '-v' in sys.argv:
         print(outputs['system'], outputs['shell'], outputs.get('commander'))
-    print('MSDOS SETUP PASS' + ('' if 'commander' in jobs else ' (without the CD: no dos71cd.iso)'))
+    print('MSDOS SETUP PASS' + ('' if 'commander' in jobs else ' (without Volkov Commander: no dos71cd.iso or vc-4.05.zip)'))
 
 
 if __name__ == '__main__':

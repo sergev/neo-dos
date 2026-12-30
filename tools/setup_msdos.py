@@ -8,7 +8,8 @@
 
 Without an image it downloads the CD (tools/msdos_download.py) and keeps it in
 the folder of the app, for the next setup. The two installation disks have the
-same MS-DOS, but not the add-on Volkov Commander.
+same MS-DOS. Volkov Commander is a download of its own; the setup goes on
+without it.
 
 Makes the disk the "Full installation" of the installer makes, with its
 default answers, but nobody has to answer: the files come out of the packages
@@ -48,9 +49,6 @@ KNOWN = {'CD': {msdos_download.IMAGE},
 SYSTEM = ('IO.SYS', 'MSDOS.SYS', 'COMMAND.COM', 'CONFIG.SYS', 'AUTOEXEC.BAT', 'LOGO.SYS')
 PROGRAMS = ('GDISK.EXE', 'BOOTPART.EXE', 'SHUTDOWN.COM', 'COMMAND.COM', 'HIMEM.SYS')
 TARGET = 'C:\\DOS71\\'
-# The editor inside Volkov Commander 4.99 is unfinished and switched off: it
-# says "Can't find the file" for every file. This file gives F4 to EDIT.
-COMMANDER_EDITOR = b'*: edit "!.!"\r\n'
 
 
 def replace(text, old, new):
@@ -120,8 +118,7 @@ def layout(first, second, commander=None):
     # DRVSPACE.BIN stays out of the root, where MS-DOS would load it at every
     # start: the disk is not compressed.
     placed.update({'/DOS71/' + name: data for name, data in files.items() if name not in ('IO.SYS', 'MSDOS.SYS', 'LOGO.SYS')})
-    if commander:
-        placed.update({'/VC/' + name: data for name, data in {'VCEDIT.EXT': COMMANDER_EDITOR, **commander}.items()})
+    placed.update({'/VC/' + name: data for name, data in (commander or {}).items()})
     return placed
 
 
@@ -222,7 +219,7 @@ def identify(paths):
     return floppies
 
 
-def install(paths, runner, target, report=say):
+def install(paths, runner, target, commander=None, report=say):
     images = identify(paths)
     hashes = {}
     for number, path in images.items():
@@ -231,13 +228,13 @@ def install(paths, runner, target, report=say):
             report(f'{path.name} is not the version this setup was tested with; going on with its files.')
     cd = images.get('CD')
     if cd:
-        boot, commander = msdos_images.read_cd(cd, msdos_images.CD_BOOT), msdos_images.commander(cd)
+        boot = msdos_images.read_cd(cd, msdos_images.CD_BOOT)
         if not boot:
             raise RuntimeError(f'{cd.name} is not the installation CD of MS-DOS 7.1')
         report('Reading the installation CD')
         images = {1: cd, 2: cd}
     else:
-        boot, commander = images[1].read_bytes(), None
+        boot = images[1].read_bytes()
         report('Reading the installation disks')
     packages = {number: msdos_images.package(path, number) for number, path in images.items()}
     if 2 not in packages:
@@ -265,19 +262,30 @@ def install(paths, runner, target, report=say):
     report(f'MS-DOS 7.1 is installed: {target}')
 
 
+def volkov_commander(folder):
+    """Its files, or None: MS-DOS does not need them."""
+    try:
+        return msdos_download.fetch_commander(folder, say)
+    except (msdos_download.Unavailable, OSError) as error:
+        say(f'{error}. Going on without it.')
+        return None
+
+
 def setup(paths, reset=False, runner=None, folder=FOLDER):
     target = Path(folder) / 'c.img'
     if target.exists() and not reset:
         raise RuntimeError(f'{target} exists. --reset replaces it, with every file on it.')
     if not paths:
         paths = [msdos_download.fetch(app_folder() / 'images', say)]
+    identify(paths)  # before another download
+    commander = volkov_commander(app_folder() / 'images')
     # Stopped by the app: the folder of the unfinished disk goes too. Not
     # before the download, which would end only when the network answers.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     if not runner:
         from native_app import build_dos_tool
         runner = build_dos_tool()
-    install(paths, Path(runner), target)
+    install(paths, Path(runner), target, commander)
     return 0
 
 

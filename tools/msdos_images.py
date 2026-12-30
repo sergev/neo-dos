@@ -21,9 +21,8 @@ FOLDER = Path(os.environ.get('NEO98_MSDOS_IMAGES') or ROOT / 'tmp/msdos7.1')
 PASSWORD = b':MSDOS'
 PACKAGES = {1: 'DOS71_1S.PAK', 2: 'DOS71_2S.PAK'}
 # On the CD: the disk it starts from, which has the programs of installation
-# disk 1, and an add-on.
+# disk 1.
 CD_BOOT = 'BOOT/DOS71INS.IMG'
-CD_COMMANDER = 'DOS71/ADDONS/FILEMAN/VC/VC.ZIP'
 BLOCK = 2048
 
 
@@ -97,16 +96,6 @@ def read_cd(image, name):
             if record is None:
                 return None
         return content(record)
-
-
-def commander(image):
-    """The files of Volkov Commander on the CD, or None without them."""
-    data = read_cd(image, CD_COMMANDER)
-    if data is None:
-        return None
-    with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        # AUTORUN.BAT belongs to the installer of the CD.
-        return {name.upper(): archive.read(name) for name in archive.namelist() if name.upper() != 'AUTORUN.BAT'}
 
 
 def package(image, number):

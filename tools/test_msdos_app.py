@@ -58,7 +58,7 @@ def main():
             script.write_text('\n'.join(steps) + '\n')
             environment = {'HOME': str(home), 'PATH': '/usr/bin:/bin', 'TMPDIR': str(folder), 'SDL_VIDEODRIVER': 'dummy',
                            'SDL_AUDIODRIVER': 'dummy', 'NEO98_DOS_SCRIPT': str(script),
-                           'NEO98_MSDOS_URL': 'http://127.0.0.1:1/'}
+                           'NEO98_MSDOS_URL': 'http://127.0.0.1:1/', 'NEO98_COMMANDER_URL': 'http://127.0.0.1:1/'}
             with subprocess.Popen([str(program), *map(str, arguments)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                   errors='replace', cwd='/', env=environment) as process:
                 if stop:

@@ -76,7 +76,7 @@ build/analysis-venv/bin/python tools/test_msdos_boot.py
 NEO98_MSDOS_IMAGES=/path/to/disks build/analysis-venv/bin/python tools/test_msdos_setup.py
 ```
 
-`NEO98_MSDOS_IMAGES` is a folder with `disk1.img`, `disk2.img` and optionally `dos71cd.iso`, by default
+`NEO98_MSDOS_IMAGES` is a folder with `disk1.img`, `disk2.img` and optionally `dos71cd.iso` and `vc-4.05.zip`, by default
 `tmp/msdos7.1`. [MSDOS-SETUP.md](MSDOS-SETUP.md) has more about the tests.
 
 `python3 tools/test_public.py --jobs 4` runs every test in the repository that

@@ -27,8 +27,16 @@ Linux `~/.local/share/neo-dos`. The app and every checkout use it from there,
 so the site is asked only once; a missing or damaged image is downloaded again.
 
 When no mirror sends the archive, the app says why and asks for your image.
-`neo.py setup` ends with the reason and exit code 3; give it `--iso` then. With an image of your own nothing is downloaded.
-`NEO98_MSDOS_URL` names another page, for tests.
+`neo.py setup` ends with the reason and exit code 3; give it `--iso` then.
+
+Volkov Commander is a second, small download, also with an image of your own. It
+is `vc-4.05.zip` from the
+[releases of ddanila/vc](https://github.com/ddanila/vc/releases/tag/latest-build)
+and stays in `images` too. That release is made anew from time to time, so the
+SHA-256 of each file in the archive is pinned, not that of the archive. When it
+cannot be had, the setup says so and installs MS-DOS without it.
+
+`NEO98_MSDOS_URL` and `NEO98_COMMANDER_URL` name other addresses, for tests.
 
 ## What the setup does
 
@@ -41,10 +49,10 @@ its questions:
    does with its default answers.
 3. It starts MS-DOS from a changed copy of the CD's boot disk. The installer's programs
    `GDISK` and `BOOTPART` write the two boot records.
-4. It puts Volkov Commander, an add-on on the CD, into `C:\VC` and adds that to
-   the `PATH` in `CONFIG.SYS`. The editor inside this version, 4.99.08, is
-   unfinished and switched off, and says "Can't find the file" for every file.
-   `C:\VC\VCEDIT.EXT` therefore gives F4 and Shift+F4 to `EDIT`.
+4. It puts Volkov Commander 4.05 into `C:\VC` and adds that to the `PATH` in
+   `CONFIG.SYS`. The CD has version 4.99.08 as an add-on, but the editor inside
+   4.99.08 and 4.99.09 is unfinished and switched off: it says "Can't find the
+   file" for every file. Version 4.05 shows long file names in their short form.
 5. It starts MS-DOS from the new disk and switches it off again. Only a disk
    that passed this takes its place in `build/msdos71`.
 
@@ -56,9 +64,9 @@ Differences from the installer's defaults:
 - `DRVSPACE.BIN` is in `C:\DOS71`, not in `C:\`. In the root MS-DOS would load
   it at every start, and the disk is not compressed.
 
-The two installation disks have the same MS-DOS but no add-ons, so with them
-there is no Volkov Commander. With `--floppy1` alone there also is no EDIT,
-SCANDISK, QBASIC, MSD, HELP, DOSSHELL, MEMMAKER and ANSI.SYS.
+The two installation disks have the same MS-DOS as the CD. With `--floppy1`
+alone there is no EDIT, SCANDISK, QBASIC, MSD, HELP, DOSSHELL, MEMMAKER and
+ANSI.SYS.
 
 ## Tests
 
@@ -69,8 +77,8 @@ needs none for its first part, nor do `test_msdos_states.py` and
 mTCP from `NEO98_MSDOS_NET`. `test_msdos_gate.py`, `test_msdos_setup.py` and
 `test_msdos_share.py` take the disks from the folder `NEO98_MSDOS_IMAGES`, by
 default `tmp/msdos7.1` with `disk1.img` and `disk2.img`, and skip without them.
-With `dos71cd.iso` beside them, `test_msdos_setup.py` and `test_msdos_app.py` also
-install from the CD.
+With `dos71cd.iso` and `vc-4.05.zip` beside them, `test_msdos_setup.py` and `test_msdos_app.py` also
+install from the CD, and the first tries Volkov Commander.
 `test_msdos_app.py` packages the app and starts it with an empty home; without
 the disks it only checks the package.
 `tools/msdos_run.cpp` starts the machine without a window and works through a

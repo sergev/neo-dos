@@ -33,7 +33,7 @@ git config core.hooksPath .githooks                 # once per checkout: release
 ## Tests
 
 - Tests are standalone scripts, `tools/test_*.py`, not a pytest suite. Exit code 77 means skipped.
-- `test_msdos_gate.py`, `test_msdos_setup.py` and `test_msdos_share.py` skip without the installation disks, and the other `test_msdos_*` then run only in part. The disks are `disk1.img` and `disk2.img`, and optionally the CD `dos71cd.iso`, in `NEO98_MSDOS_IMAGES`, by default `tmp/msdos7.1`. A green run without them says little about MS-DOS itself.
+- `test_msdos_gate.py`, `test_msdos_setup.py` and `test_msdos_share.py` skip without the installation disks, and the other `test_msdos_*` then run only in part. The disks are `disk1.img` and `disk2.img`, and optionally `dos71cd.iso` and `vc-4.05.zip`, in `NEO98_MSDOS_IMAGES`, by default `tmp/msdos7.1`. A green run without them says little about MS-DOS itself.
 - `test_msdos_network.py` takes a folder with a packet driver and mTCP from `NEO98_MSDOS_NET`.
 - Tests work on copies of disks. Never let one write to the installed disk.
 - `tools/msdos_run.cpp` runs the machine without a window through a list of steps (`tools/msdos_script.h`); `NEO98_DOS_SCRIPT` does the same with the window.

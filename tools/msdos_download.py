@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The installation CD of MS-DOS 7.1 from WinWorld, for the setup.
+"""The installation CD of MS-DOS 7.1 from WinWorld and Volkov Commander from
+GitHub, for the setup.
 
 The page of the download names its mirrors; the first that sends the archive
 with the pinned SHA-256 is enough. The image is kept in a folder, so that the
-site is asked only once. NEO98_MSDOS_URL is another page (tests).
+site is asked only once. NEO98_MSDOS_URL is another page and
+NEO98_COMMANDER_URL another address of Volkov Commander (tests).
 """
 import hashlib
 import http.client
+import io
 import lzma
 import os
 from pathlib import Path
@@ -14,6 +17,7 @@ import re
 import ssl
 import urllib.parse
 import urllib.request
+import zipfile
 
 PAGE = 'https://winworldpc.com/download/40c2bd6b-6618-c39a-11c3-a4e284a2c3a5'
 ARCHIVE = 'dd6f7867ce65887d244259ba45008d60858ae72883eb2ddf44162366728e1d76'
@@ -23,6 +27,11 @@ IMAGE = '522ab8d624ee31f295d51a90a721eb5817c5255abd4e0fd5f352dc5c7f80adaa'
 HEADER, SIZE = 32, 9455616
 FILTER = {'id': lzma.FILTER_LZMA1, 'dict_size': 16 << 20, 'lc': 3, 'lp': 0, 'pb': 2}
 LARGEST = 32 << 20
+# The last version whose editor works: that of 4.99 is switched off. The archive
+# is made anew with every build there, so its files have the pins.
+COMMANDER = 'https://github.com/ddanila/vc/releases/download/latest-build/vc-4.05.zip'
+COMMANDER_FILES = {'VC.COM': 'b408f14da5bcba174f5e86107437b22b2863ee6ec72f79bdadf1b812607405fb',
+                   'VCSETUP.COM': '64f629207d16c4025c1e824fe11445dec8d9ea584d55c55b374a977ff5bbf703'}
 TIMEOUT = 20
 # Where the certificate authorities are when the Python of the app, built for
 # another system, does not find them by itself. macOS has the first one.
@@ -31,7 +40,7 @@ AUTHORITIES = ('/etc/ssl/cert.pem', '/etc/ssl/certs/ca-certificates.crt', '/etc/
 
 
 class Unavailable(RuntimeError):
-    """The site does not give the CD; the person has to."""
+    """The site does not give the file."""
 
 
 def check(address):
@@ -82,14 +91,47 @@ def download():
     raise Unavailable(f'The installation CD of MS-DOS 7.1 cannot be downloaded from {site}: {reason}')
 
 
+def keep(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(path.name + '.new')
+    partial.write_bytes(data)
+    os.replace(partial, path)
+
+
 def fetch(folder, report):
     """The path of the image in `folder`, downloaded unless it is there."""
     path = Path(folder) / 'dos71cd.iso'
     if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != IMAGE:
         report('Downloading the installation CD')
         image = download()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        partial = path.with_name(path.name + '.new')
-        partial.write_bytes(image)
-        os.replace(partial, path)
+        keep(path, image)
     return path
+
+
+def commander_files(archive):
+    """The files of Volkov Commander in a ZIP archive, or None when they are not the pinned ones."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(archive)) as opened:
+            files = {name: opened.read(name) for name in COMMANDER_FILES}
+    except (zipfile.BadZipFile, KeyError):
+        return None
+    return files if all(hashlib.sha256(data).hexdigest() == COMMANDER_FILES[name] for name, data in files.items()) else None
+
+
+def fetch_commander(folder, report):
+    """The files of Volkov Commander, {'VC.COM': bytes}; the archive is kept in `folder` too."""
+    path = Path(folder) / 'vc-4.05.zip'
+    files = commander_files(path.read_bytes()) if path.is_file() else None
+    if not files:
+        report('Downloading Volkov Commander')
+        address = os.environ.get('NEO98_COMMANDER_URL') or COMMANDER
+        try:
+            archive = get(address)
+        except (OSError, http.client.HTTPException, ValueError) as error:
+            raise Unavailable(f'Volkov Commander cannot be downloaded from {urllib.parse.urlsplit(address).hostname}: '
+                              f'{getattr(error, "reason", None) or error}') from None
+        files = commander_files(archive)
+        if not files:
+            raise Unavailable('Volkov Commander cannot be downloaded: its site sent another version than expected')
+        keep(path, archive)
+    return files

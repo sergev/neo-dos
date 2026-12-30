@@ -3,13 +3,15 @@
 """The download of the installation CD, from a server on this machine.
 
 It needs no file of MS-DOS and no internet: an archive of the same shape, with
-an image of random bytes, takes the place of the real one.
+an image of random bytes, takes the place of the real one, and another ZIP
+archive that of Volkov Commander.
 
     python3 tools/test_msdos_download.py
 """
 import contextlib
 import hashlib
 import http.server
+import io
 import lzma
 import os
 from pathlib import Path
@@ -18,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -49,6 +52,7 @@ def site(answers):
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     os.environ['NEO98_MSDOS_URL'] = f'http://127.0.0.1:{server.server_port}/download/x'
+    os.environ['NEO98_COMMANDER_URL'] = f'http://127.0.0.1:{server.server_port}/vc.zip'
     try:
         yield asked
     finally:
@@ -99,6 +103,29 @@ def main():
             refused(other, 'names no download')
         with site({'/download/x': 500}):
             refused(other, 'Internal Server Error')
+        assert not other.exists()
+
+        # Volkov Commander: kept as well, and only the pinned files are taken.
+        def packed_files(**files):
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, 'w') as made:
+                for name, text in files.items():
+                    made.writestr(name + '.COM', text)
+            return data.getvalue()
+        files = {'VC.COM': b'commander', 'VCSETUP.COM': b'its setup'}
+        msdos_download.COMMANDER_FILES = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
+        with site({'/vc.zip': packed_files(VC='commander', VCSETUP='its setup', MORE='more')}) as asked:
+            for _ in range(2):
+                assert msdos_download.fetch_commander(images, lambda _: None) == files and asked == ['/vc.zip'], asked
+        for answer, reason in ((packed_files(VC='changed', VCSETUP='its setup'), 'another version'), (packed_files(VC='commander'), 'another version'),
+                               (b'no archive', 'another version'), (404, 'Not Found')):
+            with site({'/vc.zip': answer}):
+                try:
+                    msdos_download.fetch_commander(other, lambda _: None)
+                except msdos_download.Unavailable as error:
+                    assert reason in str(error), error
+                else:
+                    raise AssertionError(f'no error with: {reason}')
         assert not other.exists()
 
         # The setup says it with an exit code of its own; the app asks then.
