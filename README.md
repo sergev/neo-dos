@@ -116,7 +116,8 @@ and installs MS-DOS.
 
 ## Limits
 
-- The shared folder has 8.3 names only. Longer names appear under an alias.
+- Programs without support for long file names, Volkov Commander among them, see
+  an alias such as `MYLONG~1.TXT`.
 - The network card needs a packet driver in MS-DOS, which neither the
   installation disks nor Neo-DOS contain. Nothing outside can connect to the
   machine, and there is no IPv6.

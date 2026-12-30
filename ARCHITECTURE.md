@@ -75,10 +75,11 @@ code 3 means that the download failed; the app then asks for an image.
 ## The shared folder
 
 `NEOSHARE.COM` (`tools/dos_guest/neoshare.asm`) is a resident program in MS-DOS
-that answers the network redirector interface, INT 2Fh AH=11h. It hands every
-call to the machine (`tools/dosbox_pure_share.inc`), and `tools/msdos_share.h`
-does the work on the host's folder. It also halts the processor while MS-DOS
-only waits for a key.
+that answers the network redirector interface, INT 2Fh AH=11h, and the calls
+for long file names, INT 21h AH=71h, of its drive. It hands every call to the
+machine (`tools/dosbox_pure_share.inc`), and `tools/msdos_share.h` does the
+work on the host's folder. It also halts the processor while MS-DOS only waits
+for a key.
 
 ## Saved states
 

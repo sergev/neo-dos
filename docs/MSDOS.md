@@ -65,21 +65,27 @@ Your home folder is drive H: in MS-DOS. MS-DOS programs can change and delete
 what is in it, as any other program can; `--share FOLDER`, or Share a Folder in
 the menu Disks, gives them another folder instead, and `--no-share` or Stop
 Sharing none. The menu takes effect at the next start of MS-DOS, and the app
-remembers it. Both sides see each other's changes at once. `NEOSHARE.COM`, which the setup puts into
-`AUTOEXEC.BAT`, makes the drive; `NEOSHARE X:` takes another letter. It also
-halts the processor while MS-DOS only waits for a key, so that a machine at its
-prompt costs the host next to nothing.
+remembers it. Both sides see each other's changes at once. `NEOSHARE.COM`,
+which the setup puts into `AUTOEXEC.BAT`, makes the drive; `NEOSHARE X:` takes
+another letter. It also halts the processor while MS-DOS only waits for a key,
+so that a machine at its prompt costs the host next to nothing.
 
-- Only 8.3 names exist on H:. A file with a longer name appears under an alias
-  such as `LONGNA~1.TXT`, and a file MS-DOS makes has its name in capitals.
+- Long file names work as on C:, in `COMMAND.COM`, `EDIT` and every other program
+  that knows them: `TYPE "H:\My long name.txt"`. Older programs, Volkov Commander
+  4.05 and `XCOPY` among them, see the alias `MYLONG~1.TXT`, and a file they make
+  has an 8.3 name in capitals.
+- A character that MS-DOS or code page 437 does not have appears as `_`.
+- A disk installed before long names were added needs the new `NEOSHARE.COM` in
+  `C:\DOS71`; with the old one H: works with 8.3 names.
 - Files whose name begins with a dot are hidden from MS-DOS, and so are files
   of more than 4 GB.
 - Of the attributes only read-only exists.
 - H: is no disk: FORMAT, CHKDSK, SCANDISK and disk editors do not work on it.
 
-`NEOSHARE.COM` is a network redirector (INT 2Fh AH=11h). It hands every call to
-`tools/dosbox_pure_share.inc` in the machine, and `tools/msdos_share.h` does the
-work on the host.
+`NEOSHARE.COM` is a network redirector (INT 2Fh AH=11h), and answers the calls
+for long names (INT 21h AH=71h) for its drive, before `DOSLFN` does for the
+others. It hands every call to `tools/dosbox_pure_share.inc` in the machine,
+and `tools/msdos_share.h` does the work on the host.
 
 ## Saved states
 

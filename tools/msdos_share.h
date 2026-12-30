@@ -7,7 +7,7 @@
 // DOS knows a file by its 8.3 name. A name that is not one gets an alias as
 // Windows makes them, LONGNA~1.TXT. The aliases live in memory only and
 // nothing is written beside the files; a name keeps its alias until the
-// machine ends. Names that begin with a dot do not exist for DOS.
+// machine ends. Programs that know long names use both. Names that begin with a dot do not exist for DOS.
 #pragma once
 #include "dosbox_pure_neo98.h"
 #include "msdos_text.h"
@@ -133,6 +133,27 @@ class MsdosShare
         const auto allowed = [](char c) { return Allowed((unsigned char)c); };
         return std::all_of(base.begin(), base.end(), allowed) && std::all_of(extension.begin(), extension.end(), allowed);
     }
+    // The name of a file of the host as a long name of DOS, in its code page.
+    static std::string LongName(const std::string &name)
+    {
+        std::string oem = MsdosText::ToKeyboard(name.c_str());
+        for (char &c : oem)
+            if (!LongAllowed((unsigned char)c)) c = '_';
+        return oem;
+    }
+    static bool LongAllowed(unsigned char c) { return c >= 32 && c != 127 && !strchr("\"*/:<>?\\|", c); }
+    // Can DOS make a file of this name? Not one it would not see then.
+    static bool Possible(const std::string &name)
+    {
+        return Short(Upper(name)) || (!name.empty() && name.size() < 256 && name[0] != '.' && name.back() != '.' && name.back() != ' ' &&
+                                      std::all_of(name.begin(), name.end(), [](char c) { return LongAllowed((unsigned char)c); }));
+    }
+    static std::string Host(const std::string &oem)
+    {
+        std::string name;
+        for (const unsigned char c : oem) MsdosText::Append(name, c >= 0x80 ? MsdosText::High[c - 0x80] : c);
+        return name;
+    }
     // The 8.3 name of each file of a folder, by the host's name.
     using Names = std::map<std::string, std::string>;
     static std::string Alias(const std::string &name, const Names &taken)
@@ -201,26 +222,36 @@ class MsdosShare
         for (const auto &name : names) listed.push_back({name, known[name]});
         return listed;
     }
-    // The file of the host behind a DOS path. Zero, NoFile when only the last
-    // name is missing (`host` is then where it would be), NoPath otherwise.
-    unsigned Resolve(const char *path, std::string &host)
+    // The file of the host behind a DOS path of 8.3 or long names. Zero, NoFile
+    // when only the last name is missing (`host` is then where it would be),
+    // NoPath otherwise. `alias` is the 8.3 name of the file.
+    unsigned Resolve(const char *path, std::string &host, std::string *alias = nullptr)
     {
         host = root;
         std::string rest = path ? path : "";
         while (!rest.empty())
         {
             const auto slash = rest.find('\\');
-            const std::string part = Upper(rest.substr(0, slash));
+            const std::string part = rest.substr(0, slash), upper = Upper(part);
             rest = slash == std::string::npos ? "" : rest.substr(slash + 1);
             if (part.empty()) continue;
             std::string found;
             for (const auto &item : List(host))
-                if (item.alias == part) found = item.name;
+                if (item.alias == upper)
+                {
+                    found = item.name;
+                    if (alias) *alias = item.alias;
+                    break;
+                }
+                else if (found.empty() && Upper(LongName(item.name)) == upper)
+                {
+                    found = item.name;
+                    if (alias) *alias = item.alias;
+                }
             if (found.empty())
             {
-                if (!rest.empty() || !Short(part)) return NoPath;
-                host += "/";
-                for (const unsigned char c : part) MsdosText::Append(host, c >= 0x80 ? MsdosText::High[c - 0x80] : c);
+                if (!rest.empty() || !Possible(part)) return NoPath;
+                host += "/" + Host(part);
                 struct stat info = {};
                 return stat(root.c_str(), &info) ? NoPath : NoFile;
             }
@@ -237,7 +268,7 @@ class MsdosShare
         if (stat(host.c_str(), &info) || !(S_ISREG(info.st_mode) || S_ISDIR(info.st_mode)) || info.st_size > 0xffffffffll) return false;
         snprintf(out.name, sizeof out.name, "%s", alias.c_str());
         const auto slash = host.rfind('/');
-        snprintf(out.long_name, sizeof out.long_name, "%s", host.c_str() + slash + 1);
+        snprintf(out.long_name, sizeof out.long_name, "%s", LongName(host.substr(slash + 1)).c_str());
         const bool directory = S_ISDIR(info.st_mode);
         out.attributes = directory ? 0x10 : info.st_mode & S_IWUSR ? 0x20 : 0x21;
         out.size = directory ? 0 : (unsigned)info.st_size;
@@ -250,10 +281,8 @@ class MsdosShare
     }
     bool Find(const char *path, Neo98DbpEntry &out)
     {
-        std::string host;
-        if (Resolve(path, host)) return false;
-        const char *slash = strrchr(path, '\\');
-        return Entry(host, Upper(slash ? slash + 1 : path), out);
+        std::string host, alias;
+        return !Resolve(path, host, &alias) && Entry(host, alias, out);
     }
     // True with an empty name for a file DOS does not see; false at the end.
     bool Child(const char *path, unsigned index, Neo98DbpEntry &out)
@@ -314,7 +343,7 @@ class MsdosShare
         if (descriptor < 0) return Error();
         close(descriptor);
         // Read-only comes with the last close: DOS writes the new file yet.
-        if (attributes & 1) read_only_later.push_back(Upper(path));
+        if (attributes & 1) read_only_later.push_back(host);
         return 0;
     }
     unsigned Remove(const char *path, bool directory)
@@ -333,7 +362,14 @@ class MsdosShare
         if (const unsigned error = Resolve(from, source)) return error;
         const unsigned found = Resolve(to, target);
         if (found == NoPath) return NoPath;
-        if (!found || open_files.count(Upper(from))) return Denied;
+        if (open_files.count(Upper(from)) || (!found && target != source)) return Denied;
+        if (!found) // the same file, spelled otherwise
+        {
+            const char *slash = strrchr(to, '\\');
+            const std::string name = slash ? slash + 1 : to;
+            if (!Possible(name)) return Denied;
+            target = source.substr(0, source.rfind('/') + 1) + Host(name);
+        }
         listed_path.clear();
         return ::rename(source.c_str(), target.c_str()) ? Error() : 0;
     }
@@ -376,7 +412,9 @@ class MsdosShare
         if (file == open_files.end() || --file->second.count) return;
         close(file->second.descriptor);
         open_files.erase(file);
-        const auto later = std::find(read_only_later.begin(), read_only_later.end(), name);
+        std::string host;
+        if (Resolve(path, host)) return;
+        const auto later = std::find(read_only_later.begin(), read_only_later.end(), host);
         if (later == read_only_later.end()) return;
         read_only_later.erase(later);
         SetAttributes(path, 1);

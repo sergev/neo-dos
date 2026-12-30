@@ -8,10 +8,9 @@
 ; every file of a drive that is none of its own. This program hands each
 ; call, registers and all, to the host through a routine in the BIOS of the
 ; machine (tools/dosbox_pure_share.inc), which does the work.
-; Long file names (INT 21h AH=71h) do not exist on the drive. The driver
-; DOSLFN answers those calls for every drive and finds nothing on one that is
-; no FAT disk, so this program, loaded after it, says "not supported" first:
-; COMMAND.COM then asks again for the 8.3 name.
+; The same goes for long file names (INT 21h AH=71h). The driver DOSLFN has them
+; for FAT disks and finds nothing on this drive, so this program has to be
+; loaded after it and hands on what is about another drive.
 ; It also halts the processor while DOS or a program does nothing but wait for
 ; a key, so that a machine at its prompt does not keep the host busy; that
 ; works without a folder too.
@@ -62,55 +61,45 @@ idle:   push ax
         hlt
 .work:  ret
 
+; The host takes the long names of its drive. Like INT 2Fh above it adds one to
+; the return address for a call that is not its own, which DOSLFN gets then. It
+; adds six when DOS has to do the work, which knows open files and current
+; folders: the host has put the 8.3 name into `name` and the function into AX.
 int21:  cmp ah,71h
         jne .chain
         cmp byte [cs:shared],0
         je .chain
+        call far [cs:host]
+        iret
+.chain: jmp far [cs:old21]      ; five bytes
+        push ds
         push bx
-        push ax
-        mov bx,dx               ; most functions have the name at DS:DX
-        cmp al,60h              ; TRUENAME and open have it at DS:SI
-        je .source
-        cmp al,6ch
-        jne .kind
-.source:
-        mov bx,si
-        jmp .name
-.kind:  cmp al,47h              ; the current folder of drive DL, 0 this one
-        je .number
-        cmp al,4fh              ; these have a handle or no drive
-        je .other
-        cmp al,0a0h
-        ja .other
-.name:  mov ah,[bx]
-        cmp byte [bx+1],':'
-        jne .current
-        and ah,0dfh
-        sub ah,'A'
-        jmp .compare
-.number:
-        mov ah,dl
-        dec ah
-        jns .compare
-.current:
-        mov ah,19h
+        push dx
+        push si
+        push cs
+        pop ds
+        mov si,name
+        cmp ah,6ch              ; open has the name at DS:SI, the others at DS:DX
+        je .open
+        mov dx,si
+.open:  and bx,60ffh            ; what only the long function has
         pushf
         call far [cs:old21]
-        mov ah,al
-.compare:
-        cmp ah,[cs:drive]
-        jne .other
-        pop ax
+        pop si
+        pop dx
         pop bx
-        mov ax,7100h
+        pop ds
         push bp
         mov bp,sp
-        or byte [bp+6],1        ; carry
+        jc .failed
+        and byte [bp+6],0feh
         pop bp
         iret
-.other: pop ax
-        pop bx
-.chain: jmp far [cs:old21]
+.failed:
+        or byte [bp+6],1
+        pop bp
+        iret
+name    times 128 db 0
 resident:
 
 start:  mov dx,no_host
@@ -170,6 +159,7 @@ start:  mov dx,no_host
         pop di
         pop es                  ; ES:DI list of lists, DS:SI data area
         mov dl,[cs:drive]
+        mov bx,name
         mov ax,4e00h
         call far [cs:host]
         push cs

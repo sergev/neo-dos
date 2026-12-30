@@ -17,10 +17,19 @@ static struct Neo98Share
 	std::vector<std::string> open; // path of the file of an SFT entry, by number less one; empty: free
 	std::map<Bit16u, Search> searches;
 	Bit16u last_search;
+	// Long names (INT 21h AH=71h). Handles are above those of DOSLFN, which
+	// has the calls about all other drives.
+	struct LongSearch { std::vector<Neo98DbpEntry> found; Bit32u next; Bit8u allowed, required; };
+	enum { LongFirst = 0xFE00, LongLast = 0xFEFF };
+	std::map<Bit16u, LongSearch> long_searches;
+	Bit16u last_long;
+	Bit32u cds;               // linear address of DOS's current directory structure of the drive
+	Bit16u name_buffer;       // offset of the 8.3 name for DOS in NEOSHARE.COM
+	std::string new_name;     // the file DOS is about to make under Placeholder(): its 8.3 folder and long name
 	double idle_time;         // of the last idle call, in milliseconds of the machine
 	unsigned idle_calls;      // that came one right after the other
 
-	void Reset() { sda = 0; open.clear(); searches.clear(); last_search = 0; idle_time = 0; idle_calls = 0; trace = getenv("NEO98_SHARE_TRACE") != NULL; }
+	void Reset() { sda = 0; open.clear(); searches.clear(); last_search = 0; long_searches.clear(); last_long = LongFirst; cds = 0; name_buffer = 0; new_name.clear(); idle_time = 0; idle_calls = 0; trace = getenv("NEO98_SHARE_TRACE") != NULL; }
 	const Neo98DbpFiles& Files() const { return *DBP_Neo98.share; }
 
 	// Offsets in the SDA of DOS 4 to 7.
@@ -94,6 +103,7 @@ static struct Neo98Share
 				Eleven(dots, name);
 				if (!Matches(mask, name) || !Files().find(Files().owner, folder.c_str(), e)) continue;
 				snprintf(e.name, sizeof(e.name), "%s", dots);
+				e.long_name[0] = 0;
 				found.push_back(e);
 			}
 		for (unsigned i = 0; Files().child(Files().owner, folder.c_str(), i, e); i++)
@@ -146,7 +156,7 @@ static struct Neo98Share
 		if (Files().find(Files().owner, path.c_str(), e) && (e.attributes & 0x11)) return 5;
 		if (const unsigned error = Files().create(Files().owner, path.c_str(), attributes, false)) return error;
 		if (!Files().find(Files().owner, path.c_str(), e)) return 5;
-		Opened(sft, path, e, mode);
+		Opened(sft, Join(Folder(path), e.name), e, mode); // `path` may end in a long name
 		return 0;
 	}
 	unsigned Missing(const std::string& path) const
@@ -286,7 +296,8 @@ static struct Neo98Share
 		if (!DBP_Neo98.share) return 1;
 		const Bit32u lists = SegPhys(es) + reg_di;
 		if (reg_dl >= mem_readb(lists + 0x21)) return 2;
-		const Bit32u cds = Real2Phys(mem_readd(lists + 0x16)) + reg_dl * 0x58;
+		cds = Real2Phys(mem_readd(lists + 0x16)) + reg_dl * 0x58;
+		name_buffer = reg_bx;
 		if (mem_readw(cds + 0x43)) return 2;
 		sda = SegPhys(ds) + reg_si;
 		drive = reg_dl;
@@ -316,7 +327,12 @@ static struct Neo98Share
 	void Serialize(DBPArchive& ar)
 	{
 		Bit16u files = (Bit16u)open.size(), count = (Bit16u)searches.size();
-		ar << sda << drive << last_search << files << count;
+		ar << sda << drive << last_search << files << count << last_long << cds << name_buffer;
+		char made[400] = { 0 };
+		if (ar.mode != DBPArchive::MODE_LOAD) safe_strncpy(made, new_name.c_str(), sizeof(made));
+		ar.SerializeBytes(made, sizeof(made));
+		made[sizeof(made) - 1] = 0;
+		new_name = made;
 		const bool load = ar.mode == DBPArchive::MODE_LOAD;
 		if (load) { open.assign(files, std::string()); searches.clear(); idle_time = 0; idle_calls = 0; }
 		for (Bit16u i = 0; i != files; i++)
@@ -341,6 +357,263 @@ static struct Neo98Share
 			else ++it;
 			if (entries) ar.SerializeBytes(&search.found[0], entries * sizeof(Neo98DbpEntry));
 		}
+		count = (Bit16u)long_searches.size();
+		ar << count;
+		if (load) long_searches.clear();
+		std::map<Bit16u, LongSearch>::iterator at = long_searches.begin();
+		for (Bit16u i = 0; i != count; i++)
+		{
+			LongSearch search = LongSearch();
+			Bit16u number = 0;
+			if (!load) { number = at->first; search = at->second; ++at; }
+			Bit32u entries = (Bit32u)search.found.size();
+			ar << number << entries << search.next << search.allowed << search.required;
+			if (entries > 0x10000 || search.next > entries) { ar.had_error = DBPArchive::ERR_LAYOUT; return; }
+			search.found.resize(entries);
+			if (entries) ar.SerializeBytes(&search.found[0], entries * sizeof(Neo98DbpEntry));
+			if (load) long_searches[number] = search;
+		}
+	}
+
+	// --- Long names --------------------------------------------------------
+	static const char* Placeholder() { return "NEOLFN~0"; }
+	struct Long
+	{
+		std::string shorts, longs; // below the root; `shorts` ends at the folder of a file that is not there
+		std::string last;          // the last name as it was given
+		Neo98DbpEntry entry;       // of the root: a folder
+		bool exists;
+	};
+	// Is a name of a program about the drive? It then becomes its parts below the root.
+	bool Mine(const std::string& given, std::vector<std::string>& parts) const
+	{
+		const bool letter = given.size() > 1 && given[1] == ':';
+		if (letter ? !Ours(given) : mem_readb(sda + 0x16) != drive) return false;
+		if (given.size() > 1 && LfnSeparator(given[0]) && LfnSeparator(given[1])) return false;
+		const char* s = given.c_str() + (letter ? 2 : 0);
+		parts.clear();
+		if (!LfnSeparator(*s)) parts = LfnSplit(Path(Text(cds)).c_str());
+		const std::vector<std::string> more = LfnSplit(s);
+		for (size_t i = 0; i != more.size(); i++)
+		{
+			std::string part = more[i];
+			if (part == "..") { if (!parts.empty()) parts.pop_back(); continue; }
+			// Dots and blanks at the end are no part of a name.
+			part.erase(part.find_last_not_of(". ") + 1);
+			if (!part.empty()) parts.push_back(part);
+		}
+		return true;
+	}
+	// Zero, or 2 when only the last name is not there, or 3.
+	unsigned Look(const std::vector<std::string>& parts, Long& out) const
+	{
+		out = Long();
+		out.entry.attributes = 0x10;
+		out.exists = true;
+		for (size_t i = 0; i != parts.size(); i++)
+		{
+			out.last = parts[i];
+			Neo98DbpEntry e;
+			if (!(out.entry.attributes & 0x10)) { out.exists = false; return 3; }
+			if (!Files().find(Files().owner, Join(out.shorts, parts[i].c_str()).c_str(), e))
+			{
+				out.exists = false;
+				return i + 1 == parts.size() ? 2 : 3;
+			}
+			out.entry = e;
+			out.shorts = Join(out.shorts, e.name);
+			out.longs = Join(out.longs, LfnLongOf(e).c_str());
+		}
+		return 0;
+	}
+	std::string Whole(const std::string& path) const { return std::string(1, (char)('A' + drive)) + ":\\" + path; }
+	// DOS shall do it, with this name.
+	unsigned Again(Bit16u function, const std::string& path)
+	{
+		const std::string name = Whole(path);
+		if (name.size() > 127) return 3;
+		LfnPut(((Bit32u)mem_readw(SegPhys(ss) + reg_sp + 2) << 4) + name_buffer, name, 128);
+		reg_ax = function;
+		return 0;
+	}
+	bool NextLong(LongSearch& search, Bit32u at)
+	{
+		while (search.next < search.found.size())
+		{
+			const Neo98DbpEntry& e = search.found[search.next++];
+			if ((e.attributes & ~search.allowed & 0x16) || (search.required & ~e.attributes & 0x3F)) continue;
+			// Times as DOSLFN gives them whatever SI asks for: DOS's date and
+			// time in the high half. Its own function 71A7h, which programs
+			// convert them with, takes no others.
+			LfnFindData(at, e, true);
+			for (int i = 0; i != 3; i++) { mem_writed(at + 8 + i * 8, mem_readd(at + 4 + i * 8)); mem_writed(at + 4 + i * 8, 0); }
+			reg_cx = 0;
+			return true;
+		}
+		return false;
+	}
+	std::vector<Neo98DbpEntry> MatchLong(const std::string& folder, const std::string& mask) const
+	{
+		std::vector<Neo98DbpEntry> found, all = Match(Join(folder, "*.*"), 0x37);
+		for (size_t i = 0; i != all.size(); i++)
+			if (LfnMatch(mask.c_str(), LfnLongOf(all[i]).c_str()) || LfnMatch(mask.c_str(), all[i].name)) found.push_back(all[i]);
+		return found;
+	}
+	enum Answer { Other, Done, AskDos };
+	// One INT 21h AH=71h.
+	Answer CallLong(unsigned& error)
+	{
+		error = 0;
+		new_name.clear();
+		if (!sda || !cds || !DBP_Neo98.share) return Other;
+		const Bit32u ds_dx = SegPhys(ds) + reg_dx, ds_si = SegPhys(ds) + reg_si, es_di = SegPhys(es) + reg_di;
+		const Bit8u function = reg_al;
+		std::vector<std::string> parts, target;
+		std::string mask, given;
+		Long file, to;
+		switch (function)
+		{
+		case 0x39: case 0x3A: case 0x3B: case 0x43: case 0xA0:
+			if (!Mine(given = LfnString(ds_dx), parts)) return Other;
+			break;
+		case 0x60: case 0x6C:
+			if (!Mine(given = LfnString(ds_si), parts)) return Other;
+			break;
+		case 0x41: case 0x4E: // perhaps with wildcards
+			given = LfnString(ds_dx);
+			if (function == 0x4E || reg_si == 1)
+			{
+				const size_t cut = given.find_last_of("\\/:");
+				mask = cut == std::string::npos ? given : given.substr(cut + 1);
+				given.erase(cut == std::string::npos ? 0 : cut + 1);
+			}
+			if (!Mine(given, parts)) return Other;
+			break;
+		case 0x47:
+			if ((reg_dl ? reg_dl - 1 : mem_readb(sda + 0x16)) != drive) return Other;
+			Mine(Whole(Path(Text(cds))), parts);
+			break;
+		case 0x4F: case 0xA1:
+			if (reg_bx < LongFirst || reg_bx > LongLast) return Other;
+			break;
+		case 0x56:
+		{
+			const bool from = Mine(LfnString(ds_dx), parts), into = Mine(LfnString(es_di), target);
+			if (!from && !into) return Other;
+			if (!from || !into) { error = 17; return Done; }
+			break;
+		}
+		default: return Other; // nothing about a drive, or nothing DOSLFN has either
+		}
+		const unsigned missing = Look(parts, file);
+		switch (function)
+		{
+		case 0x39:
+			if (missing != 2) { error = missing ? missing : 5; break; }
+			error = Files().create(Files().owner, Join(file.shorts, file.last.c_str()).c_str(), 0x10, true);
+			break;
+		case 0x3A: case 0x3B:
+			if (missing || !(file.entry.attributes & 0x10)) { error = 3; break; }
+			if ((error = Again((Bit16u)(function << 8), file.shorts))) break;
+			return AskDos;
+		case 0x41:
+			if (mask.empty())
+			{
+				if (missing) { error = missing; break; }
+				error = file.entry.attributes & 0x10 ? 5 : Files().remove(Files().owner, file.shorts.c_str(), false);
+				break;
+			}
+			{
+				if (missing) { error = 3; break; }
+				const std::vector<Neo98DbpEntry> found = MatchLong(file.shorts, mask);
+				bool any = false;
+				for (size_t i = 0; i != found.size() && !error; i++)
+				{
+					const unsigned a = found[i].attributes;
+					if ((a & 0x10) || (a & ~reg_cl & 0x06) || (reg_ch & ~a & 0x2F)) continue;
+					any = true;
+					error = Files().remove(Files().owner, Join(file.shorts, found[i].name).c_str(), false);
+				}
+				if (!any) error = 2;
+			}
+			break;
+		case 0x43:
+			if (missing) { error = missing; break; }
+			switch (reg_bl)
+			{
+			case 0: reg_ax = reg_cx = (Bit16u)file.entry.attributes; break;
+			case 1: error = Files().set_attributes(Files().owner, file.shorts.c_str(), reg_cx); break;
+			case 2: reg_ax = (Bit16u)file.entry.size; reg_dx = (Bit16u)(file.entry.size >> 16); break;
+			case 3: error = Files().set_time(Files().owner, file.shorts.c_str(), reg_di, reg_cx); break;
+			case 5: case 7: break; // the host keeps the other two times
+			case 4: case 6: case 8:
+				reg_di = (Bit16u)file.entry.date;
+				if (reg_bl != 6) reg_cx = (Bit16u)file.entry.time;
+				if (reg_bl == 8) reg_si = 0;
+				break;
+			default: error = 1;
+			}
+			break;
+		case 0x47: LfnPut(ds_si, missing ? Path(Text(cds)) : file.longs); break;
+		case 0x4E:
+		{
+			if (missing || !(file.entry.attributes & 0x10)) { error = 3; break; }
+			LongSearch search = { std::vector<Neo98DbpEntry>(), 0, reg_cl, reg_ch };
+			if ((reg_cl & 0x3F) == 8 || (reg_ch & 8)) // the name of the disk
+			{
+				search.found = Match("*.*", 8);
+				search.required &= 8;
+			}
+			else search.found = MatchLong(file.shorts, mask);
+			if (!NextLong(search, es_di)) { error = mask.find_first_of("*?") == std::string::npos ? 2 : 18; break; }
+			// A program need not finish a search: the oldest makes room.
+			if (++last_long > LongLast || last_long < LongFirst) last_long = LongFirst;
+			long_searches[last_long] = search;
+			reg_ax = last_long;
+			break;
+		}
+		case 0x4F: case 0xA1:
+		{
+			std::map<Bit16u, LongSearch>::iterator it = long_searches.find(reg_bx);
+			if (it == long_searches.end()) error = 6;
+			else if (function == 0xA1) long_searches.erase(it);
+			else if (!NextLong(it->second, es_di)) error = 18;
+			break;
+		}
+		case 0x56:
+		{
+			const unsigned gone = Look(target, to);
+			if (missing || parts.empty()) { error = missing ? missing : 5; break; }
+			if (gone == 3 || target.empty()) { error = 3; break; }
+			if (to.exists && to.shorts != file.shorts) { error = 5; break; } // the same file: another spelling
+			error = Files().rename(Files().owner, file.shorts.c_str(), Join(to.exists ? Folder(to.shorts) : to.shorts, to.last.c_str()).c_str());
+			break;
+		}
+		case 0x60:
+		{
+			std::string name;
+			if (reg_cl > 2) { error = 1; break; }
+			if (reg_cl && missing) { error = missing; break; }
+			for (size_t i = 0; i != parts.size(); i++) name = Join(name, parts[i].c_str());
+			LfnPut(es_di, Whole(reg_cl == 1 ? file.shorts : reg_cl == 2 ? file.longs : name));
+			break;
+		}
+		case 0x6C:
+			if (missing == 3) { error = 3; break; }
+			if (!missing && (file.entry.attributes & 0x10)) { error = 5; break; }
+			if (missing && (reg_dx & 0xF0) != 0x10) { error = 2; break; }
+			if ((error = Again(0x6C00, missing ? Join(file.shorts, Placeholder()) : file.shorts))) break;
+			if (missing) new_name = Join(file.shorts, file.last.c_str());
+			return AskDos;
+		case 0xA0:
+			for (unsigned i = 0; i != 6 && i != reg_cx; i++) mem_writeb(es_di + i, (Bit8u)"FAT32"[i]);
+			reg_ax = 0;
+			reg_bx = 0x4002; // the case of a name is kept, and long names
+			reg_cx = 255;
+			reg_dx = 260;
+			break;
+		}
+		return Done;
 	}
 
 	// One INT 2Fh AH=11h. False when it is not about the drive.
@@ -429,7 +702,13 @@ static struct Neo98Share
 		case 0x2E: // INT 21h AX=6C00h: open, replace or create
 		{
 			const Bit16u action = mem_readw(sda + SDA_EXT_ACTION), mode = mem_readw(sda + SDA_EXT_MODE);
-			if (Files().find(Files().owner, path.c_str(), e))
+			if (!new_name.empty() && path == Join(Folder(new_name), Placeholder()))
+			{
+				error = Create(es_di, new_name, argument & 0xFF, mode);
+				reg_cx = 2;
+				new_name.clear();
+			}
+			else if (Files().find(Files().owner, path.c_str(), e))
 			{
 				if ((action & 15) == 1) { error = Open(es_di, path, mode); reg_cx = 1; }
 				else if ((action & 15) == 2) { error = Create(es_di, path, argument & 0xFF, mode); reg_cx = 3; }
@@ -454,6 +733,26 @@ static Bitu DBP_Neo98ShareCall()
 	if (reg_ax == 0x4E01) { reg_al = neo98_share.Idle(); return CBRET_NONE; }
 	const Bit16u function = reg_ax;
 	unsigned error = 0;
+	if (reg_ah == 0x71)
+	{
+		const Neo98Share::Answer answer = neo98_share.CallLong(error);
+		if (neo98_share.trace) fprintf(stderr, "NEOSHARE %04X %s error=%u ax=%04X\n", function,
+			answer == Neo98Share::Other ? "other" : answer == Neo98Share::Done ? "ours" : "dos", error, reg_ax);
+		// NEOSHARE.COM says what follows its call.
+		if (answer != Neo98Share::Done) { mem_writew(stack, (Bit16u)(mem_readw(stack) + (answer == Neo98Share::Other ? 1 : 6))); return CBRET_NONE; }
+		if (error)
+		{
+			reg_ax = (Bit16u)error;
+			// COMMAND.COM asks INT 21h AH=59h for the reason.
+			mem_writew(neo98_share.sda + 4, (Bit16u)error);
+			mem_writeb(neo98_share.sda + 6, 3); // ask the person for another name
+			mem_writeb(neo98_share.sda + 7, error == 5 ? 3 : 8); // no right, or not found
+			mem_writeb(neo98_share.sda + 3, 3); // the network
+		}
+		const Bit16u flags = mem_readw(stack + 8);
+		mem_writew(stack + 8, (Bit16u)(error ? flags | FLAG_CF : flags & ~FLAG_CF));
+		return CBRET_NONE;
+	}
 	const bool ours = neo98_share.Call(error);
 	if (neo98_share.trace && neo98_share.sda)
 		fprintf(stderr, "NEOSHARE %04X %s error=%u ax=%04X cx=%04X name=%s\n", function, ours ? "ours" : "other", error, reg_ax, reg_cx,

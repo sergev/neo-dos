@@ -4,7 +4,8 @@
 
 A batch file works on H: as people do, with EMM386 and without: large files
 there and back, FC, append, rename, wildcards, folders with XCOPY, a program
-started from H:, attributes and times. The host then looks at the folder.
+started from H:, attributes and times; then the same with long names. The host
+looks at the folder afterwards.
 Also: the program in the repository is what its source makes; the prompt
 leaves the processor of the host alone; no folder, no drive.
 
@@ -19,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -53,6 +55,32 @@ C:
 IF EXIST H:\NONE.TXT COPY H:\NEW.TXT H:\WRONG.TXT
 IF NOT EXIST H:\TREE\ONE\TWO\DEEP.TXT COPY H:\NEW.TXT H:\WRONG.TXT
 COPY H:\TREE\ONE\TWO\DEEP.TXT+H:\NEW.TXT H:\SUM.TXT
+MD H:\LONG
+H:
+CD \LONG
+ECHO made> "Made by Echo.txt"
+ECHO more>> "Made by Echo.txt"
+MD "New Folder"
+CD "New Folder"
+CD > C:\LCD.TXT
+COPY "..\Made by Echo.txt" "A longer copy.txt"
+CD \
+COPY "H:\A long name.txt" "C:\From the host.txt"
+COPY "C:\From the host.txt" "H:\LONG\Back again.txt"
+REN "LONG\Back again.txt" "Renamed too.txt"
+COPY LONG\RENAME~1.TXT "LONG\by its alias.txt"
+MOVE "H:\LONG\by its alias.txt" "H:\LONG\New Folder\Moved here.txt"
+COPY LONG\*.txt "LONG\New Folder"
+DEL "LONG\New Folder\Made*.txt"
+MD "LONG\Not for long"
+RD "LONG\Not for long"
+IF EXIST "LONG\Not for long\NUL" COPY H:\NEW.TXT H:\WRONG.TXT
+IF NOT EXIST "LONG\Renamed too.txt" COPY H:\NEW.TXT H:\WRONG.TXT
+TYPE "LONG\No such file.txt"
+DIR LONG > C:\LDIR.TXT
+C:
+COPY C:\LCD.TXT H:\LCD.TXT
+COPY C:\LDIR.TXT H:\LDIR.TXT
 DIR H:\ > C:\DIR.TXT
 COPY C:\DIR.TXT H:\DIR.TXT
 CLS
@@ -118,11 +146,20 @@ def main():
             assert tree == {'TOP.TXT', 'EMPTY', 'ONE', 'ONE/TWO', 'ONE/TWO/DEEP.TXT'}, tree
             top = next(path for path in files['TREE2'].iterdir() if path.name.upper() == 'TOP.TXT')
             assert abs(top.stat().st_mtime - 900000000) <= 2, 'the time of a copied file is lost'
-            assert text('CD.TXT').strip() == 'H:\\TREE\\ONE' and 'Conventional' in text('MEM.TXT')
+            assert text('CD.TXT').strip() == 'H:\\tree\\one' and 'Conventional' in text('MEM.TXT')
             assert text('SUM.TXT').rstrip('\x1a') == 'deepold', repr(text('SUM.TXT'))
             assert 'WRONG.TXT' not in files and '.HIDDEN' in files, listing
             assert 'A long name.txt' in {path.name for path in shared.iterdir()}
             assert 'HIDDEN' not in text('DIR.TXT') and re.search(r'ALONGN~1 TXT', text('DIR.TXT')), text('DIR.TXT')
+            long = {str(path.relative_to(files['LONG'])): path for path in files['LONG'].rglob('*')}
+            assert set(long) == {'Made by Echo.txt', 'New Folder', 'Renamed too.txt', 'New Folder/A longer copy.txt',
+                                 'New Folder/Moved here.txt', 'New Folder/Renamed too.txt'}, sorted(long)
+            assert long['New Folder/A longer copy.txt'].read_text().split() == ['made', 'more']
+            assert long['Renamed too.txt'].read_text() == long['New Folder/Moved here.txt'].read_text() == 'long'
+            assert text('LCD.TXT').strip() == 'H:\\LONG\\New Folder', text('LCD.TXT')
+            today = time.strftime('%m[/-]%d[/-]%Y')
+            assert re.search(rf'RENAME~1 TXT +4 +{today} .*Renamed too\.txt', text('LDIR.TXT')), text('LDIR.TXT')
+            assert re.search(r'^\.\. +<DIR> .* \.\.\s*$', text('LDIR.TXT'), re.M), text('LDIR.TXT')
             return output
 
         def idle():
