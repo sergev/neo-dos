@@ -23,7 +23,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from native_app import build_dos_setup    # noqa: E402
+from native_app import build_dos_host    # noqa: E402
 from test_msdos_files import FILTER, build, call, sha    # noqa: E402
 
 NOWHERE = 'http://127.0.0.1:1/download/x'
@@ -126,7 +126,8 @@ def main():
 
         # The setup says it with an exit code of its own; the app asks then.
         environment = {**os.environ, 'NEODOS_URL': NOWHERE, 'NEODOS_HOME': str(folder / 'home')}
-        result = subprocess.run([str(build_dos_setup()), '--folder', str(folder / 'out')], env=environment, capture_output=True, text=True, timeout=60)
+        result = subprocess.run([str(build_dos_host()), '--install', '--folder', str(folder / 'out')], env=environment,
+                                capture_output=True, text=True, timeout=60)
         assert result.returncode == 3 and 'cannot be downloaded from 127.0.0.1' in result.stderr, result
         assert not (folder / 'home').exists() and not (folder / 'out').exists()
     print('MSDOS DOWNLOAD PASS')

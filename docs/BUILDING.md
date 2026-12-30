@@ -1,7 +1,18 @@
 # Building Neo-DOS
 
-Everything goes through one script, `build.py`, in the top folder of the
-repository. It fetches the dependencies, builds the two programs and packages them.
+Everything goes through the `Makefile` in the top folder of the repository:
+
+| Command | |
+| --- | --- |
+| `make` | builds `build/neo-dos` and the package |
+| `make run` | builds `build/neo-dos` and starts it |
+| `make test` | runs all tests |
+| `make app` | the same as `make` |
+| `make install` | makes the package and copies it to `/Applications`, on Linux to `/usr/local`; `APPLICATIONS=` and `PREFIX=` name other folders |
+| `make clean` | removes `build`; the installed MS-DOS in `~/.msdos` stays |
+
+Behind it is the script `build.py`, which fetches the dependencies, builds the
+program and packages it.
 
 ## What you need
 
@@ -15,23 +26,22 @@ brew install llvm lld sdl2
 **Linux:** a 64-bit x86 PC. On Ubuntu 24.04:
 
 ```sh
-sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev zlib1g-dev python3
+sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev zlib1g-dev python3 patchelf
 export NEODOS_LLVM_BIN=/usr/lib/llvm-18/bin
 ```
 
 ## Building and running
 
 ```sh
-python3 build.py                 # build/native-app/neo-dos and msdos-setup
-build/native-app/msdos-setup     # MS-DOS 7.1 into ~/.msdos; neo-dos also does it at its first start
-build/native-app/neo-dos
+make                             # build/neo-dos and the app
+build/neo-dos                    # the first start installs MS-DOS 7.1 into ~/.msdos
 ```
 
 The first build downloads DOSBox Pure at a pinned version, checks its hash and
 compiles it. Later builds only recompile what changed. The scripts need Python 3
 and none of its packages.
 
-Python only builds, packages and tests; the two programs do not need it.
+Python only builds, packages and tests; the program does not need it.
 [MSDOS-SETUP.md](MSDOS-SETUP.md) describes the setup and [MSDOS.md](MSDOS.md) the
 options of `neo-dos`. `NEODOS_HOME` names another folder than `~/.msdos`
 for the installed disk, its states and the downloaded images.
@@ -42,18 +52,16 @@ effect any more: `NEO98_LLVM_BIN` is `NEODOS_LLVM_BIN`, `NEO98_DOS_HOME` is
 `NEODOS_NET`, `NEO98_SIGN_IDENTITY` is `NEODOS_SIGN_IDENTITY`. The options
 `neo98_modem` and `neo98_network_card` are `modem` and `network_card`.
 
-`make`, `make test`, `make app`, `make install` and `make clean` are short forms;
-the `Makefile` says what each does.
-
 ## The app
 
 ```sh
-python3 build.py app    # build/Neo-DOS.app; Linux: build/Neo-DOS.AppDir and Neo-DOS-linux-x64.tar.gz
+make app                # build/Neo-DOS.app; Linux: build/Neo-DOS.AppDir and Neo-DOS-linux-x64.tar.gz
 ```
 
-The package carries the two programs, DOSBox Pure and SDL, and nothing of MS-DOS.
-On Linux making it needs `patchelf`, and
-`--appimage` makes an AppImage as well.
+The package carries the program, DOSBox Pure and SDL, and nothing of MS-DOS.
+On Linux making it needs `patchelf`; without it, `python3 build.py` builds only
+`build/neo-dos`.
+`python3 build.py app --appimage` makes an AppImage as well.
 
 A Mac app starts on the macOS its files were made for or a newer one. The
 libraries of Homebrew are made for the macOS of the machine that builds, so an
@@ -78,7 +86,7 @@ The tests are scripts of their own, `tools/test_*.py`. Those of MS-DOS:
 | `test_msdos_share.py`: the shared folder | skipped |
 
 ```sh
-python3 tools/test_public.py                 # all of them, four at a time
+make test                                    # all of them, four at a time
 python3 tools/test_public.py --only states   # those with this in their name
 python3 tools/test_msdos_boot.py             # one directly
 NEODOS_IMAGES=/path/to/disks python3 tools/test_msdos_setup.py

@@ -36,9 +36,9 @@ inline std::string DataFolder()
 
 struct Package
 {
-    std::string setup; // the program msdos-setup; empty when this one is in neither place
-    std::string home;  // the folder of c.vhd, its states and the settings
-    bool Found() const { return !setup.empty(); }
+    std::string program; // this program, which is the setup too; empty when it is in neither place
+    std::string home;    // the folder of c.vhd, its states and the settings
+    bool Found() const { return !program.empty(); }
     std::string Disk() const { return home + "/c.vhd"; }
 };
 // The machine's library tells where this program is, as it does for
@@ -50,16 +50,16 @@ inline Package Find()
 #ifdef __APPLE__
     uint32_t size = sizeof path;
     if (_NSGetExecutablePath(path, &size) || !realpath(path, real)) return package;
-    const char *const packaged = "/../Frameworks/libdosbox-pure.dylib", *const built = "/../dosbox-pure-host/lib/libdosbox-pure.dylib";
+    const char *const packaged = "/../Frameworks/libdosbox-pure.dylib", *const built = "/dosbox-pure-host/lib/libdosbox-pure.dylib";
 #else
     if (readlink("/proc/self/exe", path, sizeof path - 1) <= 0 || !realpath(path, real)) return package;
-    const char *const packaged = "/../lib/neo-dos/libdosbox-pure.so", *const built = "/../dosbox-pure-host/lib/libdosbox-pure.so";
+    const char *const packaged = "/../lib/neo-dos/libdosbox-pure.so", *const built = "/dosbox-pure-host/lib/libdosbox-pure.so";
 #endif
     std::string folder = real;
     folder.erase(folder.rfind('/'));
     if (!Exists(folder + packaged) && !Exists(folder + built)) return package;
     package.home = DataFolder();
-    package.setup = folder + "/msdos-setup";
+    package.program = real;
     return package;
 }
 inline void MakeFolders(const std::string &path)
@@ -111,7 +111,8 @@ inline bool RememberSharedFolder(const Package &package, const std::string &fold
     return rename((path + ".new").c_str(), path.c_str()) == 0;
 }
 
-// tools/msdos_setup.cpp on its way. Without an image it downloads the
+// This program again, as neo-dos --install (tools/msdos_setup.cpp): a process of
+// its own, which can be stopped or fail without the window. Without an image it downloads the
 // installation CD.
 class Setup
 {
@@ -120,7 +121,7 @@ class Setup
     bool Start(const Package &package, const std::vector<std::string> &images)
     {
         // The setup sees by itself whether an image is the CD or which disk.
-        std::vector<std::string> arguments = {package.setup, "--folder", package.home};
+        std::vector<std::string> arguments = {package.program, "--install", "--folder", package.home};
         arguments.insert(arguments.end(), images.begin(), images.end());
         std::vector<char *> argv;
         for (auto &item : arguments) argv.push_back(item.data());

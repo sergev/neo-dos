@@ -79,7 +79,7 @@ def main():
         assert result.returncode == 0 and 'Sanitizer' not in output and 'runtime error' not in output, f'{result.returncode}\n{output}'
         return output
 
-    checked = build_dos_tool(name='msdos-run-sanitized', sanitized=True)
+    checked = build_dos_tool(name='neo-test-sanitized', sanitized=True)
     left_out = []
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor() as pool:
         folder = Path(folder)

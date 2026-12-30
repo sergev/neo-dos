@@ -8,6 +8,7 @@
 #include "msdos_first_start.h"
 #include "msdos_menu.h"
 #include "msdos_script.h"
+#include "msdos_setup.h"
 #include "msdos_text.h"
 #include "../src/dos_vm_sound.h"
 #include "../src/usb_keys.h"
@@ -24,9 +25,11 @@ const char usage[] =
     "neo-dos [--disk IMAGE] [--disk-read-only IMAGE] [--floppy IMAGE]... [--cdrom IMAGE] [--share FOLDER | --no-share]\n"
     "          [--boot A|C] [--memory MB] [--machine NAME=VALUE]... [--scale N] [--no-network] [--fullscreen] [--verbose]\n"
     "neo-dos --state FOLDER | NAME | latest\n"
+    "neo-dos --install [--reset] [--folder FOLDER] [IMAGE [IMAGE]]\n"
     "Drive H: is the home folder, unless --share names another one.\n"
     "Without --disk it starts the installed disk; the first start downloads the installation CD and installs it.\n"
-    "--setup IMAGE installs from an image of the CD instead, or twice from the two installation disks.\n";
+    "--setup IMAGE installs from an image of the CD instead, or twice from the two installation disks.\n"
+    "--install only installs, without a window; --reset replaces the installed disk and everything on it.\n";
 
 bool verbose = false;
 void Log(const char *line)
@@ -782,6 +785,7 @@ class Window
 
 int main(int argc, char **argv)
 {
+    if (argc > 1 && !strcmp(argv[1], "--install")) return MsdosSetup(argc - 1, argv + 1);
     static Window window; // the sound of half a second and the launch are large
     auto &launch = window.launch;
     launch.memory_mb = 32;

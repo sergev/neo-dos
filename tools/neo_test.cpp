@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// MS-DOS without a window, for the setup and the tests: starts a machine from
+// MS-DOS without a window, for the tests: starts a machine from
 // a disk image and runs a script (tools/msdos_script.h) at its keyboard.
 //
-// msdos-run --boot A|C [--floppy|--floppy-read-only IMAGE] [--disk|--disk-read-only IMAGE]
+// neo-test --boot A|C [--floppy|--floppy-read-only IMAGE] [--disk|--disk-read-only IMAGE]
 //   [--cdrom IMAGE] [--share FOLDER] [--option NAME=VALUE] [--memory MB] [--seconds N] [--output PPM] STEP...
 //
 // --state FOLDER loads a saved state (tools/msdos_states.h) instead of starting

@@ -24,7 +24,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import msdos_images    # noqa: E402
-from native_app import build_dos_setup, build_dos_tool    # noqa: E402
+from native_app import build_dos_host, build_dos_tool    # noqa: E402
 
 PROMPT = 'Now you are in MS-DOS 7.10 prompt'
 
@@ -45,8 +45,8 @@ def main():
     binary = build_dos_tool()
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor() as pool:
         folder = Path(folder)
-        setup = str(build_dos_setup())
-        command = [setup, '--folder', str(folder / 'msdos71'), str(originals[1]), str(originals[0])]
+        setup = [str(build_dos_host()), '--install']
+        command = [*setup, '--folder', str(folder / 'msdos71'), str(originals[1]), str(originals[0])]
         environment = {**os.environ, 'NEODOS_HOME': str(folder / 'app'),
                        'NEODOS_URL': 'http://127.0.0.1:1/', 'NEODOS_COMMANDER_URL': 'http://127.0.0.1:1/'}
         first = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=200)
@@ -62,7 +62,7 @@ def main():
             shutil.copyfile(cd, kept / cd.name)
             if commander.is_file():
                 shutil.copyfile(commander, kept / commander.name)
-            again = subprocess.run([setup, '--folder', str(folder / 'cd')], env=environment, capture_output=True, text=True, timeout=200)
+            again = subprocess.run([*setup, '--folder', str(folder / 'cd')], env=environment, capture_output=True, text=True, timeout=200)
             assert again.returncode == 0 and 'not the version' not in again.stdout, again.stdout + again.stderr
             for number, path in enumerate(originals, 1):
                 assert msdos_images.package(cd, number) == msdos_images.package(path, number), f'the CD differs from disk {number}'
@@ -121,7 +121,7 @@ def main():
                            'DOSSHELL/DOSSHELL.COM': second['DOSSHELL/DOSSHELL.COM'],
                            'NEOSHARE.COM': (ROOT / 'tools/dos_guest/neoshare.com').read_bytes()}.items():
             assert msdos_images.mtools('mcopy', '-n', '-i', fresh, '::/DOS71/' + name, '-') == data, name
-        alone = subprocess.run([setup, '--folder', str(folder / 'alone'), str(originals[0])], env=environment, capture_output=True,
+        alone = subprocess.run([*setup, '--folder', str(folder / 'alone'), str(originals[0])], env=environment, capture_output=True,
                                text=True, timeout=200)
         assert alone.returncode == 0 and 'Without disk 2' in alone.stdout, alone.stdout + alone.stderr
         without = msdos_images.mtools('mdir', '-b', '-i', msdos_images.volume(msdos_images.unpack(folder / 'alone/c.vhd')), '::/DOS71').decode('cp437')
@@ -129,8 +129,8 @@ def main():
         # An older disk stays until a new one takes its place; a file that is no image changes nothing.
         (folder / 'other.img').write_bytes(bytes(1474560))
         before = disk.stat().st_ino
-        for arguments, code in ((('--reset', str(folder / 'other.img')), 1), (('--reset', *command[3:]), 0)):
-            result = subprocess.run([*command[:3], *arguments], env=environment, capture_output=True, text=True, timeout=200)
+        for arguments, code in ((('--reset', str(folder / 'other.img')), 1), (('--reset', *command[4:]), 0)):
+            result = subprocess.run([*command[:4], *arguments], env=environment, capture_output=True, text=True, timeout=200)
             assert result.returncode == code and (disk.stat().st_ino == before) == bool(code), result
     assert hashes == [hashlib.sha256(path.read_bytes()).hexdigest() for path in originals], 'an original disk was written'
     if '-v' in sys.argv:

@@ -6,7 +6,7 @@ four parts: the machine, the window, the setup, and the helpers that connect
 MS-DOS with the host.
 
 ```text
- neo-dos / Neo-DOS.app  -- first start -->  msdos-setup
+ neo-dos / Neo-DOS.app  -- first start -->  neo-dos --install
           |                                          |
  window: tools/neo_dos.cpp          no window: tools/msdos_setup.cpp
           |                                          |
@@ -51,7 +51,7 @@ and mouse, all with SDL. The menu bar and the dialogs of the Mac are in
 `tools/msdos_menu_mac.mm` and `tools/msdos_dialogs_mac.mm`. Linux has the keys
 instead of a menu, and `zenity` or `kdialog` for its dialogs.
 
-`tools/msdos_run.cpp` is the same machine without a window. It works through a
+`tools/neo_test.cpp` is the same machine without a window. It works through a
 list of steps, such as waiting for a text, typing, or changing a disk. Most
 tests use it. The steps are in `tools/msdos_script.h`, and the setup uses them too.
 
@@ -66,9 +66,10 @@ the installer would. MS-DOS itself, started from a copy of the boot disk there,
 writes the boot records. The finished disk has to start once before it is used.
 [docs/MSDOS-SETUP.md](docs/MSDOS-SETUP.md) describes each step.
 
-`tools/msdos_app.py` packages the window and the setup as an app;
+`tools/msdos_app.py` packages the program as an app;
 `tools/msdos_first_start.h` finds the installed disk, in the app and in a checkout,
-and runs the setup as a process of its own at the first start. Exit code 3 means
+and at the first start runs the setup, `neo-dos --install`, as a process of its
+own: it can be stopped or fail without the window. Exit code 3 means
 that the download failed; the window then asks for an image. Python only builds,
 packages and tests.
 

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Build Neo-DOS, MS-DOS 7.1 on macOS ARM64 or Linux x64.
 
-    python3 build.py         build/native-app/neo-dos, the window, and msdos-setup, the installation
+    python3 build.py         build/neo-dos, the window and the setup
     python3 build.py app     the package: build/Neo-DOS.app; Linux: build/Neo-DOS.AppDir and a .tar.gz
 
 docs/BUILDING.md. The scripts import tools/build_env.py, not this file.
@@ -29,8 +29,7 @@ def main():
             import msdos_app
             msdos_app.package(not arguments.no_build, arguments.appimage)
         else:
-            from native_app import build_dos_host, build_dos_setup
-            build_dos_setup()
+            from native_app import build_dos_host
             print(f'MS-DOS: {build_dos_host()}')
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         print(f'Neo-DOS: {error}', file=sys.stderr)

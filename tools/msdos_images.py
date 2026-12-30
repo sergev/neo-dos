@@ -161,7 +161,7 @@ def pack(raw, disk, block=1 << 21):
 
 
 def add(disk, files):
-    """More files for the VHD of msdos-setup, {'T.BAT': bytes}."""
+    """More files for the VHD of the setup, {'T.BAT': bytes}."""
     raw = unpack(disk)
     for name, data in files.items():
         mtools('mcopy', '-o', '-i', volume(raw), '-', '::/' + name, data=data)
@@ -170,16 +170,17 @@ def add(disk, files):
 
 
 def volume(disk):
-    """The partition of a disk of msdos-setup, unpacked, for the -i of mtools."""
+    """The partition of a disk of the setup, unpacked, for the -i of mtools."""
     return f'{disk}@@{2048 * 512}'
 
 
 def installed(folder, extra=None):
-    """The disk msdos-setup makes in `folder` from the two installation disks, without Volkov
+    """The disk neo-dos --install makes in `folder` from the two installation disks, without Volkov
     Commander; `extra` are more files for it, {'T.BAT': bytes}."""
-    from native_app import build_dos_setup
+    from native_app import build_dos_host
     folder = Path(folder)
-    result = subprocess.run([str(build_dos_setup()), '--folder', str(folder), *map(str, disks())], capture_output=True, text=True, timeout=200,
+    result = subprocess.run([str(build_dos_host()), '--install', '--folder', str(folder), *map(str, disks())],
+                            capture_output=True, text=True, timeout=200,
                             env={**os.environ, 'NEODOS_HOME': str(folder / 'app'), 'NEODOS_COMMANDER_URL': 'http://127.0.0.1:1/'})
     if result.returncode:
         raise RuntimeError(result.stdout + result.stderr)

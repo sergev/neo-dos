@@ -56,7 +56,7 @@ brew install llvm lld sdl2
 On Ubuntu 24.04:
 
 ```sh
-sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev zlib1g-dev python3
+sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev zlib1g-dev python3 patchelf
 export NEODOS_LLVM_BIN=/usr/lib/llvm-18/bin
 ```
 
@@ -65,19 +65,19 @@ Then on both:
 ```sh
 git clone https://github.com/sergev/neo-dos.git
 cd neo-dos
-python3 build.py
-build/native-app/neo-dos
+make
+make run
 ```
 
 The build takes a while the first time. The first start of `neo-dos` installs
-MS-DOS into `~/.msdos/c.vhd`. To install from your own image, run
-`build/native-app/msdos-setup dos71cd.iso` before it. [docs/MSDOS-SETUP.md](docs/MSDOS-SETUP.md)
+MS-DOS into `~/.msdos/c.vhd`. To install from your own image, start
+it with `build/neo-dos --setup dos71cd.iso`. [docs/MSDOS-SETUP.md](docs/MSDOS-SETUP.md)
 says what the setup does.
 
 ## Using Neo-DOS
 
 ```sh
-cd build/native-app
+cd build
 ./neo-dos                                   # the installed disk
 ./neo-dos --share ~/dosfiles                # drive H: is this folder, not your home
 ./neo-dos --floppy disk1.img --floppy disk2.img
@@ -106,13 +106,15 @@ the network, the speed of the machine and disk images.
 
 ## Building the app
 
-`python3 build.py app` makes `build/Neo-DOS.app`, on Linux
-`build/Neo-DOS.AppDir` and a `.tar.gz` of it. The app needs no Homebrew, no
+`make` also makes `build/Neo-DOS.app`, on Linux `build/Neo-DOS.AppDir` and a
+`.tar.gz` of it. `make install` copies the app to
+`/Applications`, on Linux the program to `/usr/local`; `make install PREFIX=~/.local`
+needs no root there. The app needs no Homebrew, no
 Python and no checkout on the computer where it runs. Its first start
 downloads the installation CD, or asks for an image of it when it cannot,
 and installs MS-DOS.
 
-[docs/BUILDING.md](docs/BUILDING.md) has the details and the tests, and
+[docs/BUILDING.md](docs/BUILDING.md) has the details and the tests (`make test`), and
 [ARCHITECTURE.md](ARCHITECTURE.md) explains how Neo-DOS works inside.
 
 ## Limits

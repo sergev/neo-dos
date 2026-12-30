@@ -4,8 +4,9 @@
 disk image. [MSDOS-SETUP.md](MSDOS-SETUP.md) says how to make that image.
 
 ```sh
-cd build/native-app                        # after python3 build.py
+cd build                                   # after make
 ./neo-dos                                  # the installed disk; the first start installs it
+./neo-dos --install                        # only install, without a window
 ./neo-dos --floppy game1.img --floppy game2.img
 ./neo-dos --cdrom game.iso
 ./neo-dos --share ~/dosfiles               # drive H: is this folder, not your home
@@ -19,7 +20,7 @@ Its own DOS only loads the boot sector.
 
 ## The app
 
-`python3 build.py app` makes `build/Neo-DOS.app`, on Linux
+`make` makes `build/Neo-DOS.app`, on Linux
 `build/Neo-DOS.AppDir` and a `.tar.gz` of it. It needs no Homebrew, no Python
 and no checkout on the computer where it runs. The first start
 downloads the installation CD from WinWorld and installs MS-DOS from it
@@ -155,7 +156,7 @@ speed give DOSBox Pure's number of it: `--machine cycles=7800` is a 386 of
 | `tools/neo_dos.cpp`, `tools/msdos_menu*` | The window, keyboard, mouse, sound and the Mac's menu bar |
 | `src/dos_vm.h`, `tools/host_dos_vm.cpp` | The machine as the host sees it; `Launch::boot_drive` starts it from a disk |
 | `tools/dosbox_pure_boot.inc` | The core's side: disks, IDE controllers, restart and power off |
-| `tools/msdos_run.cpp`, `tools/msdos_script.h` | The machine without a window, for the tests; the setup works through the same steps |
+| `tools/neo_test.cpp`, `tools/msdos_script.h` | The machine without a window, for the tests; the setup works through the same steps |
 | `tools/dos_guest/neoshare.*`, `tools/dosbox_pure_share.inc`, `tools/msdos_share.h` | The shared folder |
 | `tools/host_ethernet.h`, `tools/host_modem.h` | The router behind the network card, and the modem |
 | `tools/msdos_states.h` | Saved states |

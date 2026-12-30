@@ -74,7 +74,7 @@ PICTURE = bytes.fromhex('b81300cd10b800a08ec031ffb900fa89f830e0aae2f9b400cd16b80
 
 
 def main():
-    plain = build_dos_tool(name='msdos-run-sanitized', sanitized=True)
+    plain = build_dos_tool(name='neo-test-sanitized', sanitized=True)
 
     def run(binary, *arguments, code=0):
         result = subprocess.run([str(binary), '--seconds', '25', *map(str, arguments)], capture_output=True, text=True, errors='replace',

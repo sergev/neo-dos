@@ -28,7 +28,6 @@ import app_bundle    # noqa: E402
 
 BUILD = ROOT / 'build'
 IDENTIFIER = 'io.github.sergev.neo-dos'
-PROGRAMS = ('neo-dos', 'msdos-setup')
 DESCRIPTION = 'MS-DOS 7.1 in a window'
 # The prompt on a black screen, the letters on a grid of 5x7.
 LETTERS = {'C': ('.####', '#....', '#....', '#....', '#....', '#....', '.####'),
@@ -62,16 +61,14 @@ def draw_icon(path, size=2048):
     canvas.png(path)
 
 
-def binaries(build):
-    from native_app import build_dos_host, build_dos_setup
+def binary(build):
+    from native_app import build_dos_host
     if build:
         build_dos_host()
-        build_dos_setup()
-    paths = [BUILD / 'native-app' / name for name in PROGRAMS]
-    for path in paths:
-        if not path.is_file():
-            raise RuntimeError(f'{path} is missing; run python3 build.py first')
-    return paths
+    path = BUILD / 'neo-dos'
+    if not path.is_file():
+        raise RuntimeError(f'{path} is missing; run python3 build.py first')
+    return path
 
 
 def copy_licenses(folder):
@@ -113,36 +110,33 @@ def sign(path, program=False):
 
 def build_mac(build=True, target=BUILD / 'Neo-DOS.app'):
     from build_dosbox_pure import core_dylib
-    built = binaries(build)
+    built = binary(build)
     staging = target.with_name(target.name + '.new')
     shutil.rmtree(staging, ignore_errors=True)
     contents = staging / 'Contents'
     macos, frameworks, resources = contents / 'MacOS', contents / 'Frameworks', contents / 'Resources'
     for folder in (macos, frameworks, resources):
         folder.mkdir(parents=True)
-    programs = [macos / path.name for path in built]
-    for source, program in zip(built, programs):
-        shutil.copyfile(source, program)
-        program.chmod(0o755)
-    # The machine is opened with dlopen, so otool does not name it. msdos-setup needs no other library.
-    _, renames = app_bundle.collect_libraries(built[0], frameworks, extra=[(core_dylib(), 'libdosbox-pure.dylib')])
-    renames = {(programs[0] if consumer == built[0] else consumer): changes for consumer, changes in renames.items()}
-    app_bundle.fix_install_names(programs[0], frameworks, renames)
+    program = macos / built.name
+    shutil.copyfile(built, program)
+    program.chmod(0o755)
+    # The machine is opened with dlopen, so otool does not name it.
+    _, renames = app_bundle.collect_libraries(built, frameworks, extra=[(core_dylib(), 'libdosbox-pure.dylib')])
+    renames = {(program if consumer == built else consumer): changes for consumer, changes in renames.items()}
+    app_bundle.fix_install_names(program, frameworks, renames)
     copy_licenses(resources)
     app_bundle.build_icon(resources / 'Neo-DOS.icns', target.with_name(target.name + '.icon'), draw=draw_icon)
     with (contents / 'Info.plist').open('wb') as output:
         plistlib.dump(info_plist(app_bundle.release_version(), app_bundle.revision(), app_bundle.app_minimum(contents)), output)
     (contents / 'PkgInfo').write_bytes(b'APPL????')
-    for program in programs:
-        subprocess.run(['strip', '-S', '-x', str(program)], check=True, capture_output=True)
-    outside = [f'{path.name}: {name}' for path in [*programs, *frameworks.iterdir()] for name in app_bundle.dependencies(path)
+    subprocess.run(['strip', '-S', '-x', str(program)], check=True, capture_output=True)
+    outside = [f'{path.name}: {name}' for path in [program, *frameworks.iterdir()] for name in app_bundle.dependencies(path)
                if not name.startswith((*app_bundle.SYSTEM_PREFIXES, '@rpath/'))]
     if outside:
         raise RuntimeError('Libraries outside the bundle: ' + ', '.join(outside))
     for path in sorted(resources.rglob('*')) + sorted(frameworks.iterdir()):
         if path.is_file() and not path.is_symlink() and path.read_bytes()[:4] in (b'\xcf\xfa\xed\xfe', b'\xca\xfe\xba\xbe'):
             sign(path)
-    sign(programs[1], program=True)
     sign(staging, program=True)
     subprocess.run(['codesign', '--verify', '--deep', '--strict', str(staging)], check=True)
     shutil.rmtree(target, ignore_errors=True)
@@ -174,19 +168,18 @@ def build_linux(build=True, image=False, target=BUILD / 'Neo-DOS.AppDir'):
     from native_app import native_x64
     if not native_x64():
         raise RuntimeError('The Linux package requires Linux x86_64.')
-    built = binaries(build)
+    built = binary(build)
     staging = target.with_name(target.name + '.new')
     shutil.rmtree(staging, ignore_errors=True)
     folder, libraries = staging / 'usr/bin', staging / 'usr/lib/neo-dos'
     for path in (folder, libraries):
         path.mkdir(parents=True)
-    programs = [folder / path.name for path in built]
-    for source, program in zip(built, programs):
-        shutil.copy2(source, program)
-        subprocess.run(['strip', '--strip-unneeded', str(program)], check=True)
+    program = folder / built.name
+    shutil.copy2(built, program)
+    subprocess.run(['strip', '--strip-unneeded', str(program)], check=True)
     core = libraries / 'libdosbox-pure.so'
     shutil.copy2(core_dylib(), core)
-    app_bundle.bundle_libraries([*programs, core], libraries)
+    app_bundle.bundle_libraries([program, core], libraries)
     copy_licenses(staging)
     launcher = staging / 'AppRun'
     launcher.write_text('#!/bin/sh\nset -eu\nbundle=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\n'

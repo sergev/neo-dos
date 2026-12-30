@@ -39,7 +39,7 @@ def floppy(path):
 
 
 def main():
-    binary = build_dos_tool(name='msdos-run-sanitized', sanitized=True)
+    binary = build_dos_tool(name='neo-test-sanitized', sanitized=True)
 
     def run(*arguments):
         result = subprocess.run([str(binary), '--seconds', '20', *map(str, arguments)], capture_output=True, text=True,

@@ -2,7 +2,7 @@
 // A person at the keyboard of a machine that runs MS-DOS, as a script: wait
 // for a text on the screen, type, change a disk. The unattended setup
 // (tools/msdos_setup.cpp) and the tests (tools/test_msdos_*.py) drive the
-// machine with it through tools/msdos_run.cpp, without a window.
+// machine with it through tools/neo_test.cpp, without a window.
 #pragma once
 #include "msdos_states.h"
 #include <chrono>

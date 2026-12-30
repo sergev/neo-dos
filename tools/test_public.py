@@ -61,10 +61,9 @@ def main():
         return 0
     if not selected:
         parser.error('no test matches --only')
-    from native_app import build_dos_host, build_dos_setup, build_dos_tool
+    from native_app import build_dos_host, build_dos_tool
     build_dos_tool()
-    build_dos_tool(name='msdos-run-sanitized', sanitized=True)
-    build_dos_setup()
+    build_dos_tool(name='neo-test-sanitized', sanitized=True)
     build_dos_host()
     build_dos_host(sanitized=True)
     logs = build_env.output_directory('public-tests')

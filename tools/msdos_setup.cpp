@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Install MS-DOS 7.1 from its installation CD into a disk image.
 //
-//   msdos-setup
-//   msdos-setup dos71cd.iso
-//   msdos-setup disk1.img disk2.img
+//   neo-dos --install
+//   neo-dos --install dos71cd.iso
+//   neo-dos --install disk1.img disk2.img
 //
 // Without an image it downloads the CD (tools/msdos_download.h) and keeps it in
 // ~/.msdos/images, for the next setup. The two installation disks have the
@@ -14,8 +14,9 @@
 // default answers, but nobody has to answer: the files come out of the packages
 // on the CD, and MS-DOS itself, started once from a copy of its boot disk, writes
 // the boot records with the installer's own programs. Then the new disk starts
-// once as a check. The images are only read. The window runs this program at
-// its first start (tools/msdos_first_start.h) and reads the lines it prints.
+// once as a check. The images are only read. At its first start
+// the window runs this as a process of its own (tools/msdos_first_start.h) and
+// reads the lines it prints.
 // docs/MSDOS-SETUP.md.
 //
 // Exit code: 0 installed, 1 not, 2 wrong options, 3 the download failed.
@@ -24,6 +25,7 @@
 #include "msdos_fat.h"
 #include "msdos_first_start.h"
 #include "msdos_script.h"
+#include "msdos_setup.h"
 #include <random>
 #include <thread>
 
@@ -37,8 +39,8 @@ namespace fs = std::filesystem;
 const unsigned char neoshare[] = {
 #include "neoshare.inc"
 };
-const char usage[] = "msdos-setup [--reset] [--folder FOLDER] [IMAGE [IMAGE]]\n"
-                     "Installs MS-DOS 7.1 as c.vhd in FOLDER, by default where neo-dos looks for it. IMAGE is the installation CD,\n"
+const char usage[] = "neo-dos --install [--reset] [--folder FOLDER] [IMAGE [IMAGE]]\n"
+                     "Installs MS-DOS 7.1 as c.vhd in FOLDER, by default where the window looks for it. IMAGE is the installation CD,\n"
                      "or its two installation disks; without one the CD is downloaded. --reset replaces the installed disk and\n"
                      "everything on it.\n";
 
@@ -473,7 +475,7 @@ void Setup(std::vector<string> paths, bool reset, const string &folder)
 }
 } // namespace
 
-int main(int argc, char **argv)
+int MsdosSetup(int argc, char **argv)
 {
     string folder = MsdosApp::Find().home;
     std::vector<string> images;
@@ -498,7 +500,7 @@ int main(int argc, char **argv)
     {
         fprintf(stderr, "Neo-DOS: %s\n", error.what());
         if (isatty(STDERR_FILENO)) // the window has a dialog for it
-            fprintf(stderr, "Give the image of the CD, msdos-setup dos71cd.iso, or those of the two disks, msdos-setup disk1.img disk2.img\n");
+            fprintf(stderr, "Give the image of the CD, neo-dos --install dos71cd.iso, or those of the two disks, neo-dos --install disk1.img disk2.img\n");
         result = 3;
     }
     catch (const std::exception &error)

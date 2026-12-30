@@ -3,21 +3,21 @@
 Neo-DOS starts the unofficial MS-DOS 7.1, the DOS under Windows 98, from a disk
 image, which it makes from the installation CD. Neo-DOS contains nothing
 of it; the setup downloads it. The app does all this at its first start
-([MSDOS.md](MSDOS.md)), and so does `neo-dos` in a checkout. The program that does
-it can also be started alone:
+([MSDOS.md](MSDOS.md)), and so does `neo-dos` in a checkout. With
+`--install` it only installs, without a window:
 
 ```sh
-python3 build.py
-cd build/native-app
-./msdos-setup
-./msdos-setup dos71cd.iso              # from your own image
-./msdos-setup disk1.img disk2.img      # from the two installation disks, in any order
+make
+cd build
+./neo-dos --install
+./neo-dos --install dos71cd.iso              # from your own image
+./neo-dos --install disk1.img disk2.img      # from the two installation disks, in any order
 ```
 
 The result is `~/.msdos/c.vhd`, a FAT32 disk of 2 GB that takes a few
 megabytes on the host until it fills. Your own images are only read. An
-installed disk is replaced only with `--reset`, and every file on it is lost.
-`--folder` names another folder for it.
+installed disk is replaced only with `--install --reset`, and every file on it is lost.
+`--folder` after `--install` names another folder for it.
 
 ## The disk image
 
@@ -47,7 +47,7 @@ with the pinned SHA-256. The image stays as `dos71cd.iso` in
 so the site is asked only once; a missing or damaged image is downloaded again.
 
 When no mirror sends the archive, the app says why and asks for your image.
-`msdos-setup` ends with the reason and exit code 3; give it an image then.
+`neo-dos --install` ends with the reason and exit code 3; give it an image then.
 
 The libcurl of the system does the transfer, only over HTTPS and with the
 certificates of the system. macOS has one, and so do most Linux desktops; without
@@ -106,5 +106,5 @@ With `dos71cd.iso` and `vc-4.05.zip` beside them, `test_msdos_setup.py` and `tes
 install from the CD, and the first tries Volkov Commander.
 `test_msdos_app.py` packages the app and starts it with an empty home; without
 the disks it only checks the package.
-`tools/msdos_run.cpp` starts the machine without a window and works through a
+`tools/neo_test.cpp` starts the machine without a window and works through a
 list of steps: wait for a text, type, change a disk.

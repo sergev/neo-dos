@@ -1,10 +1,12 @@
 #
 # make
-# make all      -- build everything
+# make all      -- build everything: build/neo-dos and the package
+#
+# make run      -- build and start build/neo-dos; the first start installs MS-DOS
 #
 # make test     -- run all tests
 #
-# make app      -- make the package: build/Neo-DOS.app, on Linux build/Neo-DOS.AppDir
+# make app      -- same as make all; the package is build/Neo-DOS.app, on Linux build/Neo-DOS.AppDir
 #
 # make install  -- install Neo-DOS.app to /Applications, on Linux the programs to /usr/local
 #
@@ -14,10 +16,13 @@ PYTHON       = python3
 PREFIX       = /usr/local
 APPLICATIONS = /Applications
 
-.PHONY: all test app install clean
+.PHONY: all run test app install clean
 
-all:
+all: app
+
+run:
 	$(PYTHON) build.py
+	build/neo-dos
 
 test:
 	$(PYTHON) tools/test_public.py
