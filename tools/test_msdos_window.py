@@ -100,6 +100,7 @@ def main():
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor() as pool:
         folder = Path(folder)
         environment['HOME'] = str(folder)  # drive H:, not the folder of the person
+        environment['NEO98_DOS_HOME'] = str(folder / 'app')  # nor the installed disk
         disk = floppy(folder / 'own.img')
         space = typed(' ')
         jobs = [pool.submit(run, folder, 'own', [f'expect {HELLO}', *space, 'wait 1000', f'expect {HELLO}', *space, 'wait 20000'],

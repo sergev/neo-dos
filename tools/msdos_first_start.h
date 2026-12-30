@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The packaged MS-DOS window (tools/msdos_app.py): where its parts and its
-// disk are, what it remembers, and the setup it runs at the first start. A
-// program from the build folder has no package beside it; there the command
-// line says everything (neo.py run).
+// Where the MS-DOS window has its disk, what it remembers, and the setup it runs
+// at the first start: in the package (tools/msdos_app.py) and in the build
+// folder.
 #pragma once
 #include <cerrno>
 #include <climits>
@@ -27,13 +26,28 @@ namespace MsdosApp
 {
 inline bool Exists(const std::string &path) { return access(path.c_str(), F_OK) == 0; }
 
+// Where the packaged app has its data. The downloaded images are always there.
+inline std::string DataFolder()
+{
+    const char *home = getenv("HOME"), *chosen = getenv("NEO98_DOS_HOME");
+    if (chosen && *chosen) return chosen;
+#ifdef __APPLE__
+    return std::string(home ? home : "") + "/Library/Application Support/Neo-DOS";
+#else
+    const char *data = getenv("XDG_DATA_HOME");
+    return (data && *data ? std::string(data) : std::string(home ? home : "") + "/.local/share") + "/neo-dos";
+#endif
+}
+
 struct Package
 {
-    std::string script, runner, toolkit; // the setup; empty without a package
-    std::string home;                    // the folder of c.img, its states and the settings
-    bool Found() const { return !script.empty(); }
+    std::string setup; // the program msdos-setup; empty when this one is in neither place
+    std::string home;  // the folder of c.img, its states and the settings
+    bool Found() const { return !setup.empty(); }
     std::string Disk() const { return home + "/c.img"; }
 };
+// The machine's library tells where this program is, as it does for
+// tools/host_dos_vm.cpp.
 inline Package Find()
 {
     Package package;
@@ -41,28 +55,18 @@ inline Package Find()
 #ifdef __APPLE__
     uint32_t size = sizeof path;
     if (_NSGetExecutablePath(path, &size) || !realpath(path, real)) return package;
-    const std::string resources = "/../Resources/setup/tools/setup_msdos.py", tools = "/../Resources/toolkit";
+    const char *const packaged = "/../Frameworks/libdosbox-pure.dylib", *const built = "/../dosbox-pure-host/lib/libdosbox-pure.dylib";
 #else
     if (readlink("/proc/self/exe", path, sizeof path - 1) <= 0 || !realpath(path, real)) return package;
-    const std::string resources = "/../share/neo98/setup/tools/setup_msdos.py", tools = "/../lib/neo98/toolkit";
+    const char *const packaged = "/../lib/neo98/libdosbox-pure.so", *const built = "/../dosbox-pure-host/lib/libdosbox-pure.so";
 #endif
     std::string folder = real;
     folder.erase(folder.rfind('/'));
-    if (!Exists(folder + resources)) return package;
-    package.script = folder + resources;
-    package.runner = folder + "/msdos-run";
-    package.toolkit = folder + tools;
-    const char *home = getenv("HOME"), *chosen = getenv("NEO98_DOS_HOME");
-    if (chosen && *chosen) package.home = chosen;
-    else
-    {
-#ifdef __APPLE__
-        package.home = std::string(home ? home : "") + "/Library/Application Support/Neo-DOS";
-#else
-        const char *data = getenv("XDG_DATA_HOME");
-        package.home = (data && *data ? std::string(data) : std::string(home ? home : "") + "/.local/share") + "/neo-dos";
-#endif
-    }
+    const char *chosen = getenv("NEO98_DOS_HOME");
+    if (Exists(folder + packaged) || (chosen && *chosen && Exists(folder + built))) package.home = DataFolder();
+    else if (Exists(folder + built)) package.home = folder.substr(0, folder.rfind('/')) + "/msdos71";
+    else return package;
+    package.setup = folder + "/msdos-setup";
     return package;
 }
 inline void MakeFolders(const std::string &path)
@@ -114,31 +118,20 @@ inline bool RememberSharedFolder(const Package &package, const std::string &fold
     return rename((path + ".new").c_str(), path.c_str()) == 0;
 }
 
-// tools/setup_msdos.py on its way. Everything it needs is in the package, except
-// the installation CD: without an image it downloads that.
+// tools/msdos_setup.cpp on its way. Without an image it downloads the
+// installation CD.
 class Setup
 {
   public:
     ~Setup() { Stop(); }
     bool Start(const Package &package, const std::vector<std::string> &images)
     {
-        std::vector<std::string> arguments = {package.toolkit + "/python/bin/python3", "-E", "-s", "-B", "-X", "utf8", package.script,
-                                              "--runner", package.runner, "--folder", package.home};
         // The setup sees by itself whether an image is the CD or which disk.
-        for (size_t i = 0; i < images.size() && i < 2; ++i)
-        {
-            arguments.push_back(i ? "--floppy2" : "--floppy1");
-            arguments.push_back(images[i]);
-        }
-        const char *path = getenv("PATH");
-        std::vector<std::string> variables = {"PATH=" + package.toolkit + "/bin:" + (path ? path : "/usr/bin:/bin")};
-        for (char **item = environ; *item; ++item)
-            if (strncmp(*item, "PATH=", 5)) variables.push_back(*item);
-        std::vector<char *> argv, envp;
+        std::vector<std::string> arguments = {package.setup, "--folder", package.home};
+        arguments.insert(arguments.end(), images.begin(), images.end());
+        std::vector<char *> argv;
         for (auto &item : arguments) argv.push_back(item.data());
-        for (auto &item : variables) envp.push_back(item.data());
         argv.push_back(nullptr);
-        envp.push_back(nullptr);
         int ends[2];
         if (pipe(ends)) return false;
         for (const int end : ends) fcntl(end, F_SETFD, FD_CLOEXEC);
@@ -148,7 +141,7 @@ class Setup
         posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0);
         posix_spawn_file_actions_adddup2(&actions, ends[1], 1);
         posix_spawn_file_actions_adddup2(&actions, ends[1], 2);
-        const int failed = posix_spawn(&child, argv[0], &actions, nullptr, argv.data(), envp.data());
+        const int failed = posix_spawn(&child, argv[0], &actions, nullptr, argv.data(), environ);
         posix_spawn_file_actions_destroy(&actions);
         close(ends[1]);
         output = ends[0];
@@ -190,7 +183,7 @@ class Setup
         output = -1;
     }
     bool done = false;
-    bool no_disks = false; // the download failed (NO_DISKS in setup_msdos.py)
+    bool no_disks = false; // the download failed (exit code 3)
     std::string error;
 
   private:

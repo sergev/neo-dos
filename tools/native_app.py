@@ -158,6 +158,19 @@ def build_dos_tool(source='msdos_run.cpp', name='msdos-run', *, sanitized=False,
     return binary
 
 
+def build_dos_setup(*, sanitized=False):
+    """build/native-app/msdos-setup (tools/msdos_setup.cpp), with NEOSHARE.COM in it."""
+    generated = ROOT / 'build/generated/neoshare.inc'
+    text = ','.join(map(str, (ROOT / 'tools/dos_guest/neoshare.com').read_bytes())) + '\n'
+    if not generated.is_file() or generated.read_text() != text:
+        generated.parent.mkdir(parents=True, exist_ok=True)
+        temporary = generated.with_name(f'{generated.name}.{os.getpid()}.tmp')
+        temporary.write_text(text)
+        os.replace(temporary, generated)
+    return build_dos_tool('msdos_setup.cpp', 'msdos-setup-sanitized' if sanitized else 'msdos-setup', sanitized=sanitized,
+                          compile_flags=['-I', str(generated.parent)], link_flags=['-lz'])
+
+
 def build_dos_host(*, sanitized=False):
     """build/native-app/neo-dos, the window of MS-DOS (tools/neo_dos.cpp)."""
     cflags = subprocess.check_output(['sdl2-config', '--cflags'], text=True).split()

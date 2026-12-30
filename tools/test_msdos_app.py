@@ -4,7 +4,7 @@
 
 The package is moved to another folder and starts with an empty home and a
 PATH of the system alone. It must hold no path of this machine and nothing of
-MS-DOS. With the installation disks: a wrong image is refused, a setup that is
+MS-DOS, and no Python or mtools. With the installation disks: a wrong image is refused, a setup that is
 stopped leaves nothing behind, the first start installs from the disks in the
 wrong order, the next ones start that disk, drive H: is the home
 folder, and another shared folder or none is remembered.
@@ -48,8 +48,8 @@ def main():
         problems = check(app)
         assert not problems, problems
         program = app / ('Contents/MacOS/neo-dos' if MAC else 'AppRun')
-        foreign = [path for path in app.rglob('*') if path.suffix.lower() in ('.img', '.pak', '.sys', '.exe', '.com')
-                   and path.name != 'neoshare.com']
+        foreign = [path for path in app.rglob('*') if path.suffix.lower() in ('.img', '.pak', '.sys', '.exe', '.com', '.py')
+                   or path.name.startswith(('python', 'mtools', 'mcopy'))]
         assert not foreign, foreign
 
         def start(home, steps, *arguments, code=0, stop=None):

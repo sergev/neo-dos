@@ -50,13 +50,13 @@ On the Mac, with the Xcode Command Line Tools (`xcode-select --install`) and
 [Homebrew](https://brew.sh):
 
 ```sh
-brew install llvm lld sdl2 mtools
+brew install llvm lld sdl2
 ```
 
 On Ubuntu 24.04:
 
 ```sh
-sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev python3-venv mtools
+sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev zlib1g-dev python3-venv
 export NEO98_LLVM_BIN=/usr/lib/llvm-18/bin
 ```
 
@@ -65,23 +65,24 @@ Then on both:
 ```sh
 git clone https://github.com/sergev/neo-dos.git
 cd neo-dos
-python3 neo.py setup
-python3 neo.py run
+python3 neo.py build
+build/native-app/neo-dos
 ```
 
-The first command builds what it needs, which takes a while the first time,
-and installs MS-DOS into `build/msdos71/c.img`. With your own image it is
-`python3 neo.py setup --iso dos71cd.iso`. [docs/MSDOS-SETUP.md](docs/MSDOS-SETUP.md)
+The build takes a while the first time. The first start of `neo-dos` installs
+MS-DOS into `build/msdos71/c.img`. To install from your own image, run
+`build/native-app/msdos-setup dos71cd.iso` before it. [docs/MSDOS-SETUP.md](docs/MSDOS-SETUP.md)
 says what the setup does.
 
 ## Using Neo-DOS
 
 ```sh
-python3 neo.py run                                   # the installed disk
-python3 neo.py run --share ~/dosfiles                # drive H: is this folder, not your home
-python3 neo.py run --floppy disk1.img --floppy disk2.img
-python3 neo.py run --cdrom game.iso
-python3 neo.py run --state latest                    # go on from the last saved state
+cd build/native-app
+./neo-dos                                   # the installed disk
+./neo-dos --share ~/dosfiles                # drive H: is this folder, not your home
+./neo-dos --floppy disk1.img --floppy disk2.img
+./neo-dos --cdrom game.iso
+./neo-dos --state latest                    # go on from the last saved state
 ```
 
 A click in the window gives the mouse to MS-DOS; Control+Option (Linux:

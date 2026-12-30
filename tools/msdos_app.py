@@ -7,11 +7,8 @@ build/Neo-DOS.AppDir with its archive and, with --appimage, its AppImage.
 
 The package starts on a computer without this checkout, Homebrew or Python:
 
-    the window and msdos-run       tools/neo_dos.cpp, tools/msdos_run.cpp
+    the window and the setup       tools/neo_dos.cpp, tools/msdos_setup.cpp
     libdosbox-pure, SDL            the machine and the window library
-    setup/tools/                   tools/setup_msdos.py and what it reads
-    toolkit/                       mtools and Python for the setup
-                                   (tools/setup_toolkit.py --dos)
 
 No file of MS-DOS is in it: the first start downloads the installation
 CD, or asks for it (tools/msdos_first_start.h). It stands beside tools/mac_app.py and
@@ -34,8 +31,7 @@ import mac_app    # noqa: E402
 
 BUILD = ROOT / 'build'
 IDENTIFIER = 'at.andreas-horvath.neo98.dos'
-SETUP_FILES = ('setup_msdos.py', 'msdos_download.py', 'msdos_images.py', 'dos_guest/neoshare.com')
-PROGRAMS = ('neo-dos', 'msdos-run')
+PROGRAMS = ('neo-dos', 'msdos-setup')
 DESCRIPTION = 'MS-DOS 7.1 in a window'
 # The prompt on a black screen, the letters on the grid of mac_app.DIGITS.
 LETTERS = {'C': ('.####', '#....', '#....', '#....', '#....', '#....', '.####'),
@@ -69,31 +65,16 @@ def draw_icon(path, size=2048):
     canvas.png(path)
 
 
-def toolkit():
-    """build/msdos-toolkit, made at the first call."""
-    import setup_toolkit
-    if not (setup_toolkit.DOS_OUT / 'manifest.json').is_file():
-        setup_toolkit.build(dos=True)
-    return setup_toolkit.DOS_OUT
-
-
 def binaries(build):
-    from native_app import build_dos_host, build_dos_tool
+    from native_app import build_dos_host, build_dos_setup
     if build:
         build_dos_host()
-        build_dos_tool()
+        build_dos_setup()
     paths = [BUILD / 'native-app' / name for name in PROGRAMS]
     for path in paths:
         if not path.is_file():
             raise RuntimeError(f'{path} is missing; run python3 neo.py build first')
     return paths
-
-
-def copy_setup(folder):
-    for name in SETUP_FILES:
-        target = folder / 'setup/tools' / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / 'tools' / name, target)
 
 
 def copy_licenses(folder):
@@ -146,13 +127,11 @@ def build_mac(build=True, target=BUILD / 'Neo-DOS.app'):
     for source, program in zip(built, programs):
         shutil.copyfile(source, program)
         program.chmod(0o755)
-    # The machine is opened with dlopen, so otool does not name it. msdos-run needs no other library.
+    # The machine is opened with dlopen, so otool does not name it. msdos-setup needs no other library.
     _, renames = mac_app.collect_libraries(built[0], frameworks, extra=[(core_dylib(), 'libdosbox-pure.dylib')])
     renames = {(programs[0] if consumer == built[0] else consumer): changes for consumer, changes in renames.items()}
     mac_app.fix_install_names(programs[0], frameworks, renames)
-    copy_setup(resources)
     copy_licenses(resources)
-    shutil.copytree(toolkit(), resources / 'toolkit', symlinks=True)
     mac_app.build_icon(resources / 'Neo98.icns', target.with_name(target.name + '.icon'), draw=draw_icon)
     with (contents / 'Info.plist').open('wb') as output:
         plistlib.dump(info_plist(mac_app.release_version(), mac_app.revision(), mac_app.app_minimum(contents)), output)
@@ -189,7 +168,7 @@ Ctrl+Alt+S and L save and load a state, Ctrl+Alt+Enter is full screen.
 ./AppRun --help lists the options.
 
 Neo-DOS is licensed under the GPL version 2 or later (COPYING); THIRD_PARTY.md
-and usr/lib/neo98/toolkit/licenses name the other parts.
+names the other parts.
 '''
 
 
@@ -202,8 +181,8 @@ def build_linux(build=True, image=False, target=BUILD / 'Neo-DOS.AppDir'):
     built = binaries(build)
     staging = target.with_name(target.name + '.new')
     shutil.rmtree(staging, ignore_errors=True)
-    folder, libraries, share = staging / 'usr/bin', staging / 'usr/lib/neo98', staging / 'usr/share/neo98'
-    for path in (folder, libraries, share):
+    folder, libraries = staging / 'usr/bin', staging / 'usr/lib/neo98'
+    for path in (folder, libraries):
         path.mkdir(parents=True)
     programs = [folder / path.name for path in built]
     for source, program in zip(built, programs):
@@ -212,9 +191,7 @@ def build_linux(build=True, image=False, target=BUILD / 'Neo-DOS.AppDir'):
     core = libraries / 'libdosbox-pure.so'
     shutil.copy2(core_dylib(), core)
     linux_app.bundle_libraries([*programs, core], libraries)
-    copy_setup(share)
     copy_licenses(staging)
-    shutil.copytree(toolkit(), libraries / 'toolkit', symlinks=True)
     launcher = staging / 'AppRun'
     launcher.write_text('#!/bin/sh\nset -eu\nbundle=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\n'
                         'exec "$bundle/usr/bin/neo-dos" "$@"\n')

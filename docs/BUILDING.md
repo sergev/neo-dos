@@ -10,32 +10,32 @@ and starts it.
 (`xcode-select --install`) and a few packages from [Homebrew](https://brew.sh):
 
 ```sh
-brew install llvm lld sdl2 mtools
+brew install llvm lld sdl2
 ```
 
 **Linux:** a 64-bit x86 PC. On Ubuntu 24.04:
 
 ```sh
-sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev python3-venv mtools
+sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev zlib1g-dev python3-venv
 export NEO98_LLVM_BIN=/usr/lib/llvm-18/bin
 ```
 
 ## Building and running
 
 ```sh
-python3 neo.py build                                          # build/native-app/neo-dos
-python3 neo.py setup                                          # MS-DOS 7.1 into build/msdos71
-python3 neo.py run
+python3 neo.py build             # build/native-app/neo-dos and msdos-setup
+build/native-app/msdos-setup     # MS-DOS 7.1 into build/msdos71; neo-dos also does it at its first start
+build/native-app/neo-dos
 ```
 
 The first build downloads DOSBox Pure at a pinned version, checks its hash and
 compiles it. It also creates `build/analysis-venv`, a Python environment for the
 build scripts and tests. Later builds only recompile what changed.
 
-`run` builds first when something changed; `--no-build` skips that.
+Python only builds, packages and tests; the two programs do not need it.
 [MSDOS-SETUP.md](MSDOS-SETUP.md) describes the setup and [MSDOS.md](MSDOS.md) the
-options of `run`. `NEO98_OUTPUT_DIR` names another folder than `build` for the
-installed disk.
+options of `neo-dos`. `NEO98_DOS_HOME` names another folder than `build/msdos71`
+for the installed disk, its states and the downloaded images.
 
 ## The app
 
@@ -43,9 +43,8 @@ installed disk.
 python3 neo.py dos-app    # build/Neo-DOS.app; Linux: build/Neo-DOS.AppDir and Neo-DOS-linux-x64.tar.gz
 ```
 
-The package carries SDL, mtools and a Python for the setup
-(`tools/setup_toolkit.py --dos` builds the last two), and nothing of MS-DOS.
-On Linux it also needs `patchelf`, and
+The package carries the two programs, DOSBox Pure and SDL, and nothing of MS-DOS.
+On Linux making it needs `patchelf`, and
 `build/analysis-venv/bin/python tools/msdos_app.py --appimage` makes an AppImage
 as well.
 
@@ -61,6 +60,7 @@ The tests are scripts of their own, `tools/test_*.py`. Those of MS-DOS:
 | Test | Without the disks of MS-DOS |
 | --- | --- |
 | `test_msdos_boot.py`: start from an image, restart, power off, locked images | runs |
+| `test_msdos_files.py`: the archives and disks of the setup, against Python and mtools | runs; without mtools in part |
 | `test_msdos_download.py`: the download of the CD, from a server of its own | runs |
 | `test_msdos_window.py`: keyboard, mouse, clipboard, disks and menu | first part |
 | `test_msdos_states.py`: saved states | first part |
@@ -76,6 +76,7 @@ build/analysis-venv/bin/python tools/test_msdos_boot.py
 NEO98_MSDOS_IMAGES=/path/to/disks build/analysis-venv/bin/python tools/test_msdos_setup.py
 ```
 
+Most of them need mtools (`brew install mtools`, `sudo apt install mtools`).
 `NEO98_MSDOS_IMAGES` is a folder with `disk1.img`, `disk2.img` and optionally `dos71cd.iso` and `vc-4.05.zip`, by default
 `tmp/msdos7.1`. [MSDOS-SETUP.md](MSDOS-SETUP.md) has more about the tests.
 

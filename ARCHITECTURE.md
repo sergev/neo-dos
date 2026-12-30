@@ -6,11 +6,9 @@ four parts: the machine, the window, the setup, and the helpers that connect
 MS-DOS with the host.
 
 ```text
- neo.py run / Neo-DOS.app             neo.py setup / first start of the app
+ neo-dos / Neo-DOS.app  -- first start -->  msdos-setup
           |                                          |
- window: tools/neo_dos.cpp          tools/setup_msdos.py
-          |                                          |
-          |                           no window: tools/msdos_run.cpp
+ window: tools/neo_dos.cpp          no window: tools/msdos_setup.cpp
           |                                          |
           +------------- src/dos_vm.h ---------------+
                               |
@@ -54,23 +52,25 @@ and mouse, all with SDL. The menu bar and the dialogs of the Mac are in
 instead of a menu, and `zenity` or `kdialog` for its dialogs.
 
 `tools/msdos_run.cpp` is the same machine without a window. It works through a
-list of steps, such as waiting for a text, typing, or changing a disk. The setup
-and most tests use it. The steps are in `tools/msdos_script.h`.
+list of steps, such as waiting for a text, typing, or changing a disk. Most
+tests use it. The steps are in `tools/msdos_script.h`, and the setup uses them too.
 
 ## The setup
 
-`tools/setup_msdos.py` takes the installation CD from
-`tools/msdos_download.py`, which downloads it once and keeps it in the folder
+`tools/msdos_setup.cpp` takes the installation CD from
+`tools/msdos_download.h`, which downloads it once and keeps it in the folder
 of the app, or an image of it or of the two installation disks from the user.
-It takes the files out of the packages there, writes them with mtools into a
-FAT32 image, and changes the start files as the installer would. MS-DOS itself,
-started from a copy of the boot disk there, writes the boot records. The
-finished disk has to start once before it is used.
+It takes the files out of the packages there (`tools/msdos_packages.h`), writes
+them into a FAT32 image (`tools/msdos_fat.h`), and changes the start files as
+the installer would. MS-DOS itself, started from a copy of the boot disk there,
+writes the boot records. The finished disk has to start once before it is used.
 [docs/MSDOS-SETUP.md](docs/MSDOS-SETUP.md) describes each step.
 
-`tools/msdos_app.py` packages the window, the setup, mtools and a Python for it
-as an app; `tools/msdos_first_start.h` runs the setup at its first start. Exit
-code 3 means that the download failed; the app then asks for an image.
+`tools/msdos_app.py` packages the window and the setup as an app;
+`tools/msdos_first_start.h` finds the installed disk, in the app and in a checkout,
+and runs the setup as a process of its own at the first start. Exit code 3 means
+that the download failed; the window then asks for an image. Python only builds,
+packages and tests.
 
 ## The shared folder
 

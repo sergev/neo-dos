@@ -24,7 +24,6 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import msdos_images    # noqa: E402
-import setup_msdos    # noqa: E402
 from native_app import build_dos_tool    # noqa: E402
 
 PROMPT = 'Now you are in MS-DOS 7.10 prompt'
@@ -117,14 +116,8 @@ def main():
 
         jobs = {'own': pool.submit(own)}
         if all((msdos_images.FOLDER / f'disk{number}.img').is_file() for number in (1, 2)):
-            originals = msdos_images.disks()
             binary = build_dos_tool()
-            master = folder / 'master.img'
-            setup_msdos.make_disk(master)
-            placed = setup_msdos.layout(*(msdos_images.package(path, number) for number, path in enumerate(originals, 1)))
-            placed['/PIC.COM'] = PICTURE
-            setup_msdos.copy_files(master, placed, folder)
-            setup_msdos.boot_records(binary, originals[0], master, folder)
+            master = msdos_images.installed(folder / 'master', {'PIC.COM': PICTURE})
 
             def place(name):
                 (folder / name / 'share').mkdir(parents=True)
@@ -145,9 +138,9 @@ def main():
                     '--type', ' ', '--expect', 'PICTURE DONE', '--load', 'picture', '--wait', '300', '--type', ' ', '--expect', 'PICTURE DONE',
                     '--type', 'cls{ENTER}chkdsk c:{ENTER}', '--expect', 'bytes free', '--screen', 'check',
                     '--type', 'cls{ENTER}shutdown s{ENTER}', '--finish')
-                text = msdos_images.mtools('mcopy', '-n', '-i', setup_msdos.volume(disk), '::/NEW.TXT', '-')
+                text = msdos_images.mtools('mcopy', '-n', '-i', msdos_images.volume(disk), '::/NEW.TXT', '-')
                 assert text.strip() == b'typed before and after', text
-                assert b'later' not in msdos_images.mtools('mdir', '-b', '-i', setup_msdos.volume(disk), '::/').lower()
+                assert b'later' not in msdos_images.mtools('mdir', '-b', '-i', msdos_images.volume(disk), '::/').lower()
                 output = run(binary, '--state', folder / core / 'states/line', '--wait', '300', '--type', 'ne two{ENTER}', '--expect', 'half a line two')
                 assert 'state loaded' in output
 

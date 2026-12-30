@@ -29,7 +29,6 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import msdos_images    # noqa: E402
-import setup_msdos    # noqa: E402
 from native_app import build_dos_tool    # noqa: E402
 
 CARD = ('--option', 'neo98_network_card=ne2000')
@@ -89,14 +88,8 @@ def main():
         jobs = [pool.submit(run, checked, '--boot', 'A', '--floppy-read-only', image, *CARD, '--expect', 'ARP ANSWER 52550A000202')]
         without = pool.submit(run, checked, '--boot', 'A', '--floppy-read-only', image, '--wait', '1500', '--screen', 'none')
         if all((msdos_images.FOLDER / f'disk{number}.img').is_file() for number in (1, 2)):
-            originals = msdos_images.disks()
             binary = build_dos_tool()
-            disk = folder / 'c.img'
-            setup_msdos.make_disk(disk)
-            placed = setup_msdos.layout(*(msdos_images.package(path, number) for number, path in enumerate(originals, 1)))
-            placed['/MODEM.COM'] = nasm('dos_modem_fixture.asm')
-            setup_msdos.copy_files(disk, placed, folder)
-            setup_msdos.boot_records(binary, originals[0], disk, folder)
+            disk = msdos_images.installed(folder, {'MODEM.COM': nasm('dos_modem_fixture.asm')})
             capitals = serve(socketserver.ThreadingTCPServer(('127.0.0.1', 0), Capitals))
             jobs.append(pool.submit(run, binary, '--boot', 'C', '--disk-read-only', disk, '--option', 'neo98_modem=com1', '--expect', PROMPT,
                                     '--type', f'cls{{ENTER}}modem 127.0.0.1:{capitals}{{ENTER}}', '--wait', '4000',

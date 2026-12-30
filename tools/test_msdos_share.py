@@ -25,7 +25,6 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import msdos_images    # noqa: E402
-import setup_msdos    # noqa: E402
 from native_app import build_dos_tool    # noqa: E402
 
 DRIVER = ROOT / 'tools/dos_guest/neoshare.com'
@@ -93,7 +92,7 @@ def main():
         made = subprocess.run(['nasm', '-f', 'bin', str(DRIVER.with_suffix('.asm')), '-o', '/dev/stdout'], check=True,
                               capture_output=True).stdout
         assert made == DRIVER.read_bytes(), 'neoshare.com is not what neoshare.asm makes'
-    originals = msdos_images.disks()
+    msdos_images.disks()
     binary = build_dos_tool()
 
     def run(*arguments):
@@ -105,13 +104,7 @@ def main():
 
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor() as pool:
         folder = Path(folder)
-        packages = [msdos_images.package(path, number) for number, path in enumerate(originals, 1)]
-        disk = folder / 'c.img'
-        setup_msdos.make_disk(disk)
-        placed = setup_msdos.layout(*packages)
-        placed['/T.BAT'] = BATCH.replace('\n', '\r\n').encode('ascii')
-        setup_msdos.copy_files(disk, placed, folder)
-        setup_msdos.boot_records(binary, originals[0], disk, folder)
+        disk = msdos_images.installed(folder, {'T.BAT': BATCH.replace('\n', '\r\n').encode('ascii')})
         big = random.Random(98).randbytes(3_000_001)
 
         def share(name, config=None):
@@ -119,7 +112,7 @@ def main():
             if subprocess.run(['cp', '-c', disk, image], capture_output=True).returncode:
                 subprocess.run(['cp', disk, image], check=True)
             if config:
-                msdos_images.mtools('mcopy', '-o', '-i', setup_msdos.volume(image), '-', '::/CONFIG.SYS', data=config)
+                msdos_images.mtools('mcopy', '-o', '-i', msdos_images.volume(image), '-', '::/CONFIG.SYS', data=config)
             for path in ('tree/one/two', 'tree/empty', 'dead'):
                 (shared / path).mkdir(parents=True)
             for path, text in {'append.txt': 'first\r\n', 'old.txt': 'old', 'x1.aaa': '1', 'x2.aaa': '2', 'locked.txt': 'locked',

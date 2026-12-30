@@ -15,15 +15,6 @@ Neo-DOS uses a patched build of DOSBox Pure. `unicorn/dependencies.json` pins it
 version and checksum, and the patches are part of the source code of Neo-DOS
 (`tools/build_dosbox_pure.py`, `tools/dosbox_pure_*.inc`).
 
-The app also carries two separate programs for the installation of MS-DOS. They
-are not linked into Neo-DOS and keep their own licenses (copies in
-`toolkit/licenses`). `tools/setup_toolkit.json` pins their versions and checksums.
-
-| Project | What Neo-DOS uses it for | License |
-| --- | --- | --- |
-| [mtools](https://www.gnu.org/software/mtools/) | Writing the FAT disk | GPL-3.0-or-later |
-| [Python](https://www.python.org) ([python-build-standalone](https://github.com/astral-sh/python-build-standalone)) | Running the setup | PSF-2.0 |
-
 An AppImage of Neo-DOS begins with the runtime described
 [below](#appimage).
 
@@ -42,7 +33,7 @@ file `LICENSE.TXT` is beside the source there. It is not part of Neo-DOS either.
 
 The rest of this page is about Neo98, the Windows 98 part that is still in this
 repository ([docs/WINDOWS-98.md](docs/WINDOWS-98.md)). Of what it
-lists, only DOSBox Pure, SDL, mtools, Python and the runtime of an AppImage are
+lists, only DOSBox Pure, SDL and the runtime of an AppImage are
 in packages of Neo-DOS too.
 
 The exact versions, download addresses and checksums are pinned in

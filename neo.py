@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """NEO98 on macOS ARM64 and Linux x64: MS-DOS 7.1 on a machine of its own.
 
-`python3 neo.py setup` installs it from the two installation disks, `run`
-(or no command) starts it, `build` only builds the program. The commands for
-Windows 98 programs, until that code goes, begin with win98-.
+`python3 neo.py build` (or no command) builds the programs in
+build/native-app: neo-dos, the window, and msdos-setup, the installation, which
+neo-dos also runs at its first start. `dos-app` packages them. The commands
+for Windows 98 programs, until that code goes, begin with win98-.
 """
 from __future__ import annotations
 
@@ -319,7 +320,7 @@ def source_revision(short=False):
 
 def tool_environment():
     env = os.environ.copy()
-    # Tests and tools play no sound; the user hears only `neo.py run`.
+    # Tests and tools play no sound; the user hears only neo-dos.
     env.setdefault("SDL_AUDIODRIVER", "dummy")
     candidates = []
     if env.get("NEO98_LLVM_BIN"):
@@ -341,8 +342,8 @@ def tool_environment():
 
 
 HOST_COMMANDS = ("win98-run", "host", "win98-build", "cli", "build-cli")
-# Options that say somebody means Windows when the command is one of MS-DOS.
-WINDOWS_OPTIONS = ("iso", "app", "exe", "command_line", "net_listen", "desktop", "system_tree", "drive_c", "drive", "com", "ram_drive",
+# Options that say somebody means Windows when the command is the one of MS-DOS.
+WINDOWS_OPTIONS = ("iso", "reset", "scale", "cdrom", "app", "exe", "command_line", "net_listen", "desktop", "system_tree", "drive_c", "drive", "com", "ram_drive",
                    "registry", "no_registry_file", "no_programs_drive", "programs_drive_writable", "programs_drive_readonly", "seamless")
 
 
@@ -448,57 +449,16 @@ def cli_command(args):
     return subprocess.call(command, cwd=ROOT)
 
 
-def dos_arguments(parser):
-    """MS-DOS 7.1 on a machine of its own: setup, build, run and dos-app."""
-    parser.add_argument("--disk", action="append", default=[], metavar="IMAGE",
-                        help="run: hard disk image, C: first; default the disk of setup, build/msdos71/c.img")
-    parser.add_argument("--floppy", action="append", default=[], metavar="IMAGE",
-                        help="run: floppy disk image for A:; repeat it for a set of disks to change between")
-    parser.add_argument("--boot", choices=("a", "c"), help="run: the drive to start from, default c")
-    parser.add_argument("--memory", type=int, metavar="MB", help="run: memory of the machine, default 32")
-    parser.add_argument("--machine", action="append", default=[], metavar="NAME=VALUE",
-                        help="run: option of DOSBox Pure without its prefix, as in cycles=max or sblaster_type=sbpro2")
-    parser.add_argument("--share", metavar="FOLDER", help="run: folder of this computer MS-DOS sees as drive H:, default the home folder")
-    parser.add_argument("--no-share", action="store_true", help="run: no drive H:")
-    parser.add_argument("--state", metavar="NAME", help="run: begin with a saved state of the installed disk, or 'latest'")
-    parser.add_argument("--no-network", action="store_true", help="run: a machine without the NE2000 network card")
-    parser.add_argument("--fullscreen", action="store_true", help="run: start in full screen")
-    parser.add_argument("--floppy1", type=Path, help="setup: image of MS-DOS 7.1 installation disk 1, instead of the CD")
-    parser.add_argument("--floppy2", type=Path, help="setup: image of installation disk 2 (EDIT, SCANDISK, DOSSHELL ...)")
+# What was a command here and is a program of its own now.
+MOVED = {"run": "neo-dos", "setup": "msdos-setup"}
 
 
-def dos_command(args):
-    binary = ROOT / "build/native-app/neo-dos"
-    if not args.no_build:
-        subprocess.run([str(analysis_python()), "-c", "from tools.native_app import build_dos_host; build_dos_host()"],
-                       cwd=ROOT, check=True)
-    if args.command == "build":
-        print(f"MS-DOS: {binary}")
-        return 0
-    if args.state:
-        states = OUT / "msdos71/states"
-        names = sorted(path.parent.name for path in states.glob("*/state.txt") if not path.parent.name.startswith("."))
-        name = names[-1] if args.state == "latest" and names else args.state
-        if name not in names:
-            raise RuntimeError(f"There is no saved state {args.state}. " + ("States: " + ", ".join(names) if names else "None is saved yet."))
-        return subprocess.call([str(binary), "--state", str(states / name), *(["--fullscreen"] if args.fullscreen else [])])
-    disks = args.disk
-    installed = OUT / "msdos71/c.img"
-    if not disks and installed.exists():
-        disks = [str(installed)]
-    if not disks and not args.floppy:
-        raise RuntimeError("MS-DOS is not installed yet. Install it with: "
-                           "python3 neo.py setup")
-    command = [str(binary)]
-    for option, values in (("--disk", disks), ("--floppy", args.floppy), ("--machine", args.machine)):
-        for value in values:
-            command += [option, value]
-    for option, value in (("--boot", args.boot), ("--memory", args.memory), ("--cdrom", args.cdrom), ("--scale", args.scale),
-                          ("--share", args.share)):
-        if value:
-            command += [option, str(value)]
-    return subprocess.call(command + (["--fullscreen"] if args.fullscreen else []) + (["--no-network"] if args.no_network else [])
-                           + (["--no-share"] if args.no_share else []))
+def dos_build():
+    subprocess.run([str(analysis_python()), "-c",
+                    "from tools.native_app import build_dos_host, build_dos_setup; build_dos_host(); build_dos_setup()"],
+                   cwd=ROOT, check=True)
+    print(f"MS-DOS: {ROOT / 'build/native-app/neo-dos'}")
+    return 0
 
 
 def main():
@@ -508,22 +468,23 @@ def main():
         from tools import arm64_sdk
         sys.argv = ["neo.py sdk-build", *sys.argv[2:]]
         return arm64_sdk.main()
+    if len(sys.argv) > 1 and sys.argv[1] in MOVED:
+        print(f"NEO98: neo.py only builds. After python3 neo.py build, start build/native-app/{MOVED[sys.argv[1]]}", file=sys.stderr)
+        return 2
     parser = argparse.ArgumentParser(
-        description="NEO98: MS-DOS 7.1 on macOS ARM64 or Linux x64. Without a command: run.",
-        epilog="setup: install MS-DOS from its two disks; run: start it; build: build the program; dos-app: package it. "
+        description="NEO98: MS-DOS 7.1 on macOS ARM64 or Linux x64. Without a command: build.",
+        epilog="build: build build/native-app/neo-dos and msdos-setup; dos-app: package them. "
                "Windows 98 programs: win98-setup: install Windows; win98-run/host: start Explorer in the host window; win98-build: build the host; "
                "cli/build-cli: Linux terminal runtime; app: platform app package; dmg: macOS disk image; "
                "test: the host test suite (same as test-host).")
-    parser.add_argument("command", nargs="?", default="run",
-                        choices=[*HOST_COMMANDS, "app", "dmg", "test", "test-host", "setup", "run", "build", "dos-app", "win98-setup",
+    parser.add_argument("command", nargs="?", default="build",
+                        choices=[*HOST_COMMANDS, "app", "dmg", "test", "test-host", "build", "dos-app", "win98-setup",
                                  "import-winmine", "import-dibeng", "import-text", "import-user"])
-    parser.add_argument("--iso", type=Path, help="setup: image of the MS-DOS 7.1 installation CD, downloaded when no image is given; win98-setup: local, bootable Windows 98 SE ISO; without it setup only completes a finished build/win98-c")
+    parser.add_argument("--iso", type=Path, help="win98-setup: local, bootable Windows 98 SE ISO; without it setup only completes a finished build/win98-c")
     parser.add_argument("--setup-timeout", type=int, default=7200,
                         help="win98-setup: maximum installation time in seconds (default 7200)")
     parser.add_argument("--reset", action="store_true",
-                        help="setup: replace the installed disk and everything on it; "
-                             "win98-setup: discard this ISO's incomplete generated install and start again")
-    dos_arguments(parser)
+                        help="win98-setup: discard this ISO's incomplete generated install and start again")
     parser.add_argument("--winmine-exe", type=Path, help="original Windows 95 OSR2 WINMINE.EXE")
     parser.add_argument("--dibeng-dll", type=Path, help="original Windows 98 SE DIBENG.DLL")
     parser.add_argument("--no-build", action="store_true",
@@ -539,7 +500,7 @@ def main():
     parser.add_argument("--command-line", help="win98-run/cli: full guest command line")
     parser.add_argument("--net-listen", metavar="ADDRESS",
                         help="win98-run/cli: guest listener address, default 127.0.0.1; any allows LAN peers")
-    parser.add_argument("--scale", type=int, help="run, win98-run: window scale, 1 or 2")
+    parser.add_argument("--scale", type=int, help="win98-run: window scale, 1 or 2")
     parser.add_argument("--desktop", metavar="WIDTHxHEIGHT",
                         help="win98-run: size of the Windows desktop instead of the one the registry names")
     parser.add_argument("--system-tree", action="store_true",
@@ -552,7 +513,7 @@ def main():
     parser.add_argument("--com", action="append", default=[], metavar="COMn=ENDPOINT",
                         help="win98-run: connect a serial port to the Mac, as in COM2=tcp:127.0.0.1:7898 "
                              "or COM1=/dev/cu.usbmodem1; repeatable")
-    parser.add_argument("--cdrom", help="run: CD-ROM image; win98-run: a host directory, a CUE sheet or an ISO file as a read-only CD-ROM drive")
+    parser.add_argument("--cdrom", help="win98-run: a host directory, a CUE sheet or an ISO file as a read-only CD-ROM drive")
     parser.add_argument("--ram-drive", action="store_true",
                         help="win98-run: use the volatile RAM volume instead of a host directory")
     parser.add_argument("--registry", help="win98-run: file the registry changes are written to")
@@ -584,20 +545,13 @@ def main():
             configure(args.target, args.gpu, cli=args.command in ("cli", "build-cli"))
         elif args.target != "auto" or args.gpu != "auto":
             parser.error("--target and --gpu apply to win98-build, win98-run, host, build-cli, cli and the Linux app")
-        if args.command in ("setup", "build", "run"):
-            used = [name for name in WINDOWS_OPTIONS if getattr(args, name) != parser.get_default(name) and (args.command, name) != ("setup", "iso")]
+        if args.command == "build":
+            used = [name for name in WINDOWS_OPTIONS if getattr(args, name) != parser.get_default(name)]
             if used:
-                parser.error(f"--{used[0].replace('_', '-')} is an option for Windows 98: use win98-{args.command}. {args.command} is for MS-DOS now")
-        if args.command in ("build", "run"):
-            return dos_command(args)
+                parser.error(f"--{used[0].replace('_', '-')} is an option for Windows 98: use win98-build. build is for MS-DOS now")
+            return dos_build()
         if args.command == "dos-app":
             return subprocess.call([str(analysis_python()), str(ROOT / "tools/msdos_app.py"), *(["--no-build"] if args.no_build else [])])
-        if args.command == "setup":
-            command = [str(analysis_python()), str(ROOT / "tools/setup_msdos.py")]
-            for name in ("iso", "floppy1", "floppy2"):
-                if getattr(args, name):
-                    command += ["--" + name, str(getattr(args, name))]
-            return subprocess.call(command + (["--reset"] if args.reset else []))
         if args.command == "win98-setup":
             # Without --iso setup only completes a finished folder with the
             # steps a newer setup adds (tools/setup_win98.py, complete).

@@ -1,15 +1,16 @@
 # MS-DOS 7.1
 
-`python3 neo.py run` opens a window with a PC that starts MS-DOS 7.1 from a
+`neo-dos` opens a window with a PC that starts MS-DOS 7.1 from a
 disk image. [MSDOS-SETUP.md](MSDOS-SETUP.md) says how to make that image.
 
 ```sh
-python3 neo.py run                                  # the installed disk
-python3 neo.py run --floppy game1.img --floppy game2.img
-python3 neo.py run --cdrom game.iso
-python3 neo.py run --share ~/dosfiles               # drive H: is this folder, not your home
-python3 neo.py run --state latest                   # go on from the last saved state
-python3 neo.py run --boot a --floppy disk1.img --floppy disk2.img   # the original installer
+cd build/native-app                        # after python3 neo.py build
+./neo-dos                                  # the installed disk; the first start installs it
+./neo-dos --floppy game1.img --floppy game2.img
+./neo-dos --cdrom game.iso
+./neo-dos --share ~/dosfiles               # drive H: is this folder, not your home
+./neo-dos --state latest                   # go on from the last saved state
+./neo-dos --boot a --floppy disk1.img --floppy disk2.img   # the original installer
 ```
 
 The kernel, `COMMAND.COM`, the drivers and all programs are the original
@@ -154,9 +155,9 @@ speed give DOSBox Pure's number of it: `--machine cycles=7800` is a 386 of
 | `tools/neo_dos.cpp`, `tools/msdos_menu*` | The window, keyboard, mouse, sound and the Mac's menu bar |
 | `src/dos_vm.h`, `tools/host_dos_vm.cpp` | The machine as the host sees it; `Launch::boot_drive` starts it from a disk |
 | `tools/dosbox_pure_boot.inc` | The core's side: disks, IDE controllers, restart and power off |
-| `tools/msdos_run.cpp`, `tools/msdos_script.h` | The machine without a window, for the setup and the tests |
+| `tools/msdos_run.cpp`, `tools/msdos_script.h` | The machine without a window, for the tests; the setup works through the same steps |
 | `tools/dos_guest/neoshare.*`, `tools/dosbox_pure_share.inc`, `tools/msdos_share.h` | The shared folder |
 | `tools/host_ethernet.h`, `tools/host_modem.h` | The router behind the network card, and the modem |
 | `tools/msdos_states.h` | Saved states |
 | `tools/msdos_app.py`, `tools/msdos_first_start.h`, `tools/msdos_dialogs*` | The app, its first start, and its dialogs |
-| `tools/setup_msdos.py`, `tools/msdos_images.py`, `tools/msdos_download.py` | The setup, the installation disks and their download |
+| `tools/msdos_setup.cpp`, `tools/msdos_download.h`, `tools/msdos_unpack.h`, `tools/msdos_packages.h`, `tools/msdos_fat.h` | The setup: the download, the archives and the FAT disk |

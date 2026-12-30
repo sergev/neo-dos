@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The installation CD and disks of MS-DOS 7.1 for the setup and the tests.
+"""The installation CD and disks of MS-DOS 7.1 for the tests.
 
 Nothing of them is in the repository or in a release. Tests look in
 NEO98_MSDOS_IMAGES, by default tmp/msdos7.1, and work on copies, so the files
-there are never written.
+there are never written. The readers here are not those of the setup
+(tools/msdos_packages.h, tools/msdos_fat.h), so that one checks the other.
 """
 import io
 import os
@@ -96,6 +97,25 @@ def read_cd(image, name):
             if record is None:
                 return None
         return content(record)
+
+
+def volume(disk):
+    """The partition of a disk of msdos-setup, for the -i of mtools."""
+    return f'{disk}@@{2048 * 512}'
+
+
+def installed(folder, extra=None):
+    """The disk msdos-setup makes in `folder` from the two installation disks, without Volkov
+    Commander; `extra` are more files for it, {'T.BAT': bytes}."""
+    from native_app import build_dos_setup
+    folder = Path(folder)
+    result = subprocess.run([str(build_dos_setup()), '--folder', str(folder), *map(str, disks())], capture_output=True, text=True, timeout=200,
+                            env={**os.environ, 'NEO98_DOS_HOME': str(folder / 'app'), 'NEO98_COMMANDER_URL': 'http://127.0.0.1:1/'})
+    if result.returncode:
+        raise RuntimeError(result.stdout + result.stderr)
+    for name, data in (extra or {}).items():
+        mtools('mcopy', '-o', '-i', volume(folder / 'c.img'), '-', '::/' + name, data=data)
+    return folder / 'c.img'
 
 
 def package(image, number):
