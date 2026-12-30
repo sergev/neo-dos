@@ -14,10 +14,28 @@ cd build/native-app
 ./msdos-setup disk1.img disk2.img      # from the two installation disks, in any order
 ```
 
-The result is `build/msdos71/c.img`, a FAT32 disk of 2 GB that takes a few
+The result is `build/msdos71/c.vhd`, a FAT32 disk of 2 GB that takes a few
 megabytes on the host until it fills. Your own images are only read. An
 installed disk is replaced only with `--reset`, and every file on it is lost.
 `--folder` names another folder for it.
+
+## The disk image
+
+`c.vhd` is a dynamic VHD: the file has only the parts of the disk that were
+written, in blocks of 2 MB, so it stays small wherever it is copied. QEMU and
+other virtual machines read the format. It does not shrink when files are deleted.
+
+mtools and most programs that mount an image want a raw one. With Neo-DOS
+closed, QEMU makes one, and the other way round:
+
+```sh
+qemu-img convert -f vpc -O raw c.vhd c.raw
+qemu-img convert -f raw -O vpc -o subformat=dynamic,force_size=on c.raw c.vhd
+```
+
+`--disk` takes raw images as well as dynamic VHDs. Earlier versions installed a
+raw `c.img`. It is not used any more and not changed either: MS-DOS is installed
+anew beside it, and `neo-dos --disk c.img` still starts the old one.
 
 ## The download
 

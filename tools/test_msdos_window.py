@@ -106,8 +106,10 @@ def main():
         jobs = [pool.submit(run, folder, 'own', [f'expect {HELLO}', *space, 'wait 1000', f'expect {HELLO}', *space, 'wait 20000'],
                             '--floppy', disk)]
         (folder / 'hard').mkdir()
-        hard = folder / 'hard/c.img'
-        hard.write_bytes(COUNTER_BYTES + bytes(4 * 1024 * 1024 - 512))
+        hard = folder / 'hard/c.vhd'
+        raw = folder / 'hard/c.raw'
+        raw.write_bytes(COUNTER_BYTES + bytes(4 * 1024 * 1024 - 512))
+        msdos_images.pack(raw, hard)
         jobs.append(pool.submit(run, folder, 'states', [
             'expect COUNT A', *space, 'expect COUNT B', f'do {SAVE_STATE}', *space, 'expect COUNT C', f'do {LOAD_STATE}', 'wait 300',
             'expect COUNT B', *space, 'wait 200', 'expect COUNT C', 'quit', 'wait 20000'], '--disk', hard))
@@ -136,7 +138,7 @@ def main():
                 *typed('cls\n'), f'do {RESTART}', 'wait 800', 'expect DOS READY', 'quit', 'wait 20000'], '--floppy', start))
         for job in jobs:
             job.result()
-        assert (folder / 'hard/c.img.before-load').exists() and hard.read_bytes()[512:513] == b'C'
+        assert (folder / 'hard/c.vhd.before-load').exists() and msdos_images.unpack(hard).read_bytes()[512:513] == b'C'
         if dos:
             assert msdos_images.read(start, 'KEYS.TXT').strip() == b'Shift: Ab*'
             assert msdos_images.read(start, 'PASTE.TXT').strip() == 'pasted é'.encode('cp437')

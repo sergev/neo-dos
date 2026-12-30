@@ -14,7 +14,7 @@ Everything is built by Python, through `neo.py`. The programs themselves, also i
 
 ```sh
 python3 neo.py build                                # build/native-app/neo-dos and msdos-setup (the default command)
-build/native-app/msdos-setup                        # MS-DOS 7.1 into build/msdos71/c.img; takes an own image as argument
+build/native-app/msdos-setup                        # MS-DOS 7.1 into build/msdos71/c.vhd; takes an own image as argument
 build/native-app/neo-dos                            # start it; options in docs/MSDOS.md
 python3 neo.py dos-app                              # build/Neo-DOS.app (Linux: build/Neo-DOS.AppDir and a .tar.gz)
 
@@ -26,7 +26,7 @@ git config core.hooksPath .githooks                 # once per checkout: release
 ```
 
 - On Linux set `NEO98_LLVM_BIN=/usr/lib/llvm-18/bin`. The first build downloads pinned dependencies and creates `build/analysis-venv`, which many tests need.
-- `neo-dos` writes to the installed disk. To experiment, pass `--disk` a copy of `c.img`, or set `NEO98_DOS_HOME` to another folder.
+- `neo-dos` writes to the installed disk. To experiment, pass `--disk` a copy of `c.vhd`, or set `NEO98_DOS_HOME` to another folder.
 - The commands of the Windows part begin with `win98-`, except `app`, `dmg`, `cli`, `build-cli` and `sdk-build`. `neo.py test`, `test-host` and the `import-*` commands need private tools that are not in this repository.
 - There is no formatter or linter configuration; match the surrounding file.
 
@@ -46,6 +46,7 @@ git config core.hooksPath .githooks                 # once per checkout: release
 - **The window** is `tools/neo_dos.cpp`, with `tools/msdos_menu*` and `tools/msdos_dialogs*`.
 - **The setup** is `tools/msdos_setup.cpp` with `tools/msdos_download.h`, `msdos_unpack.h`, `msdos_packages.h` and `msdos_fat.h`. The window runs it at the first start (`tools/msdos_first_start.h`) and shows the lines it prints. mtools is only for the tests.
 - **The shared folder** has a guest side, `tools/dos_guest/neoshare.asm`, and a host side, `tools/msdos_share.h`. After changing the `.asm`, rebuild `neoshare.com` beside it; `test_msdos_share.py` compares the two.
+- **The disk** is a dynamic VHD. `tools/msdos_vhd.h` reads and writes it for the setup (`tools/msdos_fat.h`) and for the machine (`tools/dosbox_pure_boot.inc`), so it has to stay C++11; the VHD code of DOSBox Pure is not used. Raw images work too: the content decides. The tests check it against `unpack` and `pack` of `tools/msdos_images.py`, which also turn a VHD into a raw image for mtools.
 - **Saved states** (`tools/msdos_states.h`) hold the machine and its disks together. A change of the emulated machine makes older states unloadable.
 - `DOS_SOURCES` in `tools/native_app.py` lists the only files of `src/` that the MS-DOS program compiles. A new source file for it goes there, not into `sources`.
 

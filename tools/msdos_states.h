@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Saved states of a machine that runs MS-DOS. A state is a folder:
 //   machine.state  the machine (HostDosVm::StateSave)
-//   disk-C.img     the disk in drive C: at that moment, and so for each drive
-//                  MS-DOS can write to
+//   disk-C.vhd     the disk in drive C: at that moment, and so for each drive
+//                  MS-DOS can write to; .img when the image is not a .vhd
 //   names          the 8.3 names of the shared folder
 //   connections    the open connections of the network
 //   state.txt      what the machine was started with, a line each
@@ -24,6 +24,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <strings.h>
 #include <sys/file.h>
 #include <sys/stat.h>
 #include <thread>
@@ -141,7 +142,11 @@ inline bool Await(std::vector<unsigned char> *bytes, std::string &error)
     }
 }
 
-inline std::string DiskFile(char letter) { return std::string("disk-") + letter + ".img"; }
+inline std::string DiskFile(char letter, const std::string &path)
+{
+    const bool vhd = path.size() > 4 && !strcasecmp(path.c_str() + path.size() - 4, ".vhd");
+    return std::string("disk-") + letter + (vhd ? ".vhd" : ".img");
+}
 
 // Saves the running machine into `folder`/`name`. The machine stands only as
 // long as that takes.
@@ -181,9 +186,9 @@ inline bool Save(const DosVm::Launch &launch, const std::string &folder, std::st
     {
         if (!okay || !disk.letter) continue;
         const bool kept = !disk.cdrom && !disk.read_only && disk.path[0];
-        if (kept) okay = Clone(disk.path, fresh + "/" + DiskFile(disk.letter));
         char real[4096];
         const std::string path = disk.path[0] && realpath(disk.path, real) ? real : disk.path;
+        if (kept) okay = Clone(disk.path, fresh + "/" + DiskFile(disk.letter, path));
         text += std::string("disk=") + disk.letter + " " + (disk.cdrom ? "cdrom" : disk.read_only ? "read-only" : "kept") + " " +
                 (kept ? Stamp(disk.path) : "-") + " " + path + "\n";
     }
@@ -248,7 +253,7 @@ inline bool Read(const std::string &folder, Loaded &out, std::string &error)
                 disk.read_only = !path.empty() || disk.cdrom;
                 continue;
             }
-            out.disks.push_back({path, value.substr(second + 1, third - second - 1), folder + "/" + DiskFile(disk.letter)});
+            out.disks.push_back({path, value.substr(second + 1, third - second - 1), folder + "/" + DiskFile(disk.letter, path)});
             okay &= !access(out.disks.back().copy.c_str(), R_OK);
         }
     }

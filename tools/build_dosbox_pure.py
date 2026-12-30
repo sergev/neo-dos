@@ -43,7 +43,8 @@ EXTRA = {'neo98_adc.inc': ROOT / 'tools/dosbox_pure_adc.inc', 'dos_voodoo_frame.
          'neo98_dpmi.inc': ROOT / 'tools/dosbox_pure_dpmi.inc',
          'neo98_packet.inc': ROOT / 'tools/dosbox_pure_packet.inc',
          'neo98_boot.inc': ROOT / 'tools/dosbox_pure_boot.inc',
-         'neo98_share.inc': ROOT / 'tools/dosbox_pure_share.inc'}
+         'neo98_share.inc': ROOT / 'tools/dosbox_pure_share.inc',
+         'neo98_vhd.h': ROOT / 'tools/msdos_vhd.h'}
 # An extra file only one translation unit includes: a change compiles that unit alone.
 INCLUDED_BY = {'neo98_adc.inc': 'src/hardware/sblaster.cpp', 'neo98_voodoo.inc': 'src/hardware/voodoo.cpp',
                'neo98_serial.inc': 'src/hardware/serialport/serialport.cpp',
@@ -53,7 +54,8 @@ INCLUDED_BY = {'neo98_adc.inc': 'src/hardware/sblaster.cpp', 'neo98_voodoo.inc':
                'neo98_dpmi.inc': 'dosbox_pure_libretro.cpp',
                'neo98_packet.inc': 'dosbox_pure_libretro.cpp',
                'neo98_boot.inc': 'dosbox_pure_libretro.cpp',
-               'neo98_share.inc': 'dosbox_pure_libretro.cpp'}
+               'neo98_share.inc': 'dosbox_pure_libretro.cpp',
+               'neo98_vhd.h': 'dosbox_pure_libretro.cpp'}
 LIBRARY_NAME = 'libdosbox-pure.a'
 # The same objects as a dynamic library that exports the libretro entry points
 # and the shared state alone. The host loads one copy of it per DOS session,

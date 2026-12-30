@@ -2,6 +2,7 @@
 // Files on a FAT disk image, for the setup of MS-DOS: a floppy (FAT12) or a
 // hard disk partition (FAT32), with names in the 8.3 form only.
 #pragma once
+#include "msdos_vhd.h"
 #include <algorithm>
 #include <cerrno>
 #include <cstdint>
@@ -31,19 +32,31 @@ inline void Put(void *data, size_t at, unsigned bytes, uint32_t value)
     for (unsigned i = 0; i < bytes; ++i) static_cast<unsigned char *>(data)[at + i] = (unsigned char)(value >> (8 * i));
 }
 
+// The bytes of a disk, from a raw image or a VHD.
 class Image
 {
   public:
-    Image(const std::string &path, bool write) : name(path), file(open(path.c_str(), (write ? O_RDWR : O_RDONLY) | O_CLOEXEC))
+    Image(const std::string &path, bool write) : name(path)
     {
-        if (file < 0) Fail(strerror(errno));
+        const auto kind = disk.Open(path.c_str(), write);
+        if (kind == MsdosVhd::Damaged) Fail("the VHD is damaged or of a kind not known here");
+        vhd = kind == MsdosVhd::Dynamic;
+        if (!vhd && (file = open(path.c_str(), (write ? O_RDWR : O_RDONLY) | O_CLOEXEC)) < 0) Fail(strerror(errno));
     }
-    ~Image() { close(file); }
+    ~Image()
+    {
+        if (file >= 0) close(file);
+    }
     Image(const Image &) = delete;
     Image &operator=(const Image &) = delete;
     [[noreturn]] void Fail(const std::string &reason) const { throw std::runtime_error(name + ": " + reason); }
     void Read(uint64_t at, void *data, size_t size) const
     {
+        if (vhd)
+        {
+            if (!disk.Read(at, data, size)) Fail("the image cannot be read there");
+            return;
+        }
         for (size_t done = 0; done < size;)
         {
             const ssize_t got = pread(file, static_cast<char *>(data) + done, size - done, (off_t)(at + done));
@@ -54,6 +67,11 @@ class Image
     }
     void Write(uint64_t at, const void *data, size_t size)
     {
+        if (vhd)
+        {
+            if (!disk.Write(at, data, size)) Fail("the image cannot be written there");
+            return;
+        }
         for (size_t done = 0; done < size;)
         {
             const ssize_t put = pwrite(file, static_cast<const char *>(data) + done, size - done, (off_t)(at + done));
@@ -65,7 +83,9 @@ class Image
 
   private:
     std::string name;
-    int file;
+    MsdosVhd::Disk disk;
+    bool vhd = false;
+    int file = -1;
 };
 
 struct Item

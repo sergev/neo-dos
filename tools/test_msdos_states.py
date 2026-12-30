@@ -4,7 +4,8 @@
 
 Without MS-DOS: a boot sector of our own counts in memory and on its hard
 disk; after a load both counts are those of the state, and what the new
-machine did before the state was in has not reached the disk. With the
+machine did before the state was in has not reached the disk, a raw one or a
+VHD, also when it was in a new block of the VHD. With the
 installation disks: a half typed command, a file deleted and one written
 since, EDIT with an unsaved text, a graphics mode, a program in the middle of
 a file on the shared folder, on both processor cores; a second process loads;
@@ -85,19 +86,32 @@ def main():
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor() as pool:
         folder = Path(folder)
 
-        def own():
-            place = folder / 'own'
+        def own(kind, sector=2):
+            # `sector` is where the counter goes: 2, or one of a block a VHD does not have yet.
+            place = folder / f'own-{kind}-{sector}'
             place.mkdir()
-            disk = place / 'c.img'
-            disk.write_bytes(COUNTER_BYTES + bytes(4 * 1024 * 1024 - 512))
+            disk, raw = place / f'c.{kind}', place / 'c.raw'
+            at = (sector - 1) * 512
+            code = COUNTER_BYTES.replace(b'\xb9\x02\x00', bytes([0xb9, 1, (sector - 1) // (16 * 63)]) if sector != 2 else b'\xb9\x02\x00')
+            raw.write_bytes(code + bytes(8 * 1024 * 1024 - 512))
+            if kind == 'vhd':
+                msdos_images.pack(raw, disk)
+            else:
+                raw.rename(disk)
+
+            def content(path=disk):
+                return (msdos_images.unpack(path, place / 'c.raw') if kind == 'vhd' else path).read_bytes()
+
+            def count(path=disk):
+                return content(path)[at:at + 1]
             run(plain, '--boot', 'C', '--disk', disk, '--expect', 'COUNT A', '--type', 'xx', '--expect', 'COUNT C', '--save', 'one',
                 '--type', 'xx', '--expect', 'COUNT E', '--load', 'one', '--expect', 'COUNT C')
-            assert disk.read_bytes()[512:513] == b'C', 'the disk is not that of the state'
-            assert (place / 'c.img.before-load').read_bytes()[512:513] == b'E', 'the disk before the load is lost'
+            assert count() == b'C', 'the disk is not that of the state'
+            assert count(place / f'{disk.name}.before-load') == b'E', 'the disk before the load is lost'
             state = place / 'states/one'
             run(plain, '--state', state, '--expect', 'COUNT C', '--type', 'x', '--expect', 'COUNT D')
-            assert disk.read_bytes()[512:513] == b'D'
-            before = disk.read_bytes()
+            assert count() == b'D'
+            before = content()
 
             def refused(reason, change):
                 bad = place / 'states/bad'
@@ -106,22 +120,24 @@ def main():
                 change(bad)
                 output = run(plain, '--boot', 'C', '--disk', disk, '--expect', 'COUNT A', '--load', 'bad', code=4)
                 assert reason in output, output
-                assert disk.read_bytes()[1024:] == before[1024:] and disk.read_bytes()[512:513] == b'!', f'{reason}: the disk changed'
+                after = content()
+                assert after[:at] + after[at + 512:] == before[:at] + before[at + 512:] and count() == b'!', f'{reason}: the disk changed'
             refused('another version', lambda bad: (bad / 'state.txt').write_text((bad / 'state.txt').read_text().replace('engine=dos-', 'engine=x')))
-            refused('not complete', lambda bad: (bad / 'disk-C.img').unlink())
+            refused('not complete', lambda bad: (bad / f'disk-C.{kind}').unlink())
             refused('damaged', lambda bad: (bad / 'machine.state').write_bytes((bad / 'machine.state').read_bytes()[:-1000]))
             with disk.open('rb') as holder:
                 fcntl.flock(holder, fcntl.LOCK_EX)
                 assert 'in use by another machine' in run(plain, '--state', state, code=3)
 
-        jobs = {'own': pool.submit(own)}
+        jobs = {name: pool.submit(own, *arguments) for name, arguments in
+                {'raw': ('img',), 'vhd': ('vhd',), 'new block': ('vhd', 5 * 16 * 63 + 1)}.items()}
         if all((msdos_images.FOLDER / f'disk{number}.img').is_file() for number in (1, 2)):
             binary = build_dos_tool()
             master = msdos_images.installed(folder / 'master', {'PIC.COM': PICTURE})
 
             def place(name):
                 (folder / name / 'share').mkdir(parents=True)
-                disk = folder / name / 'c.img'
+                disk = folder / name / 'c.vhd'
                 if subprocess.run(['cp', '-c', master, disk], capture_output=True).returncode:
                     subprocess.run(['cp', master, disk], check=True)
                 return disk
@@ -138,9 +154,10 @@ def main():
                     '--type', ' ', '--expect', 'PICTURE DONE', '--load', 'picture', '--wait', '300', '--type', ' ', '--expect', 'PICTURE DONE',
                     '--type', 'cls{ENTER}chkdsk c:{ENTER}', '--expect', 'bytes free', '--screen', 'check',
                     '--type', 'cls{ENTER}shutdown s{ENTER}', '--finish')
-                text = msdos_images.mtools('mcopy', '-n', '-i', msdos_images.volume(disk), '::/NEW.TXT', '-')
+                volume = msdos_images.volume(msdos_images.unpack(disk))
+                text = msdos_images.mtools('mcopy', '-n', '-i', volume, '::/NEW.TXT', '-')
                 assert text.strip() == b'typed before and after', text
-                assert b'later' not in msdos_images.mtools('mdir', '-b', '-i', msdos_images.volume(disk), '::/').lower()
+                assert b'later' not in msdos_images.mtools('mdir', '-b', '-i', volume, '::/').lower()
                 output = run(binary, '--state', folder / core / 'states/line', '--wait', '300', '--type', 'ne two{ENTER}', '--expect', 'half a line two')
                 assert 'state loaded' in output
 
@@ -166,7 +183,7 @@ def main():
                 job.result()
             except AssertionError as error:
                 raise AssertionError(f'{name}: {error}') from None
-    print('MSDOS STATES PASS' + ('' if len(jobs) > 1 else ' (without MS-DOS: no installation disks)'))
+    print('MSDOS STATES PASS' + ('' if len(jobs) > 3 else ' (without MS-DOS: no installation disks)'))
 
 
 if __name__ == '__main__':

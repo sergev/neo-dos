@@ -7,7 +7,7 @@ its starts on the disk, restarts the machine at the first and switches it off
 at the second. It shows that the sector is loaded, that writes reach the
 image, and that a restart and a power off are told apart. Then the refusals:
 an image in use by another machine, a missing one, a read-only one that must
-not change.
+not change. The same sector starts from a VHD as drive C:.
 
     build/analysis-venv/bin/python tools/test_msdos_boot.py
 """
@@ -20,6 +20,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+import msdos_images    # noqa: E402
 from native_app import build_dos_tool    # noqa: E402
 
 # start: print hello; read sector 2 to 7E00h; inc byte [7E00h]; write it back;
@@ -58,6 +59,17 @@ def main():
         kept = floppy(folder / 'kept.img')
         before = kept.read_bytes()
         jobs['read-only'] = pool.submit(run, *start, '--floppy-read-only', kept, '--expect', HELLO, '--type', ' ')
+        # The sector reads and writes drive A:, now the first hard disk.
+        raw = folder / 'hard.raw'
+        raw.write_bytes(floppy(raw).read_bytes().replace(b'\x31\xd2\xcd\x13', b'\xb2\x80\xcd\x13').ljust(8 << 20, b'\0'))
+        hard, locked = (msdos_images.pack(raw, folder / name) for name in ('hard.vhd', 'locked.vhd'))
+        locked_before = locked.read_bytes()
+        jobs['vhd'] = pool.submit(run, '--boot', 'C', '--disk', hard, *twice, '--type', ' ', '--finish')
+        jobs['read-only vhd'] = pool.submit(run, '--boot', 'C', '--disk-read-only', locked, '--expect', HELLO, '--type', ' ')
+        damaged = folder / 'damaged.vhd'
+        damaged.write_bytes(locked_before[:600] + b'?' + locked_before[601:])
+        code, output = run('--boot', 'C', '--disk', damaged, '--expect', HELLO)
+        assert code and 'cannot be used' in output and damaged.read_bytes()[600:601] == b'?', output
         used = floppy(folder / 'used.img')
         with used.open('rb') as holder:
             fcntl.flock(holder, fcntl.LOCK_EX)
@@ -73,6 +85,8 @@ def main():
         for core in ('dynamic', 'normal'):
             count = (folder / f'{core}.img').read_bytes()[512]
             assert count == 2, f'{core}: {count} starts on the disk instead of 2'
+        assert msdos_images.unpack(hard).read_bytes()[512] == 2, 'the starts are not in the VHD'
+        assert locked.read_bytes() == locked_before, 'a read-only VHD was written'
         assert kept.read_bytes() == before, 'a read-only image was written'
     print('MSDOS BOOT PASS')
 

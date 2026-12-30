@@ -16,7 +16,7 @@ MS-DOS with the host.
                               |
               DOSBox Pure + tools/dosbox_pure_*.inc
                               |
-                       MS-DOS 7.1 on c.img
+                       MS-DOS 7.1 on c.vhd
 ```
 
 ## The machine

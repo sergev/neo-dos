@@ -108,11 +108,11 @@ def main():
         big = random.Random(98).randbytes(3_000_001)
 
         def share(name, config=None):
-            image, shared = folder / f'{name}.img', folder / name
+            image, shared = folder / f'{name}.vhd', folder / name
             if subprocess.run(['cp', '-c', disk, image], capture_output=True).returncode:
                 subprocess.run(['cp', disk, image], check=True)
             if config:
-                msdos_images.mtools('mcopy', '-o', '-i', msdos_images.volume(image), '-', '::/CONFIG.SYS', data=config)
+                msdos_images.add(image, {'CONFIG.SYS': config})
             for path in ('tree/one/two', 'tree/empty', 'dead'):
                 (shared / path).mkdir(parents=True)
             for path, text in {'append.txt': 'first\r\n', 'old.txt': 'old', 'x1.aaa': '1', 'x2.aaa': '2', 'locked.txt': 'locked',

@@ -10,6 +10,7 @@ copy of them.
 | --- | --- | --- |
 | [DOSBox Pure](https://github.com/schellingb/dosbox-pure) | The PC that MS-DOS runs on | GPL-2.0-or-later |
 | [SDL](https://www.libsdl.org) (the version of the machine that builds: with Homebrew SDL 3 with sdl2-compat) | Window, input and sound | zlib |
+| [tiltti](https://github.com/sergev/tiltti) | The VHD of drive C: (`tools/msdos_vhd.h`, which has the license text) | MIT |
 
 Neo-DOS uses a patched build of DOSBox Pure. `unicorn/dependencies.json` pins its
 version and checksum, and the patches are part of the source code of Neo-DOS

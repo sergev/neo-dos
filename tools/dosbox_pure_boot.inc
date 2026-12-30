@@ -8,6 +8,7 @@
 void updateDPT(void);
 static bool DBP_Neo98Boots() { return DBP_Neo98.active && DBP_Neo98.boot_drive; }
 #include "neo98_share.inc"
+#include "neo98_vhd.h"
 
 // The host's file as a disk of the machine. The stream has no buffer: a
 // sector the guest has written is the host system's from then on, so nothing
@@ -23,7 +24,56 @@ struct Neo98DiskFile : rawFile
 		return true;
 	}
 };
-static imageDisk* DBP_Neo98OpenDisk(const Neo98DbpDisk& d)
+// A VHD, which the core sees as the plain disk in it. The core reads VHDs too,
+// but it writes a new block in an order that loses the disk when the process
+// ends in between, and it would go on counting blocks while writes are held.
+struct Neo98VhdFile : DOS_File
+{
+	MsdosVhd::Disk disk;
+	Bit64u at = 0;
+	Neo98VhdFile() { open = true; }
+	virtual bool Close() { if (refCtr == 1) open = false; return true; }
+	virtual Bit16u GetInformation(void) { return (OPEN_IS_WRITING(flags) ? 0x40 : 0); }
+	virtual bool Read(Bit8u* data, Bit16u* size)
+	{
+		if (at >= disk.Size()) *size = 0;
+		else if (*size > disk.Size() - at) *size = (Bit16u)(disk.Size() - at);
+		if (!disk.Read(at < disk.Size() ? at : 0, data, *size)) *size = 0;
+		at += *size;
+		return open;
+	}
+	virtual bool Write(Bit8u* data, Bit16u* size)
+	{
+		if (!OPEN_IS_WRITING(flags)) return false;
+		if (!DBP_Neo98.hold_disk_writes && !disk.Write(at, data, *size)) { *size = 0; return false; }
+		at += *size; // the disk counts on the position behind what it wrote
+		return open;
+	}
+	virtual bool Seek64(Bit64u* pos, Bit32u type)
+	{
+		if (type == DOS_SEEK_SET) at = *pos;
+		else at = (type == DOS_SEEK_END ? disk.Size() : at) + *pos;
+		*pos = at;
+		return open;
+	}
+	virtual bool Seek(Bit32u* pos, Bit32u type)
+	{
+		Bit64u wide = (type == DOS_SEEK_SET ? (Bit64u)*pos : (Bit64u)(Bit64s)(Bit32s)*pos);
+		Seek64(&wide, type);
+		*pos = (Bit32u)wide;
+		return open;
+	}
+};
+static DOS_File* DBP_Neo98OpenVhd(const Neo98DbpDisk& d, bool& damaged)
+{
+	Neo98VhdFile* file = new Neo98VhdFile();
+	const MsdosVhd::Kind kind = file->disk.Open(d.path, !d.read_only);
+	damaged = (kind == MsdosVhd::Damaged);
+	if (kind != MsdosVhd::Dynamic) { delete file; return NULL; }
+	if (!d.read_only) file->flags |= OPEN_READWRITE;
+	return file;
+}
+static DOS_File* DBP_Neo98OpenRaw(const Neo98DbpDisk& d, Bit32u& kilobytes)
 {
 	FILE* file = fopen_wrap(d.path, d.read_only ? "rb" : "rb+");
 	if (!file)
@@ -33,9 +83,18 @@ static imageDisk* DBP_Neo98OpenDisk(const Neo98DbpDisk& d)
 	}
 	setvbuf(file, NULL, _IONBF, 0);
 	fseek_wrap(file, 0, SEEK_END);
-	const Bit32u kilobytes = (Bit32u)(ftell_wrap(file) / 1024);
+	kilobytes = (Bit32u)(ftell_wrap(file) / 1024);
+	return new Neo98DiskFile(file, !d.read_only);
+}
+static imageDisk* DBP_Neo98OpenDisk(const Neo98DbpDisk& d)
+{
 	const bool floppy = d.letter < 'C';
-	DOS_File* stream = new Neo98DiskFile(file, !d.read_only);
+	Bit32u kilobytes = 0;
+	bool damaged = false;
+	DOS_File* stream = floppy ? NULL : DBP_Neo98OpenVhd(d, damaged);
+	if (damaged) log_cb(RETRO_LOG_ERROR, "[NEO98] the VHD %s for drive %c: is damaged or of a kind not known here\n", d.path, d.letter);
+	else if (!stream) stream = DBP_Neo98OpenRaw(d, kilobytes);
+	if (!stream) return NULL;
 	stream->AddRef();
 	imageDisk* disk = new imageDisk(stream, d.path, floppy ? kilobytes : 0, !floppy);
 	// A blank hard disk has no partition to take the geometry from; it gets one

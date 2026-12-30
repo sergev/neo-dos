@@ -99,8 +99,78 @@ def read_cd(image, name):
         return content(record)
 
 
+def unpack(disk, raw=None):
+    """The disk in a dynamic VHD as a raw image, by default beside it as NAME.raw: mtools reads no
+    VHD. By the specification, not with tools/msdos_vhd.h."""
+    data, raw = Path(disk).read_bytes(), Path(raw or f'{disk}.raw')
+    footer = data[-512:]
+    assert footer == data[:512] and footer[:8] == b'conectix', f'{disk}: no footer at both ends'
+
+    def summed(record, place):
+        assert struct.unpack_from('>I', record, place)[0] == 0xffffffff - sum(record[:place] + record[place + 4:]), f'{disk}: a wrong checksum'
+    summed(footer, 64)
+    place, size, kind = *struct.unpack_from('>Q', footer, 16), *struct.unpack_from('>Q', footer, 48), *struct.unpack_from('>I', footer, 60)
+    header = data[place:place + 1024]
+    assert kind == 3 and header[:8] == b'cxsparse', f'{disk}: no dynamic VHD'
+    summed(header, 36)
+    table, entries, block = struct.unpack_from('>Q4xII', header, 16)
+    assert entries * block >= size
+    bitmap = (block // 4096 + 511) // 512 * 512
+    with raw.open('wb') as out:
+        out.truncate(size)
+        for index, first in enumerate(struct.unpack_from(f'>{entries}I', data, table)):
+            if first == 0xffffffff:
+                continue
+            at = first * 512
+            assert data[at:at + bitmap] == b'\xff' * bitmap and at + bitmap + block <= len(data) - 512, f'{disk}: block {index}'
+            _write_used(out, index * block, data[at + bitmap:at + bitmap + min(block, size - index * block)])
+    return raw
+
+
+def _write_used(out, at, data):
+    """Without the zeros, so the file stays sparse."""
+    for i in range(0, len(data), 65536):
+        if any(data[i:i + 65536]):
+            out.seek(at + i)
+            out.write(data[i:i + 65536])
+
+
+def pack(raw, disk, block=1 << 21):
+    """The other way: a raw image as a dynamic VHD. Its blocks are in the reverse order, which is
+    as good and is not what tools/msdos_vhd.h writes."""
+    raw, size = Path(raw), Path(raw).stat().st_size
+    entries, bitmap = -(-size // block), (block // 4096 + 511) // 512 * 512
+
+    def summed(record, place):
+        return record[:place] + struct.pack('>I', 0xffffffff - sum(record)) + record[place + 4:]
+    footer = summed(struct.pack('>8sIIQI4sI4sQQHBBI4x16sx', b'conectix', 2, 0x10000, 512, 0, b'test', 0, b'Wi2k', size, size,
+                                min(size // 512 // 1008, 65535), 16, 63, 3, os.urandom(16)).ljust(512, b'\0'), 64)
+    header = summed(struct.pack('>8sQQIII', b'cxsparse', 0xffffffffffffffff, 1536, 0x10000, entries, block).ljust(1024, b'\0'), 36)
+    table, blocks, at = [0xffffffff] * entries, [], 1536 + (entries * 4 + 511) // 512 * 512
+    with raw.open('rb') as source:
+        for index in reversed(range(entries)):
+            source.seek(index * block)
+            data = source.read(block)
+            if data.count(0) != len(data):
+                table[index] = at // 512
+                blocks.append(b'\xff' * bitmap + data.ljust(block, b'\0'))
+                at += bitmap + block
+    start = footer + header + struct.pack(f'>{entries}I', *table)
+    Path(disk).write_bytes(start.ljust(1536 + (entries * 4 + 511) // 512 * 512, b'\xff') + b''.join(blocks) + footer)
+    return Path(disk)
+
+
+def add(disk, files):
+    """More files for the VHD of msdos-setup, {'T.BAT': bytes}."""
+    raw = unpack(disk)
+    for name, data in files.items():
+        mtools('mcopy', '-o', '-i', volume(raw), '-', '::/' + name, data=data)
+    pack(raw, disk)
+    raw.unlink()
+
+
 def volume(disk):
-    """The partition of a disk of msdos-setup, for the -i of mtools."""
+    """The partition of a disk of msdos-setup, unpacked, for the -i of mtools."""
     return f'{disk}@@{2048 * 512}'
 
 
@@ -113,9 +183,9 @@ def installed(folder, extra=None):
                             env={**os.environ, 'NEO98_DOS_HOME': str(folder / 'app'), 'NEO98_COMMANDER_URL': 'http://127.0.0.1:1/'})
     if result.returncode:
         raise RuntimeError(result.stdout + result.stderr)
-    for name, data in (extra or {}).items():
-        mtools('mcopy', '-o', '-i', volume(folder / 'c.img'), '-', '::/' + name, data=data)
-    return folder / 'c.img'
+    if extra:
+        add(folder / 'c.vhd', extra)
+    return folder / 'c.vhd'
 
 
 def package(image, number):

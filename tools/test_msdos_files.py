@@ -3,7 +3,9 @@
 """How the setup of MS-DOS unpacks archives and writes disks, against other programs.
 
 Python packs, tools/msdos_unpack.h and tools/msdos_packages.h unpack; mtools and
-tools/msdos_fat.h read each other's disks. Then the same with archives and
+tools/msdos_fat.h read each other's disks; the VHDs of tools/msdos_vhd.h and those
+of tools/msdos_images.py are the same disks, also when the process ends while it
+writes. Then the same with archives and
 disks that are cut off or damaged: an error, never a crash or a wrong
 file. It needs no file of MS-DOS, and without mtools it leaves out that part.
 
@@ -13,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import io
 import lzma
+import os
 from pathlib import Path
 import random
 import shutil
@@ -180,6 +183,111 @@ def disks(program, folder):
         call(program, 'fat', file, 0, 'list', '', code=1)
 
 
+def vhd(program, folder):
+    """A dynamic VHD holds what a raw image holds, whenever the process ends."""
+    rng, block = random.Random(10), 1 << 21
+    size = 9 * block + 512 * 77  # the last block is not whole
+    disk, raw, model, file = folder / 'a.vhd', folder / 'a.raw', bytearray(size), folder / 'file'
+    call(program, 'create', disk, size)
+    assert not any(msdos_images.unpack(disk, raw).read_bytes())
+    call(program, 'disk', disk, 'write', 5 * block, '/dev/null')
+    file.write_bytes(bytes(3 * block))
+    empty = disk.stat().st_size
+    call(program, 'disk', disk, 'write', block, file)
+    assert disk.stat().st_size == empty, 'zeros took a block'
+    places = [(7 * block - 700, 1500), (0, 1), (size - 512, 512), (3 * block + 5, block), (0, 70000), (7 * block, 512)]
+    for number, (at, count) in enumerate(places):
+        data = rng.randbytes(count)
+        file.write_bytes(data)
+        call(program, 'disk', disk, 'write', at, file)
+        model[at:at + count] = data
+        assert msdos_images.unpack(disk, raw).read_bytes() == model, number
+        assert call(program, 'disk', disk, 'read', 0, size).strip() == sha(model), number
+    for at, count in ((size, 1), (size - 1, 2), (1 << 63, 1)):
+        file.write_bytes(bytes(count))
+        assert 'ERROR' in call(program, 'disk', disk, 'read', at, count, code=1) and 'ERROR' in call(program, 'disk', disk, 'write', at, file, code=1)
+    if shutil.which('qemu-img'):
+        subprocess.run(['qemu-img', 'convert', '-f', 'vpc', '-O', 'raw', str(disk), str(raw)], check=True)
+        assert raw.read_bytes() == model, 'QEMU reads another disk'
+    whole = disk.read_bytes()
+
+    # Python's, with its blocks in another order and of another size, and one more block.
+    raw.write_bytes(model)
+    other = folder / 'other.vhd'
+    file.write_bytes(b'more')
+    model[5 * block:5 * block + 4] = b'more'
+    for block_size in (1 << 19, block):
+        msdos_images.pack(raw, other, block_size)
+        assert call(program, 'disk', other, 'read', 0, size).strip() == sha(raw.read_bytes())
+        call(program, 'disk', other, 'write', 5 * block, file)
+        assert msdos_images.unpack(other).read_bytes() == model
+    # A bitmap of another program with few sectors marked.
+    first = struct.unpack_from('>I', whole, 1536)[0] * 512
+    other.write_bytes(whole[:first] + b'\x80' + bytes(511) + whole[first + 512:])
+    call(program, 'disk', other, 'write', 0, file)
+    assert other.read_bytes()[first:first + 512] == b'\xff' * 512
+
+    # The end of the process in the middle of each write to the file.
+    before = msdos_images.unpack(disk, raw).read_bytes()
+    file.write_bytes(b'\xee' * 1024)
+    for cut in range(10):
+        other.write_bytes(whole)
+        result = subprocess.run([str(program), 'disk', str(other), 'write', str(5 * block), str(file)], env={**os.environ, 'VHD_WRITES': str(cut)})
+        if result.returncode == 0:
+            break
+        assert result.returncode == 99
+        after = [call(program, 'disk', other, 'read', at, count).strip() for at, count in ((0, 5 * block), (5 * block + 1024, size - 5 * block - 1024))]
+        assert after == [sha(before[:5 * block]), sha(before[5 * block + 1024:])], f'write {cut} cut off'
+        call(program, 'disk', other, 'write', 5 * block, file, 'write', 6 * block, file)
+        expected = bytearray(before)
+        expected[5 * block:5 * block + 1024] = expected[6 * block:6 * block + 1024] = b'\xee' * 1024
+        assert msdos_images.unpack(other).read_bytes() == expected, f'after write {cut} cut off'
+    assert cut == 4, cut  # the footer, the bitmap, the table, the data
+
+    # Without its last footer it is whole; with other damage it is an error, never a raw disk.
+    other.write_bytes(whole[:-512])
+    assert call(program, 'disk', other, 'read', 0, size).strip() == sha(before)
+    fixed = bytearray(before[:4096] + whole[-512:])
+    fixed[-512 + 60:-512 + 64] = struct.pack('>I', 2)
+    fixed[-512 + 64:-512 + 68] = bytes(4)
+    fixed[-512 + 64:-512 + 68] = struct.pack('>I', 0xffffffff - sum(fixed[-512:]))
+    other.write_bytes(fixed)
+    assert call(program, 'disk', other, 'read', 0, 4096).strip() == sha(before[:4096])
+
+    def bad(data):
+        other.write_bytes(data)
+        assert 'damaged' in call(program, 'disk', other, 'read', 0, 512, code=1)
+    bad(whole[:700])
+    bad(whole[:len(whole) // 2])
+    bad(whole[:100] + b'?' + whole[101:-412] + b'?' + whole[-411:])
+    bad(whole[:600] + b'?' + whole[601:])
+    for entry in (0, 3, len(whole) // 512, 0xfffffffe, struct.unpack_from('>I', whole, 1536 + 12)[0]):
+        bad(whole[:1536] + struct.pack('>I', entry) + whole[1540:])
+    for _ in range(60):
+        damaged = bytearray(whole)
+        for _ in range(3):
+            damaged[rng.randrange(1600)] = rng.randrange(256)
+        other.write_bytes(damaged)
+        call(program, 'disk', other, 'read', 0, 512, 'read', size - 512, 512, code=(0, 1))
+
+
+def fat_on_vhd(program, folder):
+    """The same files on a raw disk and on a VHD."""
+    disk, plain, file, offset = folder / 'fat.vhd', folder / 'fat.img', folder / 'file', 2048 * 512
+    file.write_bytes(random.Random(11).randbytes(300000))
+    call(program, 'create', disk, (2048 + SECTORS) * 512)
+    call(program, 'format', disk, SECTORS)
+    make_disk(program, plain)
+    steps = [word for i in range(20) for word in ('write', f'SUB/F{i}.X', file, 32)]
+    for path in (disk, plain):
+        call(program, 'fat', path, offset, *steps, 'remove', 'SUB/F3.X')
+        assert call(program, 'fat', path, offset, 'read', 'SUB/F19.X').strip() == sha(file.read_bytes())
+    assert call(program, 'fat', disk, offset, 'list', 'SUB') == call(program, 'fat', plain, offset, 'list', 'SUB')
+    assert disk.stat().st_size < 16 << 20
+    raw = msdos_images.unpack(disk)
+    assert call(program, 'fat', raw, offset, 'list', 'SUB') == call(program, 'fat', disk, offset, 'list', 'SUB')
+
+
 def with_mtools(program, folder):
     mtools, rng = msdos_images.mtools, random.Random(9)
     disk, file, offset = folder / 'both.img', folder / 'both', 2048 * 512
@@ -231,7 +339,7 @@ def main():
     with tempfile.TemporaryDirectory() as name, ThreadPoolExecutor() as pool:
         folder = Path(name)
         program = build(folder)
-        tested = [archives, disks, *([with_mtools] if shutil.which('mtools') else [])]
+        tested = [archives, disks, vhd, fat_on_vhd, *([with_mtools] if shutil.which('mtools') else [])]
         jobs = []
         for item in tested:
             own = folder / item.__name__
@@ -239,7 +347,7 @@ def main():
             jobs.append(pool.submit(item, program, own))
         for job in jobs:
             job.result()
-    print('MSDOS FILES PASS' + ('' if len(tested) == 3 else ' (without mtools)'))
+    print('MSDOS FILES PASS' + ('' if len(tested) == 5 else ' (without mtools)'))
 
 
 if __name__ == '__main__':

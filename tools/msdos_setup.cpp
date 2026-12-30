@@ -38,7 +38,7 @@ const unsigned char neoshare[] = {
 #include "neoshare.inc"
 };
 const char usage[] = "msdos-setup [--reset] [--folder FOLDER] [IMAGE [IMAGE]]\n"
-                     "Installs MS-DOS 7.1 as c.img in FOLDER, by default where neo-dos looks for it. IMAGE is the installation CD,\n"
+                     "Installs MS-DOS 7.1 as c.vhd in FOLDER, by default where neo-dos looks for it. IMAGE is the installation CD,\n"
                      "or its two installation disks; without one the CD is downloaded. --reset replaces the installed disk and\n"
                      "everything on it.\n";
 
@@ -252,7 +252,7 @@ Files Package(const string &path, bool cd, unsigned number)
 
 // --- The disk ---------------------------------------------------------------
 
-// A sparse disk with one active FAT32 partition, without boot code.
+// A dynamic VHD with one active FAT32 partition, without boot code.
 void MakeDisk(const string &path)
 {
     const uint32_t sectors = DiskMegabytes * 2048;
@@ -262,8 +262,8 @@ void MakeDisk(const string &path)
     MsdosFat::Put(record, 454, 4, PartitionStart);
     MsdosFat::Put(record, 458, 4, sectors - PartitionStart);
     record[510] = 0x55, record[511] = 0xaa;
-    MsdosDownload::Store(path, string(reinterpret_cast<const char *>(record), sizeof record));
-    fs::resize_file(path, uint64_t(sectors) * MsdosFat::Sector);
+    if (!MsdosVhd::Disk::Create(path.c_str(), uint64_t(sectors) * MsdosFat::Sector)) Fail(path + " cannot be written: " + strerror(errno));
+    MsdosFat::Image(path, true).Write(0, record, sizeof record);
     MsdosFat::Format(path, PartitionStart, sectors - PartitionStart, "MSDOS710", std::random_device()());
 }
 void CopyFiles(const string &path, const Files &placed)
@@ -435,7 +435,7 @@ void Install(const Images &images, const string &target, const Files &commander)
     const string folder = fs::path(target).parent_path().string();
     {
         const Scratch scratch(folder);
-        const string disk = scratch.path + "/c.img", floppy = scratch.path + "/boot.img";
+        const string disk = scratch.path + "/c.vhd", floppy = scratch.path + "/boot.img";
         MsdosDownload::Store(floppy, boot);
         for (const char *name : programs) MsdosFat::Volume(floppy).Read(name);
         Say("Making a disk of " + std::to_string(DiskMegabytes) + " MB with " + std::to_string(placed.size()) + " files");
@@ -456,7 +456,7 @@ void Install(const Images &images, const string &target, const Files &commander)
 
 void Setup(std::vector<string> paths, bool reset, const string &folder)
 {
-    const string target = folder + "/c.img", kept = MsdosApp::DataFolder() + "/images";
+    const string target = folder + "/c.vhd", kept = MsdosApp::DataFolder() + "/images";
     if (fs::exists(target) && !reset) Fail(target + " exists. --reset replaces it, with every file on it.");
     if (paths.empty()) paths = {MsdosDownload::Fetch(kept, Say)};
     const Images images = Identify(paths); // before another download

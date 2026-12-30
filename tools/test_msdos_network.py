@@ -100,7 +100,7 @@ def main():
                     machine = folder / 'machine'
                     shared = machine / 'share'
                     shared.mkdir(parents=True)
-                    own = machine / 'c.img'
+                    own = machine / 'c.vhd'
                     if subprocess.run(['cp', '-c', disk, own], capture_output=True).returncode:
                         subprocess.run(['cp', disk, own], check=True)
                     for name in TOOLS:

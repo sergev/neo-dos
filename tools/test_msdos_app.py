@@ -87,7 +87,7 @@ def main():
                                        ((first, first), 'are both installation disk 1')):
                     output = start(home, [], *(item for image in images for item in ('--setup', image)), code=1)
                     assert reason in output, output
-                assert not (data(home) / 'c.img').exists()
+                assert not (data(home) / 'c.vhd').exists()
 
             def stopped():
                 home = folder / 'stopped'
@@ -99,12 +99,15 @@ def main():
                 home, shared = folder / 'home', folder / 'my files'
                 shared.mkdir()
                 (shared / 'HELLO.TXT').write_text('from the host\r\n')
-                home.mkdir()
+                data(home).mkdir(parents=True)
+                old = data(home) / 'c.img'  # of a version before the VHD
+                old.write_bytes(b'not used')
                 (home / 'HOME.TXT').write_text('from my home\r\n')
                 at_home = [*typed('cls\ntype h:home.txt\n'), 'expect from my home', 'quit', 'wait 20000']
                 prompt = 'expect Now you are in MS-DOS 7.10 prompt'
                 start(home, [prompt, *typed('cls\nver\n'), 'expect Version 7.10', *at_home], '--setup', second, '--setup', first)
-                assert (data(home) / 'c.img').is_file()
+                assert (data(home) / 'c.vhd').is_file()
+                assert old.read_bytes() == b'not used'
                 assert 'installed already' in start(home, [], '--setup', first, code=1)
                 start(home, [prompt, *at_home])
                 start(home, [prompt, *typed('cls\ndir h:\n'), 'expect Invalid drive', 'quit', 'wait 20000'], '--no-share')
@@ -122,13 +125,13 @@ def main():
                 images.mkdir(parents=True)
                 shutil.copyfile(cd, images / cd.name)
                 start(home, ['expect Now you are in MS-DOS 7.10 prompt', 'quit', 'wait 20000'])
-                assert (data(home) / 'c.img').is_file()
+                assert (data(home) / 'c.vhd').is_file()
 
             def from_cd():
                 home = folder / 'from cd'
                 assert 'needs no second image' in start(home, [], '--setup', cd, '--setup', first, code=1)
                 start(home, ['expect Now you are in MS-DOS 7.10 prompt', 'quit', 'wait 20000'], '--setup', cd)
-                assert (data(home) / 'c.img').is_file() and not (data(home) / 'images').exists()
+                assert (data(home) / 'c.vhd').is_file() and not (data(home) / 'images').exists()
 
             cd = msdos_images.FOLDER / 'dos71cd.iso'
             for job in [pool.submit(item) for item in (refused, stopped, installed, *((downloaded, from_cd) if cd.is_file() else ()))]:

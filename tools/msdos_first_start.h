@@ -42,9 +42,9 @@ inline std::string DataFolder()
 struct Package
 {
     std::string setup; // the program msdos-setup; empty when this one is in neither place
-    std::string home;  // the folder of c.img, its states and the settings
+    std::string home;  // the folder of c.vhd, its states and the settings
     bool Found() const { return !setup.empty(); }
-    std::string Disk() const { return home + "/c.img"; }
+    std::string Disk() const { return home + "/c.vhd"; }
 };
 // The machine's library tells where this program is, as it does for
 // tools/host_dos_vm.cpp.

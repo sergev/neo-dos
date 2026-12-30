@@ -28,7 +28,7 @@ download fails, it asks for an image of the CD, or of the two installation disks
 
 The disk, its saved states, the downloaded image and the choice of the shared folder are in
 `~/Library/Application Support/Neo-DOS`, on Linux in `~/.local/share/neo-dos`.
-Deleting `c.img` there, with everything on it, makes the next start install again,
+Deleting `c.vhd` there, with everything on it, makes the next start install again,
 without another download.
 The options above work with the app too, after
 `Neo-DOS.app/Contents/MacOS/neo-dos` or `AppRun`, and
@@ -97,7 +97,7 @@ deletes the state.
 
 - **Loading a state also puts the disks back**, because the memory of MS-DOS
   knows what was on them. Files written to C: since then are gone from it. The
-  disk as it was before the load is kept as `c.img.before-load`, until the next
+  disk as it was before the load is kept as `c.vhd.before-load`, until the next
   load. The same holds for a floppy MS-DOS can write to.
 - The files of the shared folder belong to the host. They are not saved and
   not put back.
@@ -159,5 +159,6 @@ speed give DOSBox Pure's number of it: `--machine cycles=7800` is a 386 of
 | `tools/dos_guest/neoshare.*`, `tools/dosbox_pure_share.inc`, `tools/msdos_share.h` | The shared folder |
 | `tools/host_ethernet.h`, `tools/host_modem.h` | The router behind the network card, and the modem |
 | `tools/msdos_states.h` | Saved states |
+| `tools/msdos_vhd.h` | The VHD of drive C:, for the setup and the machine |
 | `tools/msdos_app.py`, `tools/msdos_first_start.h`, `tools/msdos_dialogs*` | The app, its first start, and its dialogs |
 | `tools/msdos_setup.cpp`, `tools/msdos_download.h`, `tools/msdos_unpack.h`, `tools/msdos_packages.h`, `tools/msdos_fat.h` | The setup: the download, the archives and the FAT disk |

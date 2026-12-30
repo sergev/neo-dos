@@ -70,7 +70,7 @@ build/native-app/neo-dos
 ```
 
 The build takes a while the first time. The first start of `neo-dos` installs
-MS-DOS into `build/msdos71/c.img`. To install from your own image, run
+MS-DOS into `build/msdos71/c.vhd`. To install from your own image, run
 `build/native-app/msdos-setup dos71cd.iso` before it. [docs/MSDOS-SETUP.md](docs/MSDOS-SETUP.md)
 says what the setup does.
 

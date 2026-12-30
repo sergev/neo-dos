@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The archives, disks and downloads of the setup, one operation per call, for
 // tools/test_msdos_files.py and tools/test_msdos_download.py.
+#include <cstdlib>
+#include <unistd.h>
+// With VHD_WRITES=N the process ends in the middle of its write N to a VHD.
+static ssize_t CutWrite(int file, const void *data, size_t count, off_t at)
+{
+    static const char *const limit = getenv("VHD_WRITES");
+    static long left = limit ? atol(limit) : -1;
+    if (left < 0 || left--) return pwrite(file, data, count, at);
+    // Four bytes, an entry of the table, are never written in part.
+    if (count > 4 && pwrite(file, data, count / 2, at) < 0) _exit(98);
+    _exit(99);
+}
+#define MSDOS_VHD_PWRITE CutWrite
 #include "msdos_download.h"
 #include "msdos_fat.h"
 
@@ -21,6 +34,21 @@ static int Run(const std::vector<std::string> &a)
         else printf("%s\n", MsdosUnpack::Sha256(data).c_str());
     }
     else if (verb == "format") MsdosFat::Format(a.at(1), 2048, (uint32_t)std::stoul(a.at(2)), "A LABEL", 0x12345678);
+    else if (verb == "create")
+    {
+        if (!MsdosVhd::Disk::Create(a.at(1).c_str(), std::stoull(a.at(2)))) throw std::runtime_error("not created");
+    }
+    else if (verb == "disk") // IMAGE [write AT FILE | read AT COUNT]...
+    {
+        MsdosFat::Image disk(a.at(1), a.at(2) == "write");
+        for (size_t i = 2; i < a.size(); i += 3)
+        {
+            std::string data = a[i] == "write" ? Contents(a.at(i + 2)) : std::string(std::stoul(a.at(i + 2)), 0);
+            const uint64_t at = std::stoull(a.at(i + 1));
+            if (a[i] == "write") disk.Write(at, data.data(), data.size());
+            else disk.Read(at, &data[0], data.size()), printf("%s\n", MsdosUnpack::Sha256(data).c_str());
+        }
+    }
     else if (verb == "fat") // IMAGE OFFSET [write PATH FILE ATTRIBUTES | read PATH | remove PATH | list FOLDER]...
     {
         MsdosFat::Volume disk(a.at(1), std::stoull(a.at(2)), a.at(3) != "read" && a.at(3) != "list");
