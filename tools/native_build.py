@@ -157,8 +157,8 @@ def compile_objects(root, sources_paths, flags, env, cache_dir):
     if not sources:
         return []
     compiler, compiler_info = _compiler(environment, root)
-    state_build = '--neo98-state-layout' in flags
-    compile_flags = [flag for flag in flags if flag != '--neo98-state-layout']
+    state_build = '--neo-dos-state-layout' in flags
+    compile_flags = [flag for flag in flags if flag != '--neo-dos-state-layout']
     pipeline = None
     optimizer = Path(compiler).parent / 'opt'
     if state_build:
@@ -236,7 +236,7 @@ def compile_objects(root, sources_paths, flags, env, cache_dir):
                 _select(artifact, entry)
                 return artifact, True
 
-    jobs = int(os.environ.get("NEO98_NATIVE_JOBS", "4"))
+    jobs = int(os.environ.get("NEODOS_NATIVE_JOBS", "4"))
     with ThreadPoolExecutor(max_workers=max(1, min(jobs, len(sources)))) as workers:
         results = list(workers.map(build, sources))
     compiled = sum(built for _, built in results)

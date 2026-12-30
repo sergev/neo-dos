@@ -3,14 +3,14 @@
 """The host looks at the DOS machine only while its thread stands.
 
 Between two frames the host types pasted text into the BIOS keyboard buffer
-and reads the text screen (DBP_Neo98FrameHook, tools/build_dosbox_pure.py).
+and reads the text screen (DBP_NeoFrameHook, tools/build_dosbox_pure.py).
 It did so while the machine ran, through the TLB the machine was rebuilding:
 "No byte handler for read from 1048" (418h, the keyboard flags) ended a DOS
 program after some minutes.
 
 The program here (tools/dos_paging_fixture.asm) rebuilds the TLB and reads the BIOS
 data without end for some seconds, a paste waits for room in the keyboard buffer, and
-NEO98_DOS_FRAME_HOOKS repeats the look of the host, so the two meet within a second.
+NEODOS_FRAME_HOOKS repeats the look of the host, so the two meet within a second.
 
     python3 tools/test_dos_frame_hook.py
 """
@@ -39,7 +39,7 @@ def main():
         def run(core):
             result = subprocess.run([str(binary), '--boot', 'A', '--floppy-read-only', str(disk), '--option', f'cpu_core={core}', '--seconds', '60',
                                      '--paste', 'more keys than the BIOS buffer holds', '--expect', 'EXIT 2A'], capture_output=True, text=True, timeout=100, cwd=ROOT,
-                                    env={**os.environ, 'NEO98_DOS_FRAME_HOOKS': '200000'})
+                                    env={**os.environ, 'NEODOS_FRAME_HOOKS': '200000'})
             assert result.returncode == 0, f'{core}:\n{result.stdout}{result.stderr}'
         for job in [pool.submit(run, core) for core in ('dynamic', 'normal')]:
             job.result()

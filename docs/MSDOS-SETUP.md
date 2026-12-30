@@ -61,7 +61,7 @@ and stays in `images` too. That release is made anew from time to time, so the
 SHA-256 of each file in the archive is pinned, not that of the archive. When it
 cannot be had, the setup says so and installs MS-DOS without it.
 
-`NEO98_MSDOS_URL` and `NEO98_COMMANDER_URL` name other addresses, for tests.
+`NEODOS_URL` and `NEODOS_COMMANDER_URL` name other addresses, for tests.
 
 ## What the setup does
 
@@ -100,8 +100,8 @@ ANSI.SYS.
 Python and mtools, and `test_msdos_download.py`, which has a server of its own. `test_msdos_window.py`
 needs none for its first part, nor do `test_msdos_states.py` and
 `test_msdos_network.py`; the latter also takes a folder with a packet driver and
-mTCP from `NEO98_MSDOS_NET`. `test_msdos_gate.py`, `test_msdos_setup.py` and
-`test_msdos_share.py` take the disks from the folder `NEO98_MSDOS_IMAGES`, by
+mTCP from `NEODOS_NET`. `test_msdos_gate.py`, `test_msdos_setup.py` and
+`test_msdos_share.py` take the disks from the folder `NEODOS_IMAGES`, by
 default `tmp/msdos7.1` with `disk1.img` and `disk2.img`, and skip without them.
 With `dos71cd.iso` and `vc-4.05.zip` beside them, `test_msdos_setup.py` and `test_msdos_app.py` also
 install from the CD, and the first tries Volkov Commander.

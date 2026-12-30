@@ -37,7 +37,7 @@ void Log(const char *line)
 // A script has nobody who answers a dialog.
 bool Scripted()
 {
-    const char *path = getenv("NEO98_DOS_SCRIPT");
+    const char *path = getenv("NEODOS_SCRIPT");
     return path && *path;
 }
 
@@ -657,7 +657,7 @@ class Window
     }
 
     // --- For tools/test_msdos_window.py --------------------------------
-    // NEO98_DOS_SCRIPT names a file of steps that go through the events of
+    // NEODOS_SCRIPT names a file of steps that go through the events of
     // SDL as those of a person do: `expect TEXT`, `down SCANCODE`,
     // `up SCANCODE`, `press SCANCODE...`, `move X Y`, `click`, `drop PATH`,
     // `do NUMBER` (an Action), `share FOLDER`, `clipboard TEXT`, `clipboard-has TEXT`,
@@ -665,7 +665,7 @@ class Window
     void LoadScript()
     {
         if (!Scripted()) return;
-        std::ifstream file(getenv("NEO98_DOS_SCRIPT"));
+        std::ifstream file(getenv("NEODOS_SCRIPT"));
         for (std::string line; std::getline(file, line);)
             if (!line.empty()) script.push_back(line);
         script_time = SDL_GetTicks64();
@@ -867,7 +867,7 @@ int main(int argc, char **argv)
     if (network)
     {
         const size_t used = strlen(launch.options);
-        snprintf(launch.options + used, sizeof launch.options - used, "neo98_network_card=ne2000\n");
+        snprintf(launch.options + used, sizeof launch.options - used, "network_card=ne2000\n");
     }
     launch.disks[0].letter = 'A';
     launch.disks[1].letter = 'D';

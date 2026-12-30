@@ -18,7 +18,7 @@
 // else. Everything the guest touches is a copy behind a mutex.
 #include "host_dos_vm.h"
 #include "../src/sound_synth.h"
-#include "dosbox_pure_neo98.h"
+#include "dosbox_pure_host.h"
 #include "host_ethernet.h"
 #include "host_modem.h"
 #include "msdos_share.h"
@@ -46,11 +46,11 @@
 #include <thread>
 #include <vector>
 
-#ifndef NEO98_DOSBOX_CORE
-#define NEO98_DOSBOX_CORE "build/dosbox-pure-host/lib/libdosbox-pure.dylib"
+#ifndef NEODOS_DOSBOX_CORE
+#define NEODOS_DOSBOX_CORE "build/dosbox-pure-host/lib/libdosbox-pure.dylib"
 #endif
-#ifndef NEO98_DOS_CORE_ID
-#define NEO98_DOS_CORE_ID "unknown"
+#ifndef NEODOS_CORE_ID
+#define NEODOS_CORE_ID "unknown"
 #endif
 
 namespace HostDosVm
@@ -109,19 +109,19 @@ struct Core
     bool (*resume_save)(void *, size_t) = nullptr;
     int (*resume_load)(const void *, size_t, bool) = nullptr;
     void (*get_system_av_info)(retro_system_av_info *) = nullptr;
-    Neo98DbpState *(*state)() = nullptr;
+    NeoDbpState *(*state)() = nullptr;
 };
 
 // The seam of the sessions: an image of the core of its own for `slot`. The
 // library is copied to a private file and opened from there, because dyld
 // hands out the image it has already loaded for the same file; the copy is
-// removed once it is open. NEO98_DOSBOX_CORE in the environment names
+// removed once it is open. NEODOS_DOSBOX_CORE in the environment names
 // another library. The image stays loaded for the life of the process and
 // the slot uses it again for its next session.
 bool LoadDosCore(unsigned slot, Core &core, char *error, unsigned capacity)
 {
     if (core.handle) return true;
-    const char *library = getenv("NEO98_DOSBOX_CORE");
+    const char *library = getenv("NEODOS_DOSBOX_CORE");
     std::string packaged;
 #ifdef __APPLE__
     if (!library || !*library) {
@@ -150,7 +150,7 @@ bool LoadDosCore(unsigned slot, Core &core, char *error, unsigned capacity)
             // The installed layout, then the build tree beside the host, as
             // on macOS: a host started in another directory finds its core.
             const auto base = std::filesystem::path(executable).parent_path();
-            for (const char *relative : {"../lib/neo98/libdosbox-pure.so", "../dosbox-pure-host/lib/libdosbox-pure.so"})
+            for (const char *relative : {"../lib/neo-dos/libdosbox-pure.so", "../dosbox-pure-host/lib/libdosbox-pure.so"})
             {
                 const auto candidate = base / relative;
                 if (std::filesystem::is_regular_file(candidate)) { packaged = candidate.string(); break; }
@@ -158,7 +158,7 @@ bool LoadDosCore(unsigned slot, Core &core, char *error, unsigned capacity)
         }
     }
 #endif
-    if (!library || !*library) library = packaged.empty() ? NEO98_DOSBOX_CORE : packaged.c_str();
+    if (!library || !*library) library = packaged.empty() ? NEODOS_DOSBOX_CORE : packaged.c_str();
     const char *temporary = getenv("TMPDIR");
     char copy[1024];
     snprintf(copy, sizeof copy, "%s/neo-dos-core-%d-%u.dylib", temporary && *temporary ? temporary : "/tmp", (int)getpid(), slot);
@@ -207,11 +207,11 @@ bool LoadDosCore(unsigned slot, Core &core, char *error, unsigned capacity)
     bind(core.serialize_size, "retro_serialize_size");
     bind(core.serialize, "retro_serialize");
     bind(core.unserialize, "retro_unserialize");
-    bind(core.resume_size, "DBP_Neo98ResumeSize");
-    bind(core.resume_save, "DBP_Neo98ResumeSave");
-    bind(core.resume_load, "DBP_Neo98ResumeLoad");
+    bind(core.resume_size, "DBP_NeoResumeSize");
+    bind(core.resume_save, "DBP_NeoResumeSave");
+    bind(core.resume_load, "DBP_NeoResumeLoad");
     bind(core.get_system_av_info, "retro_get_system_av_info");
-    bind(core.state, "_Z14DBP_Neo98Statev");
+    bind(core.state, "_Z12DBP_NeoStatev");
     if (!okay)
     {
         snprintf(error, capacity, "the DOS machine lacks an entry point");
@@ -245,6 +245,8 @@ const Option fixed_options[] = {
     // MS-DOS has a PS/2 mouse, which knows steps and no place: the core must
     // not make them of the place.
     {"dosbox_pure_mouse_input", "virtual"},
+    // The core's modem for netplay, not that of the launch (modem=com1).
+    {"dosbox_pure_modem", "null"},
     {"dosbox_pure_on_screen_keyboard", "false"},
     {"dosbox_pure_perfstats", "none"},
     // States are taken and put in by the host; no rewind.
@@ -479,7 +481,7 @@ class Machine
             if (change.descriptor >= 0) close(change.descriptor);
         disk_changes.clear();
     }
-    static void CoreDisk(const DosVm::Disk &disk, Neo98DbpDisk &out)
+    static void CoreDisk(const DosVm::Disk &disk, NeoDbpDisk &out)
     {
         out.letter = disk.letter;
         out.read_only = disk.read_only;
@@ -570,7 +572,7 @@ class Machine
     bool Start(const DosVm::Launch &launch, char *error, unsigned capacity)
     {
         auto *state = core.state();
-        *state = Neo98DbpState();
+        *state = NeoDbpState();
         state->active = true;
         if (!StartDisks(launch, error, capacity)) return false;
         {
@@ -579,19 +581,19 @@ class Machine
             paste_offset = 0;
         }
         options = launch.options;
-        // "neo98_modem" names the COM port of the modem.
+        // "modem" names the COM port of the modem.
         modem.reset();
         router.reset();
         modem_port = -1;
         std::string network;
-        if (LaunchOption(options, "neo98_modem", network) && network.size() == 4 && !strncmp(network.c_str(), "com", 3) &&
+        if (LaunchOption(options, "modem", network) && network.size() == 4 && !strncmp(network.c_str(), "com", 3) &&
             network[3] >= '1' && network[3] <= '4')
         {
             modem_port = network[3] - '1';
             modem = std::make_unique<HostModem::Modem>();
             Logf("DOSVM modem COM%d", modem_port + 1);
         }
-        if (LaunchOption(options, "neo98_network_card", network) && network == "ne2000")
+        if (LaunchOption(options, "network_card", network) && network == "ne2000")
         {
             static const unsigned char mac[6] = {0x52, 0x54, 0x00, 0x12, 0x34, 0x56};
             router = std::make_unique<HostEthernet::Router>(mac);
@@ -892,7 +894,7 @@ class Machine
   private:
     // The state of the machine as bytes: a head of this provider, then what
     // the core serializes.
-    // "NEO98DOS", version, the program the core runs, the pointer and its
+    // "NEODOS01", version, the program the core runs, the pointer and its
     // buttons, the last picture, the channels and notes of the MIDI
     // synthesizer, the calls the core waits in, the length of the core's part,
     // the core's part.
@@ -989,7 +991,7 @@ class Machine
             else
             {
                 Bytes out{bytes};
-                out.Raw("NEO98DOS", 8);
+                out.Raw("NEODOS01", 8);
                 out.Word(StateVersion);
                 char name[16] = {};
                 memcpy(name, state->running_program, sizeof state->running_program);
@@ -1045,7 +1047,7 @@ class Machine
             if (resume_size < 8 || resume_size > 1048576 || resume_size > (unsigned long long)(in.end - in.at)) in.okay = false;
             else in.at += resume_size;
             const unsigned long long size = in.Word();
-            if (!in.okay || memcmp(magic, "NEO98DOS", 8) || version != StateVersion || size != (unsigned long long)(in.end - in.at))
+            if (!in.okay || memcmp(magic, "NEODOS01", 8) || version != StateVersion || size != (unsigned long long)(in.end - in.at))
                 error = "The machine state is damaged.";
             else if (finished || state->finished)
                 error = "The machine stopped before the state was restored.";
@@ -1135,7 +1137,7 @@ class Machine
         // A host-only fault injection exercises a real five-second timeout
         // after the runner captured the request, before it publishes a hold.
         if (job == 1 && !state_test_delayed)
-            if (const char *value = getenv("NEO98_DOS_STATE_TEST_DELAY_MS"))
+            if (const char *value = getenv("NEODOS_STATE_TEST_DELAY_MS"))
             {
                 const unsigned delay = (unsigned)strtoul(value, nullptr, 10);
                 if (delay && delay <= 10000)
@@ -1179,7 +1181,7 @@ class Machine
         }
     }
     // What the archive of the core said, for the person.
-    std::string StateErrorText(const Neo98DbpState *state, bool load)
+    std::string StateErrorText(const NeoDbpState *state, bool load)
     {
         char text[256];
         switch (state->state_error)
@@ -1277,7 +1279,7 @@ class Machine
     std::atomic<bool> parked{false}, looping{false};
     unsigned frames_run = 0;
     std::string options; // of the launch, "name=value" lines
-    // MIDI of the machine into the synthesizer of NEO98 (src/sound_synth.h),
+    // MIDI of the machine into the synthesizer of Neo-DOS (src/sound_synth.h),
     // the "frontend" MIDI of the core: the MPU-401 bytes come in from the DOS
     // thread, the notes go out mixed into the sound of the machine.
     std::mutex midi_lock;
@@ -1341,7 +1343,7 @@ class Machine
     void Loop()
     {
         auto next = std::chrono::steady_clock::now();
-        const bool trace_pace = getenv("NEO98_TRACE_AUDIO") != nullptr;
+        const bool trace_pace = getenv("NEODOS_TRACE_AUDIO") != nullptr;
         struct { unsigned frames = 0; double run_ms = 0, longest_ms = 0, skipped_ms = 0;
                  std::chrono::steady_clock::time_point since = std::chrono::steady_clock::now(); } pace;
         struct Looping
@@ -1459,7 +1461,7 @@ class Machine
                 skipped_ms = std::chrono::duration<double, std::milli>(now - next).count();
                 next = now;
             }
-            // NEO98_TRACE_AUDIO: each second, how the machine kept up with
+            // NEODOS_TRACE_AUDIO: each second, how the machine kept up with
             // real time (the frames run, the longest, the time given up) and
             // the sound it made in that second.
             if (trace_pace)
@@ -1502,9 +1504,9 @@ class Machine
             auto *variable = static_cast<retro_variable *>(data);
             variable->value = nullptr;
             if (!variable->key) return false;
-            // For a test that narrows a fault down: NEO98_DOS_TEST_OPTIONS
+            // For a test that narrows a fault down: NEODOS_TEST_OPTIONS
             // "key=value;key=value" answers before everything else.
-            if (const char *test = getenv("NEO98_DOS_TEST_OPTIONS"))
+            if (const char *test = getenv("NEODOS_TEST_OPTIONS"))
             {
                 static std::map<std::string, std::string> answers;
                 if (answers.empty())
@@ -1581,7 +1583,7 @@ class Machine
         }
         case RETRO_ENVIRONMENT_SHUTDOWN:
             // The core asks the frontend to end; the patched core reports the
-            // end through Neo98DbpState instead, so nothing happens here.
+            // end through NeoDbpState instead, so nothing happens here.
             return true;
         case RETRO_ENVIRONMENT_GET_MIDI_INTERFACE:
         {
@@ -1888,8 +1890,8 @@ Machine *StateMachine(std::string *reason)
 } // namespace
 std::string StateEngine()
 {
-    const char *core = getenv("NEO98_DOS_CORE_ID");
-    return "dos-" + std::to_string(StateFormat) + "-" + (core && *core ? core : NEO98_DOS_CORE_ID);
+    const char *core = getenv("NEODOS_CORE_ID");
+    return "dos-" + std::to_string(StateFormat) + "-" + (core && *core ? core : NEODOS_CORE_ID);
 }
 bool StateReady(std::string &reason)
 {

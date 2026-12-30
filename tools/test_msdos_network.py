@@ -5,13 +5,13 @@
 Without MS-DOS (needs nasm): a boot sector programs the card and gets an ARP
 answer from the router of the host; without the option there is no card.
 With the installation disks: MODEM.COM dials a server of this host. With a
-folder of the packet driver and mTCP as well (NEO98_MSDOS_NET, with
+folder of the packet driver and mTCP as well (NEODOS_NET, with
 NE2000.COM, DHCP.EXE and HTGET.EXE; nothing of it is in the repository):
 an address by DHCP, a large file from a server of this host byte for byte,
 again after a state saved with the driver loaded went into a new process, and
 after one saved in the middle of a download, whose connection is gone.
 
-    NEO98_MSDOS_NET=.../NET python3 tools/test_msdos_network.py
+    NEODOS_NET=.../NET python3 tools/test_msdos_network.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import http.server
@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import msdos_images    # noqa: E402
 from native_app import build_dos_tool    # noqa: E402
 
-CARD = ('--option', 'neo98_network_card=ne2000')
+CARD = ('--option', 'network_card=ne2000')
 PROMPT = 'Now you are in MS-DOS 7.10 prompt'
 TOOLS = ('NE2000.COM', 'DHCP.EXE', 'HTGET.EXE')
 DATA = random.Random(2000).randbytes(1_000_001)
@@ -91,10 +91,10 @@ def main():
             binary = build_dos_tool()
             disk = msdos_images.installed(folder, {'MODEM.COM': nasm('dos_modem_fixture.asm')})
             capitals = serve(socketserver.ThreadingTCPServer(('127.0.0.1', 0), Capitals))
-            jobs.append(pool.submit(run, binary, '--boot', 'C', '--disk-read-only', disk, '--option', 'neo98_modem=com1', '--expect', PROMPT,
+            jobs.append(pool.submit(run, binary, '--boot', 'C', '--disk-read-only', disk, '--option', 'modem=com1', '--expect', PROMPT,
                                     '--type', f'cls{{ENTER}}modem 127.0.0.1:{capitals}{{ENTER}}', '--wait', '4000',
                                     '--type', 'type c:\\modem.txt{ENTER}', '--expect', 'HELLO'))
-            tools = Path(os.environ.get('NEO98_MSDOS_NET') or '/nonexistent')
+            tools = Path(os.environ.get('NEODOS_NET') or '/nonexistent')
             if all((tools / name).is_file() for name in TOOLS):
                 def network():
                     machine = folder / 'machine'
@@ -121,7 +121,7 @@ def main():
                     assert (shared / 'THREE.BIN').read_bytes() == DATA, 'no download after a broken one'
                 jobs.append(pool.submit(network))
             else:
-                left_out.append('no packet driver in NEO98_MSDOS_NET')
+                left_out.append('no packet driver in NEODOS_NET')
         else:
             left_out.append('no installation disks')
         for job in jobs:

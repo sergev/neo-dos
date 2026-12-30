@@ -57,7 +57,7 @@ On Ubuntu 24.04:
 
 ```sh
 sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev zlib1g-dev python3
-export NEO98_LLVM_BIN=/usr/lib/llvm-18/bin
+export NEODOS_LLVM_BIN=/usr/lib/llvm-18/bin
 ```
 
 Then on both:

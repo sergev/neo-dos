@@ -28,7 +28,7 @@ def dos_vm_objects(flags, cache):
     # The core is a dynamic library the provider opens once per session;
     # the provider knows where it lies.
     core = core_dylib()
-    objects = compile_objects(ROOT, [ROOT / 'tools/host_dos_vm.cpp'], [*flags, f'-DNEO98_DOSBOX_CORE="{core.relative_to(ROOT)}"', f'-DNEO98_DOS_CORE_ID="{state_identity()}"'],
+    objects = compile_objects(ROOT, [ROOT / 'tools/host_dos_vm.cpp'], [*flags, f'-DNEODOS_DOSBOX_CORE="{core.relative_to(ROOT)}"', f'-DNEODOS_CORE_ID="{state_identity()}"'],
                               build_env.tool_environment(), cache)
     return objects
 

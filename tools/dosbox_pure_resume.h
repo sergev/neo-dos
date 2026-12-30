@@ -9,28 +9,28 @@
 #include <functional>
 #include <vector>
 
-struct Neo98ResumeFrame
+struct NeoResumeFrame
 {
     unsigned tag;
     std::function<void(DBPArchive&, bool)> fields;
-    Neo98ResumeFrame(unsigned tag_, std::function<void(DBPArchive&, bool)> fields_);
-    ~Neo98ResumeFrame();
-    Neo98ResumeFrame(const Neo98ResumeFrame&) = delete;
-    Neo98ResumeFrame& operator=(const Neo98ResumeFrame&) = delete;
+    NeoResumeFrame(unsigned tag_, std::function<void(DBPArchive&, bool)> fields_);
+    ~NeoResumeFrame();
+    NeoResumeFrame(const NeoResumeFrame&) = delete;
+    NeoResumeFrame& operator=(const NeoResumeFrame&) = delete;
 };
-bool Neo98ResumeSafe();
+bool NeoResumeSafe();
 
 // Forced shutdown ends native guest calls too. Returning from an unfinished
 // page fault would let its caller use a page the guest never made present.
-struct Neo98DosShutdown {};
-template<class Number> struct Neo98ScopeCount
+struct NeoDosShutdown {};
+template<class Number> struct NeoScopeCount
 {
     Number &count;
-    explicit Neo98ScopeCount(Number &value) : count(value) { ++count; }
-    ~Neo98ScopeCount() { --count; }
-    Neo98ScopeCount(const Neo98ScopeCount&) = delete;
-    Neo98ScopeCount& operator=(const Neo98ScopeCount&) = delete;
+    explicit NeoScopeCount(Number &value) : count(value) { ++count; }
+    ~NeoScopeCount() { --count; }
+    NeoScopeCount(const NeoScopeCount&) = delete;
+    NeoScopeCount& operator=(const NeoScopeCount&) = delete;
 };
-using Neo98NestedRun = Neo98ScopeCount<int>;
-void PAGING_NEO98_Shutdown();
-void DOSBOX_NEO98_Shutdown();
+using NeoNestedRun = NeoScopeCount<int>;
+void PAGING_NEODOS_Shutdown();
+void DOSBOX_NEODOS_Shutdown();

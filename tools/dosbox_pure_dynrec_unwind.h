@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <cstring>
 
-class Neo98DynrecUnwind {
+class NeoDynrecUnwind {
     alignas(8) unsigned char bytes[72] = {};
     const void* registered = nullptr;
     const void* code = nullptr;
@@ -19,7 +19,7 @@ class Neo98DynrecUnwind {
         memcpy(bytes + offset, &value, sizeof(value));
     }
 public:
-    ~Neo98DynrecUnwind() { Reset(); }
+    ~NeoDynrecUnwind() { Reset(); }
     void Reset() {
         if (registered) __deregister_frame(registered);
         registered = code = nullptr;
@@ -47,7 +47,7 @@ public:
     }
 };
 #else
-class Neo98DynrecUnwind {
+class NeoDynrecUnwind {
 public:
     void Reset() {}
     void Set(const void*, unsigned long long) {}

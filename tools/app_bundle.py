@@ -59,7 +59,7 @@ class Canvas:
 
 def build_icon(target, work, draw):
     shutil.rmtree(work, ignore_errors=True)
-    iconset = work / 'Neo98.iconset'
+    iconset = work / 'Neo-DOS.iconset'
     iconset.mkdir(parents=True)
     master = work / 'icon-2048.png'
     draw(master)
@@ -243,7 +243,7 @@ def signing_identity():
     Do not include a developer's personal certificate merely because it is
     available in their login keychain.
     """
-    return os.environ.get('NEO98_SIGN_IDENTITY') or '-'
+    return os.environ.get('NEODOS_SIGN_IDENTITY') or '-'
 
 
 # --- Linux -----------------------------------------------------------------
@@ -263,7 +263,7 @@ DESKTOP_LIBRARIES = (
 
 def bundle_libraries(binaries, libraries):
     """Copy what the programs link beyond the desktop (SDL 2, for one) into
-    usr/lib/neo98 and let them find it there."""
+    usr/lib/neo-dos and let them find it there."""
     pending, done = list(binaries), set()
     while pending:
         binary = pending.pop()
@@ -287,7 +287,7 @@ def bundle_libraries(binaries, libraries):
                 shutil.copy2(Path(location).resolve(), target); target.chmod(0o755)
                 pending.append(target)
     for binary in done:
-        rpath = '$ORIGIN' if binary.parent == libraries else '$ORIGIN/../lib/neo98'
+        rpath = '$ORIGIN' if binary.parent == libraries else '$ORIGIN/../lib/neo-dos'
         subprocess.run(['patchelf', '--set-rpath', rpath, str(binary)], check=True)
 
 

@@ -25,7 +25,7 @@ def selected(parts):
 def ensure(name):
     pin = PINS[name]
     destination = ROOT / 'third_party' / name
-    manifest = destination / 'neo98-import.json'
+    manifest = destination / 'neo-dos-import.json'
     if manifest.exists():
         previous = json.loads(manifest.read_text())
         if previous['archive_sha256'] != pin['sha256']: raise RuntimeError(f'{name} dependency pin changed')
@@ -43,7 +43,7 @@ def ensure(name):
         def read(self, size):
             data = self.response.read(size); digest.update(data); return data
 
-    with tempfile.TemporaryDirectory(prefix=f'neo98-{name}-', dir=destination.parent) as directory:
+    with tempfile.TemporaryDirectory(prefix=f'neo-dos-{name}-', dir=destination.parent) as directory:
         temporary = Path(directory)
         files = {}
         with urllib.request.urlopen(pin['url'], timeout=60) as response:

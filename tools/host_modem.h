@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // A Hayes modem on a COM port of a DOS machine that dials the internet: the
-// line of tools/dosbox_pure_serial.inc for the port --machine neo98_modem
+// line of tools/dosbox_pure_serial.inc for the port --machine modem
 // names. A program talks to it as to a modem of
 // the time, AT commands in command mode, and the number it dials is a host
 // and a port: ATDT bbs.example.org:23, ATD"host:port" (the form of the WiFi
@@ -236,7 +236,7 @@ class Modem
             case 'I':
             {
                 const unsigned n = Number(t, at);
-                Info(n == 0 ? "Neo98" : "Neo98 modem: ATDT host:port dials the internet");
+                Info(n == 0 ? "Neo-DOS" : "Neo-DOS modem: ATDT host:port dials the internet");
                 break;
             }
             case 'O':
@@ -277,7 +277,7 @@ class Modem
                 if (k == 'C') carrier_follows = n != 0;
                 else if (k == 'D') dtr_hangs = n == 2 || n == 3;
                 else if (k == 'F') Defaults();
-                else if (k == 'V') Info("Neo98 modem");
+                else if (k == 'V') Info("Neo-DOS modem");
                 break;
             }
             case '\\': case '%':

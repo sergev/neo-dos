@@ -354,12 +354,12 @@ void BootRecords(const string &floppy, const string &path, const string &scratch
         MsdosFat::Volume disk(helper, 0, true);
         if (disk.Exists(packages[0])) disk.Remove(packages[0]); // room on disk 1
         disk.Write("CONFIG.SYS", "DEVICE=HIMEM.SYS\r\nFILES=30\r\nBUFFERS=30\r\n");
-        disk.Write("AUTOEXEC.BAT", "@ECHO OFF\r\nGDISK 1 /MBR\r\nECHO Y|BOOTPART DOS71 BOOT:C:\r\nECHO NEO98 RECORDS WRITTEN\r\n");
+        disk.Write("AUTOEXEC.BAT", "@ECHO OFF\r\nGDISK 1 /MBR\r\nECHO Y|BOOTPART DOS71 BOOT:C:\r\nECHO Neo-DOS RECORDS WRITTEN\r\n");
     }
     string before(440, '\0'), code(MsdosFat::Sector, '\0'), boot = code;
     MsdosFat::Image(path, false).Read(0, &before[0], before.size());
     const string output = RunDos(scratch, 'A', helper, path,
-                                 {{Step::Expect, "NEO98 RECORDS WRITTEN", {}}, {Step::Screen, "records", {}},
+                                 {{Step::Expect, "Neo-DOS RECORDS WRITTEN", {}}, {Step::Screen, "records", {}},
                                   {Step::Type, "shutdown s{ENTER}", {}}, {Step::Finish, "", {}}});
     const MsdosFat::Image disk(path, false);
     disk.Read(0, &code[0], code.size());
@@ -496,14 +496,14 @@ int main(int argc, char **argv)
     }
     catch (const MsdosDownload::Unavailable &error)
     {
-        fprintf(stderr, "NEO98: %s\n", error.what());
+        fprintf(stderr, "Neo-DOS: %s\n", error.what());
         if (isatty(STDERR_FILENO)) // the window has a dialog for it
             fprintf(stderr, "Give the image of the CD, msdos-setup dos71cd.iso, or those of the two disks, msdos-setup disk1.img disk2.img\n");
         result = 3;
     }
     catch (const std::exception &error)
     {
-        fprintf(stderr, "NEO98: %s\n", error.what());
+        fprintf(stderr, "Neo-DOS: %s\n", error.what());
         result = 1;
     }
     HostDosVm::Uninstall();

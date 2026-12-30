@@ -40,7 +40,7 @@ unsigned AudioQueued(unsigned *machines = nullptr);
 // What a state of the DOS machine is laid out by: the number of this
 // provider's part and the identity of the core it was built
 // with (tools/build_dosbox_pure.py, state_identity), "dos-4-0123456789ab". A
-// state made by another one is not put in. NEO98_DOS_CORE_ID in the
+// state made by another one is not put in. NEODOS_CORE_ID in the
 // environment stands in for the core's part in the tests.
 std::string StateEngine();
 // Whether the one machine can be saved right now; the reason when not.

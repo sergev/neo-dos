@@ -9,9 +9,9 @@ using MsdosMenu::Action;
 static std::deque<MsdosMenu::Request> requests;
 static MsdosMenu::State shown;
 
-@interface Neo98DosMenu : NSObject <NSMenuItemValidation>
+@interface NeoDosMenu : NSObject <NSMenuItemValidation>
 @end
-@implementation Neo98DosMenu
+@implementation NeoDosMenu
 - (void)choose:(NSMenuItem *)item
 {
     const Action action = (Action)item.tag;
@@ -36,7 +36,7 @@ static MsdosMenu::State shown;
 }
 @end
 
-static Neo98DosMenu *target;
+static NeoDosMenu *target;
 static NSMenuItem *eject_floppy, *eject_cdrom, *stop_sharing;
 static NSMenu *states;
 
@@ -61,7 +61,7 @@ namespace MsdosMenu
 void Install()
 {
     if (!NSApp || !NSApp.mainMenu || target) return;
-    target = [Neo98DosMenu new];
+    target = [NeoDosMenu new];
     const NSEventModifierFlags shift = NSEventModifierFlagCommand | NSEventModifierFlagShift;
     NSMenu *edit = Menu(@"Edit", 1);
     Add(edit, @"Copy Screen Text", Action::CopyScreen, @"c");

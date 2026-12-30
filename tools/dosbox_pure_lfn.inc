@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// NEO98: long file names as INT 21h AH=71h has them, for the shared folder
+// Neo-DOS: long file names as INT 21h AH=71h has them, for the shared folder
 // (tools/dosbox_pure_share.inc, which includes this file).
 #include <time.h>
 #include <string>
@@ -72,7 +72,7 @@ bool LfnMatch(const char* pattern, const char* name)
 	}
 }
 
-std::string LfnLongOf(const Neo98DbpEntry& e) { return e.long_name[0] ? e.long_name : e.name; }
+std::string LfnLongOf(const NeoDbpEntry& e) { return e.long_name[0] ? e.long_name : e.name; }
 
 void LfnPut(PhysPt at, const std::string& s, unsigned capacity = 261)
 {
@@ -97,7 +97,7 @@ Bit64u LfnFileTime(Bit16u date, Bit16u time, unsigned centis = 0)
 }
 
 // The WIN32_FIND_DATA of DOS at `at`.
-void LfnFindData(PhysPt at, const Neo98DbpEntry& e, bool dos_times)
+void LfnFindData(PhysPt at, const NeoDbpEntry& e, bool dos_times)
 {
 	for (unsigned i = 0; i < 0x13e; ++i) mem_writeb(at + i, 0);
 	mem_writed(at, e.attributes & 0x3f);

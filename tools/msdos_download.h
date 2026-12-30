@@ -4,8 +4,8 @@
 //
 // The page of the download names its mirrors; the first that sends the archive
 // with the pinned SHA-256 is enough. The image is kept in a folder, so that the
-// site is asked only once. NEO98_MSDOS_URL is another page and
-// NEO98_COMMANDER_URL another address of Volkov Commander (tests).
+// site is asked only once. NEODOS_URL is another page and
+// NEODOS_COMMANDER_URL another address of Volkov Commander (tests).
 //
 // The libcurl of the system does the transfer: it knows where the system has
 // its certificates. Without one there is no download, and the person gives an
@@ -182,7 +182,7 @@ inline std::vector<std::string> Mirrors(const std::string &page)
 // The contents of the image.
 inline std::string Download(const Pins &pins)
 {
-    const std::string page = Address("NEO98_MSDOS_URL", Page);
+    const std::string page = Address("NEODOS_URL", Page);
     std::string reason;
     try
     {
@@ -272,7 +272,7 @@ inline MsdosPackages::Files FetchCommander(const std::string &folder, const Repo
     if (std::filesystem::is_regular_file(path))
         if (auto files = CommanderFiles(Contents(path), pins); !files.empty()) return files;
     report("Downloading Volkov Commander");
-    const std::string address = Address("NEO98_COMMANDER_URL", Commander);
+    const std::string address = Address("NEODOS_COMMANDER_URL", Commander);
     std::string archive;
     try
     {

@@ -110,7 +110,7 @@ Result Play(const Run &run)
             }
             if (silent && now > 1.0) ++r.silent_blocks;
             if (now < 5.0) r.late_underruns = pacer.Underruns();
-            const bool trace = getenv("NEO98_PACER_TRACE") && run.seconds == 40;
+            const bool trace = getenv("NEODOS_PACER_TRACE") && run.seconds == 40;
             if (trace && now >= traced)
             {
                 traced = now + 0.25;
@@ -145,10 +145,10 @@ int main()
         assert(r.steepest < Crack && !r.cuts && !r.silent_blocks && !r.underruns);
         assert(r.target <= DosVm::SoundPacer::Rate * 50 / 1000);
     }
-    if (getenv("NEO98_PACER_TRACE"))
+    if (getenv("NEODOS_PACER_TRACE"))
     {
         Run run;
-        run.card_speed = atof(getenv("NEO98_PACER_TRACE"));
+        run.card_speed = atof(getenv("NEODOS_PACER_TRACE"));
         run.seconds = 40;
         Print("trace", Play(run));
         return 0;

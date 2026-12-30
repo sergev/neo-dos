@@ -174,7 +174,7 @@ inline bool Save(const DosVm::Launch &launch, const std::string &folder, std::st
     HostDosVm::StateSave();
     bool okay = Await(&bytes, error);
     if (okay && mkdir(fresh.c_str(), 0777)) okay = false;
-    std::string text = "neo98-state 1\nengine=" + HostDosVm::StateEngine() + "\nboot=" + launch.boot_drive +
+    std::string text = "neo-dos-state 1\nengine=" + HostDosVm::StateEngine() + "\nboot=" + launch.boot_drive +
                        "\nmemory=" + std::to_string(launch.memory_mb) + "\nshare=" + launch.share + "\n";
     for (size_t at = 0, end; at < strlen(launch.options); at = end + 1)
     {
@@ -223,7 +223,7 @@ inline bool Read(const std::string &folder, Loaded &out, std::string &error)
     std::ifstream text(folder + "/state.txt"), machine(folder + "/machine.state", std::ios::binary), names(folder + "/names", std::ios::binary),
         connections(folder + "/connections", std::ios::binary);
     std::string line;
-    if (!std::getline(text, line) || line != "neo98-state 1" || !machine) return error = folder + " is no saved state.", false;
+    if (!std::getline(text, line) || line != "neo-dos-state 1" || !machine) return error = folder + " is no saved state.", false;
     out = Loaded();
     out.folder = folder;
     unsigned drives = 0;

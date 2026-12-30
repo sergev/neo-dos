@@ -35,7 +35,7 @@ lets the user). Connections do not come in, and there is no IPv6.
 
 ## The modem
 
-`--machine neo98_modem=com1` puts a Hayes modem on COM1; COM2 to COM4 work the
+`--machine modem=com1` puts a Hayes modem on COM1; COM2 to COM4 work the
 same way. Without the option there is none. It works like the WiFi modems with
 Zimodem that DOS machines go online with today (`tools/host_modem.h`; the port's
 16550 is in `tools/dosbox_pure_serial.inc`). The number it dials is a host and a
@@ -80,7 +80,7 @@ port, nothing else.
 
 - `tools/test_msdos_network.py`: the card and the modem on a machine that starts
   from a disk. It needs `nasm`, for its larger parts the installation disks, and
-  for the last one a folder with a packet driver and mTCP in `NEO98_MSDOS_NET`.
+  for the last one a folder with a packet driver and mTCP in `NEODOS_NET`.
 - `tools/test_host_network_native.py`: the router frame by frame (DHCP,
   BOOTP, ARP, ICMP echo, DNS, UDP, TCP with lost segments, a reset for a closed
   port) and the modem command by command (dialing, `+++`, `ATO`, `ATH`,

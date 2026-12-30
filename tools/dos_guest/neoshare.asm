@@ -3,7 +3,7 @@
 ;
 ;       NEOSHARE [drive:]       the drive letter, H: without one
 ;
-; A resident program of MS-DOS that runs on the machine of Neo98. DOS asks
+; A resident program of MS-DOS that runs on the machine of Neo-DOS. DOS asks
 ; whoever answers INT 2Fh AH=11h (the network redirector interface) for
 ; every file of a drive that is none of its own. This program hands each
 ; call, registers and all, to the host through a routine in the BIOS of the
@@ -211,11 +211,11 @@ fail:   push cs
         mov ax,4c01h
         int 21h
 
-signature db 'NEO98DOS'
+signature db 'NEO98DOS'         ; what installed disks look for: never change it
 text:   db 'NEOSHARE: drive '
 .letter db 'H: is the shared folder of the host.',13,10,'$'
 no_folder db 'NEOSHARE: no shared folder; saves the power of the host.',13,10,'$'
-no_host db 'NEOSHARE needs the machine of Neo98.',13,10,'$'
+no_host db 'NEOSHARE needs the machine of Neo-DOS.',13,10,'$'
 no_drive db 'NEOSHARE: this drive letter is in use, or above LASTDRIVE.',13,10,'$'
 twice   db 'NEOSHARE is loaded already.',13,10,'$'
 usage   db 'NEOSHARE [drive:]',13,10

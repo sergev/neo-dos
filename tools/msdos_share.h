@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // A folder of the host as a drive of MS-DOS: the host's end of
 // NEOSHARE.COM (tools/dos_guest/neoshare.asm). It answers the calls of
-// Neo98DbpFiles (tools/dosbox_pure_neo98.h), by which the core reaches files
+// NeoDbpFiles (tools/dosbox_pure_host.h), by which the core reaches files
 // the host keeps; tools/dosbox_pure_share.inc makes them of what DOS asks.
 //
 // DOS knows a file by its 8.3 name. A name that is not one gets an alias as
@@ -9,7 +9,7 @@
 // nothing is written beside the files; a name keeps its alias until the
 // machine ends. Programs that know long names use both. Names that begin with a dot do not exist for DOS.
 #pragma once
-#include "dosbox_pure_neo98.h"
+#include "dosbox_pure_host.h"
 #include "msdos_text.h"
 #include <algorithm>
 #include <cerrno>
@@ -37,8 +37,8 @@ class MsdosShare
         if (stat(folder.c_str(), &info) || !S_ISDIR(info.st_mode) || access(folder.c_str(), R_OK | X_OK)) return false;
         root = folder;
         files.owner = this;
-        files.find = [](void *o, const char *path, Neo98DbpEntry &out) { return Self(o)->Find(path, out); };
-        files.child = [](void *o, const char *path, unsigned index, Neo98DbpEntry &out) { return Self(o)->Child(path, index, out); };
+        files.find = [](void *o, const char *path, NeoDbpEntry &out) { return Self(o)->Find(path, out); };
+        files.child = [](void *o, const char *path, unsigned index, NeoDbpEntry &out) { return Self(o)->Child(path, index, out); };
         files.read = [](void *o, const char *path, unsigned at, void *data, unsigned size, unsigned &done) {
             return Self(o)->Transfer(path, at, data, size, done, false);
         };
@@ -69,7 +69,7 @@ class MsdosShare
         root.clear();
     }
     ~MsdosShare() { Close(); }
-    const Neo98DbpFiles &Files() const { return files; }
+    const NeoDbpFiles &Files() const { return files; }
     // The aliases given so far, for a saved state: the program in it knows its
     // files by them. A line for each: folder, name, alias.
     std::string SaveNames() const
@@ -259,10 +259,10 @@ class MsdosShare
         }
         return 0;
     }
-    static bool Entry(const std::string &host, const std::string &alias, Neo98DbpEntry &out)
+    static bool Entry(const std::string &host, const std::string &alias, NeoDbpEntry &out)
     {
         struct stat info = {};
-        out = Neo98DbpEntry();
+        out = NeoDbpEntry();
         // Pipes and devices are no files of DOS, and one of more than 4 GB is
         // more than its directory can say.
         if (stat(host.c_str(), &info) || !(S_ISREG(info.st_mode) || S_ISDIR(info.st_mode)) || info.st_size > 0xffffffffll) return false;
@@ -279,19 +279,19 @@ class MsdosShare
         out.time = unsigned(parts.tm_hour << 11 | parts.tm_min << 5 | std::min(parts.tm_sec, 59) / 2);
         return true;
     }
-    bool Find(const char *path, Neo98DbpEntry &out)
+    bool Find(const char *path, NeoDbpEntry &out)
     {
         std::string host, alias;
         return !Resolve(path, host, &alias) && Entry(host, alias, out);
     }
     // True with an empty name for a file DOS does not see; false at the end.
-    bool Child(const char *path, unsigned index, Neo98DbpEntry &out)
+    bool Child(const char *path, unsigned index, NeoDbpEntry &out)
     {
         std::string host;
         if (Resolve(path, host)) return false;
         const auto &items = List(host);
         if (index >= items.size()) return false;
-        if (!Entry(host + "/" + items[index].name, items[index].alias, out)) out = Neo98DbpEntry();
+        if (!Entry(host + "/" + items[index].name, items[index].alias, out)) out = NeoDbpEntry();
         return true;
     }
     unsigned Transfer(const char *path, unsigned at, void *data, unsigned size, unsigned &done, bool write)
@@ -350,7 +350,7 @@ class MsdosShare
     {
         std::string host;
         if (const unsigned error = Resolve(path, host)) return error;
-        Neo98DbpEntry entry;
+        NeoDbpEntry entry;
         if (open_files.count(Upper(path)) || !Entry(host, "", entry)) return Denied;
         if (!directory && (entry.attributes & 0x11)) return Denied;
         listed_path.clear();
@@ -428,7 +428,7 @@ class MsdosShare
     }
 
     std::string root;
-    Neo98DbpFiles files;
+    NeoDbpFiles files;
     std::map<std::string, Opened> open_files;
     std::map<std::string, Names> aliases;
     std::vector<std::string> read_only_later;

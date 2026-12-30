@@ -29,7 +29,7 @@ inline bool Exists(const std::string &path) { return access(path.c_str(), F_OK) 
 // Where the packaged app has its data. The downloaded images are always there.
 inline std::string DataFolder()
 {
-    const char *home = getenv("HOME"), *chosen = getenv("NEO98_DOS_HOME");
+    const char *home = getenv("HOME"), *chosen = getenv("NEODOS_HOME");
     if (chosen && *chosen) return chosen;
 #ifdef __APPLE__
     return std::string(home ? home : "") + "/Library/Application Support/Neo-DOS";
@@ -58,11 +58,11 @@ inline Package Find()
     const char *const packaged = "/../Frameworks/libdosbox-pure.dylib", *const built = "/../dosbox-pure-host/lib/libdosbox-pure.dylib";
 #else
     if (readlink("/proc/self/exe", path, sizeof path - 1) <= 0 || !realpath(path, real)) return package;
-    const char *const packaged = "/../lib/neo98/libdosbox-pure.so", *const built = "/../dosbox-pure-host/lib/libdosbox-pure.so";
+    const char *const packaged = "/../lib/neo-dos/libdosbox-pure.so", *const built = "/../dosbox-pure-host/lib/libdosbox-pure.so";
 #endif
     std::string folder = real;
     folder.erase(folder.rfind('/'));
-    const char *chosen = getenv("NEO98_DOS_HOME");
+    const char *chosen = getenv("NEODOS_HOME");
     if (Exists(folder + packaged) || (chosen && *chosen && Exists(folder + built))) package.home = DataFolder();
     else if (Exists(folder + built)) package.home = folder.substr(0, folder.rfind('/')) + "/msdos71";
     else return package;
@@ -190,7 +190,7 @@ class Setup
     void Line(const std::string &line, std::string &step)
     {
         fprintf(stderr, "%s\n", line.c_str());
-        if (line.rfind("NEO98: ", 0) == 0) error = line.substr(7);
+        if (line.rfind("Neo-DOS: ", 0) == 0) error = line.substr(9);
         else if (!error.empty()) error += "\n" + line;
         else step = line;
     }

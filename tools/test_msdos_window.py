@@ -3,7 +3,7 @@
 """The window of MS-DOS, tools/neo_dos.cpp, without a screen.
 
 The steps of a script go through the events of SDL, as those of a person do
-(NEO98_DOS_SCRIPT). First the boot sector of tools/test_msdos_boot.py: a key,
+(NEODOS_SCRIPT). First the boot sector of tools/test_msdos_boot.py: a key,
 a restart of the machine, a key, and the window ends when the machine is
 switched off. A state saved and loaded from the menu. With the installation disks also MS-DOS itself: typing with
 Shift, a paste and a copy of the screen, a dropped and an ejected disk, the
@@ -92,7 +92,7 @@ def main():
         script = folder / f'{name}.txt'
         script.write_text('\n'.join(steps) + '\n')
         result = subprocess.run([str(host), '--verbose', *map(str, arguments)], capture_output=True, text=True, timeout=60, cwd=ROOT,
-                                env={**environment, 'NEO98_DOS_SCRIPT': str(script)})
+                                env={**environment, 'NEODOS_SCRIPT': str(script)})
         output = result.stdout + result.stderr
         assert result.returncode == code and 'Sanitizer' not in output and 'runtime error' not in output, f'{name}: {result.returncode}\n{output}'
         return output
@@ -100,7 +100,7 @@ def main():
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor() as pool:
         folder = Path(folder)
         environment['HOME'] = str(folder)  # drive H:, not the folder of the person
-        environment['NEO98_DOS_HOME'] = str(folder / 'app')  # nor the installed disk
+        environment['NEODOS_HOME'] = str(folder / 'app')  # nor the installed disk
         disk = floppy(folder / 'own.img')
         space = typed(' ')
         jobs = [pool.submit(run, folder, 'own', [f'expect {HELLO}', *space, 'wait 1000', f'expect {HELLO}', *space, 'wait 20000'],

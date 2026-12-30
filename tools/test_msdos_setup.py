@@ -47,8 +47,8 @@ def main():
         folder = Path(folder)
         setup = str(build_dos_setup())
         command = [setup, '--folder', str(folder / 'msdos71'), str(originals[1]), str(originals[0])]
-        environment = {**os.environ, 'NEO98_DOS_HOME': str(folder / 'app'),
-                       'NEO98_MSDOS_URL': 'http://127.0.0.1:1/', 'NEO98_COMMANDER_URL': 'http://127.0.0.1:1/'}
+        environment = {**os.environ, 'NEODOS_HOME': str(folder / 'app'),
+                       'NEODOS_URL': 'http://127.0.0.1:1/', 'NEODOS_COMMANDER_URL': 'http://127.0.0.1:1/'}
         first = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=200)
         assert first.returncode == 0 and 'Going on without it' in first.stdout, first.stdout + first.stderr
         disk = folder / 'msdos71/c.vhd'

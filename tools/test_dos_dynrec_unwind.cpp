@@ -14,15 +14,15 @@ static Generated generated;
 struct Probe { ~Probe() { destroyed = true; } };
 __attribute__((noinline)) static void NativeStop() {
     Probe probe;
-    Neo98NestedRun count(depth);
-    throw Neo98DosShutdown();
+    NeoNestedRun count(depth);
+    throw NeoDosShutdown();
 }
 __attribute__((noinline)) static void NativeNestedStop() {
-    Neo98NestedRun count(depth);
+    NeoNestedRun count(depth);
     generated(NativeStop);
 }
 __attribute__((noinline)) static void NativeReturn() {
-    Neo98NestedRun count(depth);
+    NeoNestedRun count(depth);
 }
 
 int main(int argc, char**) {
@@ -39,19 +39,19 @@ int main(int argc, char**) {
     memcpy(code, instructions, sizeof(instructions));
     sys_icache_invalidate(code, sizeof(instructions));
     pthread_jit_write_protect_np(1);
-    Neo98DynrecUnwind unwind;
+    NeoDynrecUnwind unwind;
     generated = reinterpret_cast<Generated>(code);
     if (argc == 1) unwind.Set(static_cast<char*>(code) + 16, sizeof(instructions) - 16);
     bool caught = false;
     try { generated(NativeStop); }
-    catch (const Neo98DosShutdown&) { caught = true; }
+    catch (const NeoDosShutdown&) { caught = true; }
     bool normal = true, nested = true;
     for (unsigned i = 0; i < 32; ++i) {
         generated(NativeReturn);
         normal &= depth == 0;
         caught = destroyed = false;
         try { generated(NativeNestedStop); }
-        catch (const Neo98DosShutdown&) { caught = true; }
+        catch (const NeoDosShutdown&) { caught = true; }
         nested &= caught && destroyed && depth == 0;
         unwind.Reset();
         unwind.Set(static_cast<char*>(code) + 16, sizeof(instructions) - 16);

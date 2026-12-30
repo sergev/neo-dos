@@ -2,7 +2,7 @@
 """The installation CD and disks of MS-DOS 7.1 for the tests.
 
 Nothing of them is in the repository or in a release. Tests look in
-NEO98_MSDOS_IMAGES, by default tmp/msdos7.1, and work on copies, so the files
+NEODOS_IMAGES, by default tmp/msdos7.1, and work on copies, so the files
 there are never written. The readers here are not those of the setup
 (tools/msdos_packages.h, tools/msdos_fat.h), so that one checks the other.
 """
@@ -16,7 +16,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-FOLDER = Path(os.environ.get('NEO98_MSDOS_IMAGES') or ROOT / 'tmp/msdos7.1')
+FOLDER = Path(os.environ.get('NEODOS_IMAGES') or ROOT / 'tmp/msdos7.1')
 # The packages on the disks are ZIP archives with this password; it stands in
 # SETUP.BAT of disk 1, colon included.
 PASSWORD = b':MSDOS'
@@ -31,7 +31,7 @@ def disks():
     """Disk 1 and disk 2 of the tests; the script skips without them."""
     paths = [FOLDER / 'disk1.img', FOLDER / 'disk2.img']
     if not all(path.is_file() for path in paths):
-        print(f'SKIP: no MS-DOS 7.1 installation disks in {FOLDER} (NEO98_MSDOS_IMAGES)')
+        print(f'SKIP: no MS-DOS 7.1 installation disks in {FOLDER} (NEODOS_IMAGES)')
         sys.exit(77)
     return paths
 
@@ -180,7 +180,7 @@ def installed(folder, extra=None):
     from native_app import build_dos_setup
     folder = Path(folder)
     result = subprocess.run([str(build_dos_setup()), '--folder', str(folder), *map(str, disks())], capture_output=True, text=True, timeout=200,
-                            env={**os.environ, 'NEO98_DOS_HOME': str(folder / 'app'), 'NEO98_COMMANDER_URL': 'http://127.0.0.1:1/'})
+                            env={**os.environ, 'NEODOS_HOME': str(folder / 'app'), 'NEODOS_COMMANDER_URL': 'http://127.0.0.1:1/'})
     if result.returncode:
         raise RuntimeError(result.stdout + result.stderr)
     if extra:

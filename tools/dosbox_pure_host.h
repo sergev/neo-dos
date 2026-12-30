@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // What the host and the DOSBox Pure core say to each other beside the libretro
 // API. tools/build_dosbox_pure.py copies this file into the patched clone of
-// the core as neo98_dbp.h; tools/host_dos_vm.cpp includes it from here. It is
+// the core as neo_dbp.h; tools/host_dos_vm.cpp includes it from here. It is
 // plain C++ without a DOSBox or libretro type, so both sides can include it.
 // Memory size, machine type and cycles go through the core options.
 #pragma once
@@ -10,17 +10,17 @@
 // comes on the DOS thread. Paths are DOS paths below the root of the drive,
 // "GAMES\\OMF\\OMF.EXE"; the root itself is "". The numbers returned are DOS
 // error codes (2, 3, 5, 32, 80, 145, 183), zero for success.
-struct Neo98DbpEntry
+struct NeoDbpEntry
 {
     char name[13] = {};            // the 8.3 name
     char long_name[256] = {};      // the long name (INT 21h AX=71xxh)
     unsigned attributes = 0, size = 0, date = 0, time = 0;
 };
-struct Neo98DbpFiles
+struct NeoDbpFiles
 {
     void *owner = nullptr;
-    bool (*find)(void *owner, const char *path, Neo98DbpEntry &out) = nullptr;
-    bool (*child)(void *owner, const char *directory, unsigned index, Neo98DbpEntry &out) = nullptr;
+    bool (*find)(void *owner, const char *path, NeoDbpEntry &out) = nullptr;
+    bool (*child)(void *owner, const char *directory, unsigned index, NeoDbpEntry &out) = nullptr;
     unsigned (*read)(void *owner, const char *path, unsigned offset, void *buffer, unsigned size, unsigned &done) = nullptr;
     unsigned (*write)(void *owner, const char *path, unsigned offset, const void *buffer, unsigned size, unsigned &done) = nullptr;
     unsigned (*resize)(void *owner, const char *path, unsigned size) = nullptr;
@@ -40,7 +40,7 @@ struct Neo98DbpFiles
 // (tools/dosbox_pure_boot.inc): an image file in a drive. A and B are
 // floppies, C to F hard disks; a CD image names the letter the core keeps it
 // under, the guest's own CD-ROM driver gives it another.
-struct Neo98DbpDisk
+struct NeoDbpDisk
 {
     char letter = 0;
     char path[1024] = {};          // empty: a floppy or CD-ROM drive without a disk
@@ -49,13 +49,13 @@ struct Neo98DbpDisk
     bool changed = false;          // set by the host with disks_changed
 };
 
-struct Neo98DbpState
+struct NeoDbpState
 {
     static constexpr unsigned DiskCapacity = 8;
     // 'A' or 'C': the machine starts from this disk. A restart by the guest
     // boots again; a power off sets `finished`.
     char boot_drive = 0;
-    Neo98DbpDisk disks[DiskCapacity];
+    NeoDbpDisk disks[DiskCapacity];
     // Another disk in a floppy or CD-ROM drive while the machine runs: the
     // host writes `disks` between two frames and sets this last.
     volatile bool disks_changed = false;
@@ -68,7 +68,7 @@ struct Neo98DbpState
     // address packet_mac.
     bool network_card = false;
     // The shared folder, or null: called on the DOS thread, with paths below its root.
-    const Neo98DbpFiles *share = nullptr;
+    const NeoDbpFiles *share = nullptr;
     // Set by the host before retro_load_game. While it is clear the core
     // behaves as upstream.
     bool active = false;
@@ -124,10 +124,10 @@ struct Neo98DbpState
     unsigned state_busy = 0;
 };
 // Called by the patched retro_run before every frame, while the thread of the machine stands.
-void DBP_Neo98FrameHook();
+void DBP_NeoFrameHook();
 // Defined in the patched src/ints/int10.cpp: the text screen of page 0.
-bool DBP_Neo98TextScreen(unsigned *columns, unsigned *rows, unsigned short *cells, unsigned capacity);
+bool DBP_NeoTextScreen(unsigned *columns, unsigned *rows, unsigned short *cells, unsigned capacity);
 
 // The one state of the core. Defined in the patched dosbox_pure_libretro.cpp.
-Neo98DbpState *DBP_Neo98State();
-bool DBP_Neo98Active();
+NeoDbpState *DBP_NeoState();
+bool DBP_NeoActive();

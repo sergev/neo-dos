@@ -130,7 +130,7 @@ that listens there, also one that only listens on localhost. `--no-network`
 leaves the card out.
 
 A modem on a serial port is there for terminal programs:
-`--machine neo98_modem=com1`, and `ATD"host:port"` dials.
+`--machine modem=com1`, and `ATD"host:port"` dials.
 [DOS-NETWORK.md](DOS-NETWORK.md) describes the modem and the router.
 
 ## Speed

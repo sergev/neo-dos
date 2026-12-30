@@ -51,8 +51,8 @@ def site(answers):
 
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    os.environ['NEO98_MSDOS_URL'] = f'http://127.0.0.1:{server.server_port}/download/x'
-    os.environ['NEO98_COMMANDER_URL'] = f'http://127.0.0.1:{server.server_port}/vc.zip'
+    os.environ['NEODOS_URL'] = f'http://127.0.0.1:{server.server_port}/download/x'
+    os.environ['NEODOS_COMMANDER_URL'] = f'http://127.0.0.1:{server.server_port}/vc.zip'
     try:
         yield asked
     finally:
@@ -125,7 +125,7 @@ def main():
                 refused(reason, 'commander')
 
         # The setup says it with an exit code of its own; the app asks then.
-        environment = {**os.environ, 'NEO98_MSDOS_URL': NOWHERE, 'NEO98_DOS_HOME': str(folder / 'home')}
+        environment = {**os.environ, 'NEODOS_URL': NOWHERE, 'NEODOS_HOME': str(folder / 'home')}
         result = subprocess.run([str(build_dos_setup()), '--folder', str(folder / 'out')], env=environment, capture_output=True, text=True, timeout=60)
         assert result.returncode == 3 and 'cannot be downloaded from 127.0.0.1' in result.stderr, result
         assert not (folder / 'home').exists() and not (folder / 'out').exists()

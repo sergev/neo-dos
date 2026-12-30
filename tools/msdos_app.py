@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import app_bundle    # noqa: E402
 
 BUILD = ROOT / 'build'
-IDENTIFIER = 'at.andreas-horvath.neo98.dos'
+IDENTIFIER = 'io.github.sergev.neo-dos'
 PROGRAMS = ('neo-dos', 'msdos-setup')
 DESCRIPTION = 'MS-DOS 7.1 in a window'
 # The prompt on a black screen, the letters on a grid of 5x7.
@@ -86,7 +86,7 @@ def info_plist(version, revision, minimum):
     return {
         'CFBundleName': 'Neo-DOS', 'CFBundleDisplayName': 'Neo-DOS', 'CFBundleIdentifier': IDENTIFIER,
         'CFBundleExecutable': 'neo-dos', 'CFBundlePackageType': 'APPL', 'CFBundleInfoDictionaryVersion': '6.0',
-        'CFBundleShortVersionString': version, 'CFBundleVersion': revision, 'CFBundleIconFile': 'Neo98',
+        'CFBundleShortVersionString': version, 'CFBundleVersion': revision, 'CFBundleIconFile': 'Neo-DOS',
         'CFBundleDevelopmentRegion': 'en', 'LSMinimumSystemVersion': minimum,
         'LSApplicationCategoryType': 'public.app-category.utilities', 'NSHighResolutionCapable': True,
         'NSPrincipalClass': 'NSApplication', 'NSSupportsAutomaticGraphicsSwitching': True,
@@ -129,7 +129,7 @@ def build_mac(build=True, target=BUILD / 'Neo-DOS.app'):
     renames = {(programs[0] if consumer == built[0] else consumer): changes for consumer, changes in renames.items()}
     app_bundle.fix_install_names(programs[0], frameworks, renames)
     copy_licenses(resources)
-    app_bundle.build_icon(resources / 'Neo98.icns', target.with_name(target.name + '.icon'), draw=draw_icon)
+    app_bundle.build_icon(resources / 'Neo-DOS.icns', target.with_name(target.name + '.icon'), draw=draw_icon)
     with (contents / 'Info.plist').open('wb') as output:
         plistlib.dump(info_plist(app_bundle.release_version(), app_bundle.revision(), app_bundle.app_minimum(contents)), output)
     (contents / 'PkgInfo').write_bytes(b'APPL????')
@@ -177,7 +177,7 @@ def build_linux(build=True, image=False, target=BUILD / 'Neo-DOS.AppDir'):
     built = binaries(build)
     staging = target.with_name(target.name + '.new')
     shutil.rmtree(staging, ignore_errors=True)
-    folder, libraries = staging / 'usr/bin', staging / 'usr/lib/neo98'
+    folder, libraries = staging / 'usr/bin', staging / 'usr/lib/neo-dos'
     for path in (folder, libraries):
         path.mkdir(parents=True)
     programs = [folder / path.name for path in built]

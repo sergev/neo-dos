@@ -16,7 +16,7 @@ brew install llvm lld sdl2
 
 ```sh
 sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev zlib1g-dev python3
-export NEO98_LLVM_BIN=/usr/lib/llvm-18/bin
+export NEODOS_LLVM_BIN=/usr/lib/llvm-18/bin
 ```
 
 ## Building and running
@@ -33,8 +33,14 @@ and none of its packages.
 
 Python only builds, packages and tests; the two programs do not need it.
 [MSDOS-SETUP.md](MSDOS-SETUP.md) describes the setup and [MSDOS.md](MSDOS.md) the
-options of `neo-dos`. `NEO98_DOS_HOME` names another folder than `build/msdos71`
+options of `neo-dos`. `NEODOS_HOME` names another folder than `build/msdos71`
 for the installed disk, its states and the downloaded images.
+
+The variables began with `NEO98_` until December 2026. The old names have no
+effect any more: `NEO98_LLVM_BIN` is `NEODOS_LLVM_BIN`, `NEO98_DOS_HOME` is
+`NEODOS_HOME`, `NEO98_MSDOS_IMAGES` is `NEODOS_IMAGES`, `NEO98_MSDOS_NET` is
+`NEODOS_NET`, `NEO98_SIGN_IDENTITY` is `NEODOS_SIGN_IDENTITY`. The options
+`neo98_modem` and `neo98_network_card` are `modem` and `network_card`.
 
 ## The app
 
@@ -49,7 +55,7 @@ On Linux making it needs `patchelf`, and
 A Mac app starts on the macOS its files were made for or a newer one. The
 libraries of Homebrew are made for the macOS of the machine that builds, so an
 app you build yourself needs your version of macOS. It is signed ad hoc unless
-`NEO98_SIGN_IDENTITY` names a certificate.
+`NEODOS_SIGN_IDENTITY` names a certificate.
 
 ## Tests
 
@@ -72,11 +78,11 @@ The tests are scripts of their own, `tools/test_*.py`. Those of MS-DOS:
 python3 tools/test_public.py                 # all of them, four at a time
 python3 tools/test_public.py --only states   # those with this in their name
 python3 tools/test_msdos_boot.py             # one directly
-NEO98_MSDOS_IMAGES=/path/to/disks python3 tools/test_msdos_setup.py
+NEODOS_IMAGES=/path/to/disks python3 tools/test_msdos_setup.py
 ```
 
 Most of them need mtools (`brew install mtools`, `sudo apt install mtools`).
-`NEO98_MSDOS_IMAGES` is a folder with `disk1.img`, `disk2.img` and optionally `dos71cd.iso` and `vc-4.05.zip`, by default
+`NEODOS_IMAGES` is a folder with `disk1.img`, `disk2.img` and optionally `dos71cd.iso` and `vc-4.05.zip`, by default
 `tmp/msdos7.1`. [MSDOS-SETUP.md](MSDOS-SETUP.md) has more about the tests.
 
 `test_host_network_native.py` and the `test_dos_*` tests check parts of the

@@ -37,7 +37,7 @@ def main():
     if not MAC and not shutil.which('patchelf'):
         print('SKIP: patchelf is missing')
         return 77
-    with tempfile.TemporaryDirectory(prefix='neo98 app ') as folder, ThreadPoolExecutor() as pool:
+    with tempfile.TemporaryDirectory(prefix='neo-dos app ') as folder, ThreadPoolExecutor() as pool:
         folder = Path(folder).resolve()
         built = folder / 'built' / ('Neo-DOS.app' if MAC else 'Neo-DOS.AppDir')
         built.parent.mkdir()
@@ -57,8 +57,8 @@ def main():
             script = home.with_suffix('.txt')
             script.write_text('\n'.join(steps) + '\n')
             environment = {'HOME': str(home), 'PATH': '/usr/bin:/bin', 'TMPDIR': str(folder), 'SDL_VIDEODRIVER': 'dummy',
-                           'SDL_AUDIODRIVER': 'dummy', 'NEO98_DOS_SCRIPT': str(script),
-                           'NEO98_MSDOS_URL': 'http://127.0.0.1:1/', 'NEO98_COMMANDER_URL': 'http://127.0.0.1:1/'}
+                           'SDL_AUDIODRIVER': 'dummy', 'NEODOS_SCRIPT': str(script),
+                           'NEODOS_URL': 'http://127.0.0.1:1/', 'NEODOS_COMMANDER_URL': 'http://127.0.0.1:1/'}
             with subprocess.Popen([str(program), *map(str, arguments)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                   errors='replace', cwd='/', env=environment) as process:
                 if stop:

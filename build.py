@@ -33,7 +33,7 @@ def main():
             build_dos_setup()
             print(f'MS-DOS: {build_dos_host()}')
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
-        print(f'NEO98: {error}', file=sys.stderr)
+        print(f'Neo-DOS: {error}', file=sys.stderr)
         return 1
     return 0
 

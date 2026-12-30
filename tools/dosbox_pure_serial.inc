@@ -1,31 +1,31 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// NEO98: a 16550 of the DOS machine whose line is the host's.
+// Neo-DOS: a 16550 of the DOS machine whose line is the host's.
 // tools/build_dosbox_pure.py copies this file into the patched clone of the
-// core as neo98_serial.inc, and the patched serialport.cpp includes it. The
+// core as neo_serial.inc, and the patched serialport.cpp includes it. The
 // registers, the FIFO and the interrupts are CSerial's; this class is the
 // cable: what the program shifts out goes to the host, what the host has
 // arrives a byte at a time at the rate the program set.
 // The line begins with the first write to a register, when the program uses the
 // port.
-#include "neo98_dbp.h"
+#include "neo_dbp.h"
 
-class CSerialNeo98;
-static CSerialNeo98* neo98_serial[4] = { 0, 0, 0, 0 };
+class CSerialNeo;
+static CSerialNeo* neo_serial[4] = { 0, 0, 0, 0 };
 
-class CSerialNeo98 : public CSerial {
+class CSerialNeo : public CSerial {
 public:
-	CSerialNeo98(Bitu id, CommandLine* cmd) : CSerial(id, cmd), port((unsigned)id), built(false), held(false),
+	CSerialNeo(Bitu id, CommandLine* cmd) : CSerial(id, cmd), port((unsigned)id), built(false), held(false),
 		receiving(false), rx_head(0), rx_count(0), tx_count(0), lines(~0u),
 		line_dtr(false), line_rts(false), line_break(false) {
 		CSerial::Init_Registers();
 		setRI(false); setDSR(false); setCD(false); setCTS(false);
 		lines = 0;
 		built = true;
-		neo98_serial[port & 3] = this;
+		neo_serial[port & 3] = this;
 		InstallationSuccessful = true;
 	}
-	~CSerialNeo98() {
-		neo98_serial[port & 3] = 0;
+	~CSerialNeo() {
+		neo_serial[port & 3] = 0;
 		removeEvent(SERIAL_TX_EVENT);
 		removeEvent(SERIAL_THR_EVENT);
 		removeEvent(SERIAL_RX_EVENT);
@@ -36,7 +36,7 @@ public:
 	// A register of the UART was written: the program uses the port.
 	void Touched() {
 		if (!built || held) return;
-		Neo98DbpState* s = DBP_Neo98State();
+		NeoDbpState* s = DBP_NeoState();
 		held = true;
 		if (s->serial_configure) s->serial_configure(s->serial_owner, port, baud, data_bits, parity, stop_bits);
 		if (s->serial_control) s->serial_control(s->serial_owner, port, line_dtr, line_rts, line_break);
@@ -75,7 +75,7 @@ public:
 		parity = !(lcr & 0x08) ? 0u : (lcr & 0x20) ? ((lcr & 0x10) ? 4u : 3u) : ((lcr & 0x10) ? 2u : 1u);
 		stop_bits = (lcr & 0x04) ? (data_bits == 5 ? 1u : 2u) : 0u;
 		if (!held) return;
-		Neo98DbpState* s = DBP_Neo98State();
+		NeoDbpState* s = DBP_NeoState();
 		if (s->serial_configure) s->serial_configure(s->serial_owner, port, baud, data_bits, parity, stop_bits);
 	}
 	void updateMSR() {
@@ -98,17 +98,17 @@ public:
 private:
 	void Control() {
 		if (!held) return;
-		Neo98DbpState* s = DBP_Neo98State();
+		NeoDbpState* s = DBP_NeoState();
 		if (s->serial_control) s->serial_control(s->serial_owner, port, line_dtr, line_rts, line_break);
 	}
 	void Flush() {
 		if (!tx_count) return;
-		Neo98DbpState* s = DBP_Neo98State();
+		NeoDbpState* s = DBP_NeoState();
 		if (held && s->serial_write) s->serial_write(s->serial_owner, port, tx, tx_count);
 		tx_count = 0;
 	}
 	void Lines() {
-		Neo98DbpState* s = DBP_Neo98State();
+		NeoDbpState* s = DBP_NeoState();
 		const unsigned now = s->serial_lines ? s->serial_lines(s->serial_owner, port) : 0;
 		if (now == lines) return;
 		lines = now;
@@ -123,7 +123,7 @@ private:
 	void Receive() {
 		if (!held) return;
 		if (!rx_count) {
-			Neo98DbpState* s = DBP_Neo98State();
+			NeoDbpState* s = DBP_NeoState();
 			rx_head = 0;
 			rx_count = s->serial_read ? s->serial_read(s->serial_owner, port, rx, sizeof(rx)) : 0;
 			if (!rx_count) return;
@@ -145,6 +145,6 @@ private:
 };
 
 // Called by the patched SERIAL_Write for every register write of a port.
-static void DBP_Neo98SerialTouched(Bitu i) {
-	if (i < 4 && neo98_serial[i]) neo98_serial[i]->Touched();
+static void DBP_NeoSerialTouched(Bitu i) {
+	if (i < 4 && neo_serial[i]) neo_serial[i]->Touched();
 }

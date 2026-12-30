@@ -6,8 +6,8 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
-# Test results go here: a second checkout keeps its own with NEO98_OUTPUT_DIR.
-OUT = Path(os.environ.get("NEO98_OUTPUT_DIR") or BUILD)
+# Test results go here: a second checkout keeps its own with NEODOS_OUTPUT_DIR.
+OUT = Path(os.environ.get("NEODOS_OUTPUT_DIR") or BUILD)
 
 
 def output_directory(name):
@@ -31,8 +31,8 @@ def tool_environment():
     # Tests and tools play no sound; the user hears only neo-dos.
     env.setdefault("SDL_AUDIODRIVER", "dummy")
     candidates = []
-    if env.get("NEO98_LLVM_BIN"):
-        candidates.append(env["NEO98_LLVM_BIN"])
+    if env.get("NEODOS_LLVM_BIN"):
+        candidates.append(env["NEODOS_LLVM_BIN"])
     local_llvm = BUILD / 'toolchain/usr/lib/llvm-18/bin'
     if local_llvm.is_dir():
         candidates.append(str(local_llvm))
@@ -44,5 +44,5 @@ def tool_environment():
     for tool in ["git", "make", "clang", "clang++", "ld.lld", "llvm-ar",
                  "llvm-objcopy", "llvm-objdump", "llvm-cxxfilt"]:
         if not shutil.which(tool, path=env["PATH"]):
-            raise RuntimeError(f"Missing {tool}. On Linux install clang, llvm and lld, or set NEO98_LLVM_BIN. On macOS: brew install llvm lld")
+            raise RuntimeError(f"Missing {tool}. On Linux install clang, llvm and lld, or set NEODOS_LLVM_BIN. On macOS: brew install llvm lld")
     return env
