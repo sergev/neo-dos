@@ -131,8 +131,8 @@ the whole tree. A finding names the file and the rule, never the matched text.
 
 ## Releases
 
-There is no release of Neo-DOS yet, and no workflow for one. Whoever passes on a
-package has to offer the source code with it: that of Neo-DOS at the same
+The releases are on [GitHub](https://github.com/sergev/neo-dos/releases). They are
+made by hand; there is no workflow for them. Whoever passes on a package has to offer the source code with it: that of Neo-DOS at the same
 revision, and that of DOSBox Pure, which is under the GPL too. Its archive is
 named in `tools/dependencies.json`, and `tools/build_dosbox_pure.py` with the
 `tools/dosbox_pure_*` files holds the changes.
