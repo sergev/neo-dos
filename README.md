@@ -7,10 +7,9 @@
 <p align="center"><img src="docs/images/msdos-prompt.png" width="640" alt="The MS-DOS 7.1 prompt in Neo-DOS after the commands VER and DIR /W"></p>
 
 Neo-DOS starts the unofficial MS-DOS 7.1, a standalone release of the DOS under
-Windows 98, on an emulated PC. You give it the images of the two
-installation disks once. It installs MS-DOS from them by itself, in a few
-seconds, and from then on you are at the `C:\>` prompt as soon as the window
-opens.
+Windows 98, on an emulated PC. The first time it downloads the two installation
+disks and installs MS-DOS from them by itself, in a few seconds. From then on
+you are at the `C:\>` prompt as soon as the window opens.
 
 ## Features
 
@@ -37,8 +36,10 @@ opens.
 You need:
 
 - A Mac with Apple Silicon and macOS 15 or later, or a 64-bit x86 PC with Linux
-- The images of the two installation disks of the unofficial MS-DOS 7.1.
-  Neo-DOS contains nothing of MS-DOS and does not download it.
+- An internet connection for the first setup. Neo-DOS contains nothing of
+  MS-DOS; the setup downloads the two installation disks from
+  [WinWorld](https://winworldpc.com/download/40c395e2-8093-c2a9-18c3-9a11c3a4efbf)
+  and keeps them. If the site does not answer, you give it your own images.
 
 There are no ready-made downloads yet, so you build Neo-DOS from this
 repository.
@@ -62,12 +63,13 @@ Then on both:
 ```sh
 git clone https://github.com/sergev/neo-dos.git
 cd neo-dos
-python3 neo.py setup --floppy1 disk1.img --floppy2 disk2.img
+python3 neo.py setup
 python3 neo.py run
 ```
 
 The first command builds what it needs, which takes a while the first time,
-and installs MS-DOS into `build/msdos71/c.img`. [docs/MSDOS-SETUP.md](docs/MSDOS-SETUP.md)
+and installs MS-DOS into `build/msdos71/c.img`. With your own images it is
+`python3 neo.py setup --floppy1 disk1.img --floppy2 disk2.img`. [docs/MSDOS-SETUP.md](docs/MSDOS-SETUP.md)
 says what the setup does.
 
 ## Using Neo-DOS
@@ -103,8 +105,9 @@ the network, the speed of the machine and disk images.
 
 `python3 neo.py dos-app` makes `build/Neo-DOS.app`, on Linux
 `build/Neo-DOS.AppDir` and a `.tar.gz` of it. The app needs no Homebrew, no
-Python and no checkout on the computer where it runs. Its first start asks for
-the two disk images and installs MS-DOS.
+Python and no checkout on the computer where it runs. Its first start
+downloads the two installation disks, or asks for their images when it cannot,
+and installs MS-DOS.
 
 [docs/BUILDING.md](docs/BUILDING.md) has the details and the tests, and
 [ARCHITECTURE.md](ARCHITECTURE.md) explains how Neo-DOS works inside.

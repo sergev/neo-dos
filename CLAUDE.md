@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Neo-DOS runs the unofficial MS-DOS 7.1 in a window on Apple Silicon Macs and x64 Linux. The kernel, `COMMAND.COM`, the drivers and all programs are original code from the user's own installation disks; a patched DOSBox Pure provides the PC. "Guest" means MS-DOS and its programs, "host" means the Mac or Linux side.
+Neo-DOS runs the unofficial MS-DOS 7.1 in a window on Apple Silicon Macs and x64 Linux. The kernel, `COMMAND.COM`, the drivers and all programs are original code from its two installation disks, which the setup downloads or the user gives; a patched DOSBox Pure provides the PC. "Guest" means MS-DOS and its programs, "host" means the Mac or Linux side.
 
 The project grew out of Neo98, which runs Windows 98 programs. **Windows 98 is no longer a goal.** Its code is still here until it is removed, and it is most of `src/` and `tools/`: do not extend it, and do not take it for part of MS-DOS. `docs/WINDOWS-98.md` says what belongs to it and lists its pages. Names with `neo98` or `NEO98_` are used by both parts.
 
@@ -13,7 +13,7 @@ Read `ARCHITECTURE.md` for the overview, `docs/MSDOS.md` for what the program do
 Everything is built by Python, through `neo.py`. The top-level `CMakeLists.txt` only builds a few native tests of the Windows part.
 
 ```sh
-python3 neo.py setup --floppy1 disk1.img --floppy2 disk2.img  # MS-DOS 7.1 into build/msdos71/c.img
+python3 neo.py setup                                # MS-DOS 7.1 into build/msdos71/c.img; --floppy1/2 for own images
 python3 neo.py run                                  # start it (the default command); options in docs/MSDOS.md
 python3 neo.py build                                # only build build/native-app/neo98-dos
 python3 neo.py dos-app                              # build/Neo-DOS.app (Linux: build/Neo-DOS.AppDir and a .tar.gz)
@@ -50,7 +50,7 @@ git config core.hooksPath .githooks                 # once per checkout: release
 
 ## Conventions
 
-- **Nothing of MS-DOS in the repository or the app.** Never check in or embed files or disk images of it; everything comes from the user's disks. The same goes for data of Windows.
+- **Nothing of MS-DOS in the repository or the app.** Never check in or embed files or disk images of it; the setup downloads the disks (`tools/msdos_download.py`) or takes the user's. The same goes for data of Windows.
 - Implicit switch fallthrough is an error.
 - `tools/check_release.py` runs in CI and in the commit hook. It rejects, among other things:
   - new top-level entries, and images not listed in `tools/export_release.py`

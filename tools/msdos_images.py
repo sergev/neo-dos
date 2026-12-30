@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """The installation disks of MS-DOS 7.1 for the setup and the tests.
 
-The disks are the user's: nothing of them is in the repository or in a
-release. Tests look in NEO98_MSDOS_IMAGES, by default tmp/msdos7.1, and work
-on copies, so the files there are never written.
+Nothing of the disks is in the repository or in a release. Tests look in
+NEO98_MSDOS_IMAGES, by default tmp/msdos7.1, and work on copies, so the files
+there are never written.
 """
 import io
 import os

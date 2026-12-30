@@ -362,7 +362,7 @@ def check(toolkit, dos=False):
     windows = [] if dos else [[toolkit / 'bin/qemu-system-i386', '-L', toolkit / 'share/qemu', '--version'],
                               [toolkit / 'bin/cabextract', '--version'], [toolkit / 'bin/tesseract', '--list-langs']]
     commands = [*windows, [toolkit / 'bin/mcopy', '--version'], [toolkit / 'python/bin/python3', '-c',
-                                                          'import ssl, zlib, json, hashlib, zipfile, tarfile, socket, concurrent.futures, '
+                                                          'import ssl, lzma, zlib, json, hashlib, zipfile, tarfile, socket, concurrent.futures, '
                                                           'ctypes, fcntl, plistlib, urllib.request; print("python ok")']]
     for command in commands:
         result = subprocess.run(list(map(str, command)), capture_output=True, text=True, env=env)

@@ -24,8 +24,8 @@ const char usage[] =
     "neo98-dos [--disk IMAGE] [--disk-read-only IMAGE] [--floppy IMAGE]... [--cdrom IMAGE] [--share FOLDER]\n"
     "          [--boot A|C] [--memory MB] [--machine NAME=VALUE]... [--scale N] [--no-network] [--fullscreen] [--verbose]\n"
     "neo98-dos --state FOLDER\n"
-    "The packaged app without --disk starts its installed disk; --setup IMAGE, once for each of the two\n"
-    "installation disks, installs it without a question.\n";
+    "The packaged app without --disk starts its installed disk; the first start downloads the two installation\n"
+    "disks and installs it. --setup IMAGE, once for each of them, installs from these images instead.\n";
 
 bool verbose = false;
 void Log(const char *line)
@@ -107,14 +107,16 @@ class Window
     }
 
   private:
-    // The first start of the app: the person's installation disks become the
-    // disk C:. -1 to go on and start it, else the exit code.
+    // The first start of the app: the installation disks become the disk C:.
+    // The setup downloads them; when it cannot, the person chooses them.
+    // -1 to go on and start it, else the exit code.
     int Install()
     {
         const bool asked = images.empty();
-        for (;;)
+        std::string missing; // why the person has to choose
+        for (bool first = true;; first = false)
         {
-            if (asked && !ChooseDisks()) return 0;
+            if (asked && !first && !ChooseDisks(missing)) return 0;
             MsdosApp::Setup setup;
             std::string step = "Preparing", shown;
             if (setup.Start(package, images))
@@ -129,6 +131,11 @@ class Window
                     SDL_RenderPresent(renderer);
                 }
             if (setup.done) break;
+            if (setup.no_disks)
+            {
+                missing = setup.error;
+                continue;
+            }
             Tell(window, "MS-DOS cannot be installed", setup.error);
             if (!asked) return 1;
         }
@@ -137,18 +144,20 @@ class Window
         snprintf(disk.path, sizeof disk.path, "%s", package.Disk().c_str());
         return -1;
     }
-    bool ChooseDisks()
+    bool ChooseDisks(const std::string &missing)
     {
         images.clear();
         if (Scripted()) return false;
         if (!MsdosDialogs::Available())
         {
             Tell(window, "MS-DOS is not installed yet",
+                 (missing.empty() ? "" : missing + "\n\n") +
                  "To choose files here, Neo-DOS needs the program zenity or kdialog. Without them, install MS-DOS from a terminal: "
                  "start Neo-DOS with --setup disk1.img --setup disk2.img.");
             return false;
         }
         if (!Ask("MS-DOS is not installed yet",
+                 (missing.empty() ? "" : missing + "\n\n") +
                  "Neo-DOS needs the images of the two installation disks of MS-DOS 7.1, usually two files of 1.44 MB. It contains nothing of "
                  "MS-DOS itself.\n\nThe images are only read, and the installation takes a few seconds.", "Choose Images...", "Quit"))
             return false;
@@ -162,9 +171,9 @@ class Window
         if (images.size() > 2)
         {
             Tell(window, "Too many images", "Choose only the two installation disks.");
-            return ChooseDisks();
+            return ChooseDisks(missing);
         }
-        return images.empty() ? ChooseDisks() : true;
+        return images.empty() ? ChooseDisks(missing) : true;
     }
     bool Start()
     {

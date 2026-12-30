@@ -462,7 +462,7 @@ def dos_arguments(parser):
     parser.add_argument("--state", metavar="NAME", help="run: begin with a saved state of the installed disk, or 'latest'")
     parser.add_argument("--no-network", action="store_true", help="run: a machine without the NE2000 network card")
     parser.add_argument("--fullscreen", action="store_true", help="run: start in full screen")
-    parser.add_argument("--floppy1", type=Path, help="setup: image of MS-DOS 7.1 installation disk 1")
+    parser.add_argument("--floppy1", type=Path, help="setup: image of MS-DOS 7.1 installation disk 1; without images setup downloads both")
     parser.add_argument("--floppy2", type=Path, help="setup: image of installation disk 2 (EDIT, SCANDISK, DOSSHELL ...)")
 
 
@@ -487,7 +487,7 @@ def dos_command(args):
         disks = [str(installed)]
     if not disks and not args.floppy:
         raise RuntimeError("MS-DOS is not installed yet. Install it with: "
-                           "python3 neo.py setup --floppy1 disk1.img --floppy2 disk2.img")
+                           "python3 neo.py setup")
     command = [str(binary)]
     for option, values in (("--disk", disks), ("--floppy", args.floppy), ("--machine", args.machine)):
         for value in values:

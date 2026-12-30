@@ -24,7 +24,7 @@ export NEO98_LLVM_BIN=/usr/lib/llvm-18/bin
 
 ```sh
 python3 neo.py build                                          # build/native-app/neo98-dos
-python3 neo.py setup --floppy1 disk1.img --floppy2 disk2.img  # MS-DOS 7.1 into build/msdos71
+python3 neo.py setup                                          # MS-DOS 7.1 into build/msdos71
 python3 neo.py run
 ```
 
@@ -61,6 +61,7 @@ The tests are scripts of their own, `tools/test_*.py`. Those of MS-DOS:
 | Test | Without the disks of MS-DOS |
 | --- | --- |
 | `test_msdos_boot.py`: start from an image, restart, power off, locked images | runs |
+| `test_msdos_download.py`: the download of the disks, from a server of its own | runs |
 | `test_msdos_window.py`: keyboard, mouse, clipboard, disks and menu | first part |
 | `test_msdos_states.py`: saved states | first part |
 | `test_msdos_network.py`: the network card and the modem | first part, with `nasm` |

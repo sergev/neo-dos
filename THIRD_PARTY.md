@@ -29,8 +29,10 @@ An AppImage of Neo-DOS begins with the runtime described
 
 ## Microsoft software
 
-Neo-DOS contains no Microsoft software. MS-DOS comes from the installation disks
-of the user, and Microsoft's license terms apply to it.
+Neo-DOS contains no Microsoft software. The setup downloads the
+installation disks of MS-DOS from [WinWorld](https://winworldpc.com), a site
+that has nothing to do with this project, or takes the images the user gives it.
+Microsoft's license terms apply to them.
 
 ## In the Windows 98 part
 

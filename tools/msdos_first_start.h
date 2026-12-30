@@ -94,7 +94,8 @@ inline bool RememberSharedFolder(const Package &package, const std::string &fold
     return rename((path + ".new").c_str(), path.c_str()) == 0;
 }
 
-// tools/setup_msdos.py on its way. Everything it needs is in the package.
+// tools/setup_msdos.py on its way. Everything it needs is in the package, except
+// the installation disks: without images it downloads them.
 class Setup
 {
   public:
@@ -152,6 +153,7 @@ class Setup
         while (waitpid(child, &status, 0) < 0 && errno == EINTR) {}
         child = -1;
         done = WIFEXITED(status) && WEXITSTATUS(status) == 0;
+        no_disks = WIFEXITED(status) && WEXITSTATUS(status) == 3;
         if (!done && error.empty()) error = "The setup has ended without a reason. Its last step was: " + step;
         return false;
     }
@@ -167,6 +169,7 @@ class Setup
         output = -1;
     }
     bool done = false;
+    bool no_disks = false; // the download failed (NO_DISKS in setup_msdos.py)
     std::string error;
 
   private:

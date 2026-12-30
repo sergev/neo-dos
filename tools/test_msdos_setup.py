@@ -6,7 +6,7 @@ Installs from the two disks into a folder of its own, then uses copies of the
 new disk: the version, the memory and CHKDSK; the programs of disk 2; a file
 written before a restart of the machine and read on the host after it is
 switched off. The two disks must not change, and a second setup must not
-replace the disk.
+replace the disk. Without images the setup takes the ones it has downloaded.
 
     build/analysis-venv/bin/python tools/test_msdos_setup.py
 """
@@ -53,6 +53,13 @@ def main():
         assert sorted(path.name for path in disk.parent.iterdir()) == ['c.img', 'setup.json']
         second = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=200)
         assert second.returncode == 1 and '--reset' in second.stderr, 'a second setup replaced the disk'
+        kept = folder / 'app/images'
+        kept.mkdir(parents=True)
+        for number, path in enumerate(originals, 1):
+            shutil.copyfile(path, kept / f'disk{number}.img')
+        again = subprocess.run(command[:4], env={**environment, 'NEO98_OUTPUT_DIR': str(folder / 'again'), 'NEO98_DOS_HOME': str(kept.parent),
+                                                 'NEO98_MSDOS_URL': 'http://127.0.0.1:1/'}, capture_output=True, text=True, timeout=200)
+        assert again.returncode == 0 and (folder / 'again/msdos71/c.img').is_file(), again.stdout + again.stderr
 
         def run(name, *steps):
             image = copy(disk, folder / f'{name}.img')

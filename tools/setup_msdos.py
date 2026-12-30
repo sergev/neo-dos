@@ -2,7 +2,11 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Install MS-DOS 7.1 from its two installation disks into a disk image.
 
+    python3 neo.py setup
     python3 neo.py setup --floppy1 disk1.img --floppy2 disk2.img
+
+Without images it downloads them (tools/msdos_download.py) and keeps them in
+the folder of the app, for the next setup.
 
 Makes the disk the "Full installation" of the installer makes, with its
 default answers, but nobody has to answer: the files come out of the packages
@@ -24,6 +28,7 @@ import subprocess
 import sys
 import tempfile
 
+import msdos_download
 import msdos_images
 from msdos_images import mtools
 
@@ -32,6 +37,7 @@ FOLDER = Path(os.environ.get('NEO98_OUTPUT_DIR') or ROOT / 'build') / 'msdos71'
 SECTOR = 512
 PARTITION_START = 2048
 DISK_MEGABYTES = 2048
+NO_DISKS = 3  # the exit code when the app has to ask for the images
 # The disks this was written with. Others may work: the files decide.
 KNOWN = {1: {'5b4244e7116acb1aeaba1ebc027e32836e111a7869adddc9bdd384bf53670793'},
          2: {'181dd50621b63742f525f7c8e8abe0b8ab473bf3b94578b0205d96432b335b12'}}
@@ -172,6 +178,15 @@ def boot_records(runner, floppy, path, scratch):
         raise RuntimeError('The boot records of the disk were not written:\n' + output[-3000:])
 
 
+def app_folder():
+    """Where the packaged app has its data (tools/msdos_first_start.h)."""
+    if os.environ.get('NEO98_DOS_HOME'):
+        return Path(os.environ['NEO98_DOS_HOME'])
+    if sys.platform == 'darwin':
+        return Path.home() / 'Library/Application Support/Neo-DOS'
+    return Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share') / 'neo-dos'
+
+
 def say(text):
     print(text, flush=True)  # the app reads it from a pipe
 
@@ -229,10 +244,13 @@ def install(paths, runner, target, report=say):
 
 def setup(paths, reset=False, runner=None, folder=FOLDER):
     target = Path(folder) / 'c.img'
-    if not paths:
-        raise RuntimeError('setup needs --floppy1 and --floppy2, the images of the two installation disks')
     if target.exists() and not reset:
         raise RuntimeError(f'{target} exists. --reset replaces it, with every file on it.')
+    if not paths:
+        paths = msdos_download.fetch(app_folder() / 'images', KNOWN, say)
+    # Stopped by the app: the folder of the unfinished disk goes too. Not
+    # before the download, which would end only when the network answers.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     if not runner:
         from native_app import build_dos_tool
         runner = build_dos_tool()
@@ -242,17 +260,20 @@ def setup(paths, reset=False, runner=None, folder=FOLDER):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--floppy1', help='the image of installation disk 1')
+    parser.add_argument('--floppy1', help='the image of installation disk 1; both disks are downloaded without --floppy1 and --floppy2')
     parser.add_argument('--floppy2', help='the image of installation disk 2')
     parser.add_argument('--reset', action='store_true', help='replace the installed disk and everything on it')
     parser.add_argument('--folder', default=FOLDER, help='where c.img goes, by default build/msdos71')
     parser.add_argument('--runner', help='the msdos-run program; built from the sources by default')
     arguments = parser.parse_args()
-    # Stopped by the app: the folder of the unfinished disk goes too.
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     try:
         return setup([path for path in (arguments.floppy1, arguments.floppy2) if path], arguments.reset, arguments.runner,
                      arguments.folder)
+    except msdos_download.Unavailable as error:
+        print(f'NEO98: {error}', file=sys.stderr)
+        if not arguments.runner:  # the app has a dialog for it
+            print('Give the images of the two disks: python3 neo.py setup --floppy1 disk1.img --floppy2 disk2.img', file=sys.stderr)
+        return NO_DISKS
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         print(f'NEO98: {error}', file=sys.stderr)
         return 1

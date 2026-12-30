@@ -59,14 +59,16 @@ and most tests use it. The steps are in `tools/msdos_script.h`.
 
 ## The setup
 
-`tools/setup_msdos.py` takes the files out of the packages on the two
-installation disks, writes them with mtools into a FAT32 image, and changes the
+`tools/setup_msdos.py` takes the two installation disks from the user or from
+`tools/msdos_download.py`, which downloads them once and keeps them in the folder
+of the app. It takes the files out of the packages on them, writes them with mtools into a FAT32 image, and changes the
 start files as the installer would. MS-DOS itself, started from a copy of disk
 1, writes the boot records. The finished disk has to start once before it is
 used. [docs/MSDOS-SETUP.md](docs/MSDOS-SETUP.md) describes each step.
 
 `tools/msdos_app.py` packages the window, the setup, mtools and a Python for it
-as an app; `tools/msdos_first_start.h` runs the setup at its first start.
+as an app; `tools/msdos_first_start.h` runs the setup at its first
+start. Exit code 3 means that the download failed; the app then asks for the images.
 
 ## The shared folder
 

@@ -20,16 +20,18 @@ Its own DOS only loads the boot sector.
 
 `python3 neo.py dos-app` makes `build/Neo-DOS.app`, on Linux
 `build/Neo-DOS.AppDir` and a `.tar.gz` of it. It needs no Homebrew, no Python
-and no checkout on the computer where it runs. The first start asks for the
-images of the two installation disks, in any order, and installs MS-DOS from
-them in a few seconds; the package itself contains nothing of MS-DOS.
+and no checkout on the computer where it runs. The first start
+downloads the two installation disks from WinWorld and installs MS-DOS from them
+in a few seconds; the package itself contains nothing of MS-DOS. When the
+download fails, it asks for the images of the disks, in any order.
 
-The disk, its saved states and the choice of the shared folder are in
+The disk, its saved states, the downloaded images and the choice of the shared folder are in
 `~/Library/Application Support/Neo-DOS`, on Linux in `~/.local/share/neo-dos`.
-Deleting `c.img` there, with everything on it, makes the next start install again.
+Deleting `c.img` there, with everything on it, makes the next start install again,
+without another download.
 The options above work with the app too, after
 `Neo-DOS.app/Contents/MacOS/neo98-dos` or `AppRun`, and
-`--setup disk1.img --setup disk2.img` installs without a question.
+`--setup disk1.img --setup disk2.img` installs from your own images.
 
 On Linux the dialogs for files need `zenity` or `kdialog`. The app is signed
 ad hoc and does not update itself.
@@ -149,4 +151,4 @@ speed give DOSBox Pure's number of it: `--machine cycles=7800` is a 386 of
 | `tools/host_ethernet.h`, `tools/host_modem.h` | The router behind the network card, and the modem |
 | `tools/msdos_states.h` | Saved states |
 | `tools/msdos_app.py`, `tools/msdos_first_start.h`, `tools/msdos_dialogs*` | The app, its first start, and its dialogs |
-| `tools/setup_msdos.py`, `tools/msdos_images.py` | The setup and the installation disks |
+| `tools/setup_msdos.py`, `tools/msdos_images.py`, `tools/msdos_download.py` | The setup, the installation disks and their download |

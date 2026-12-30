@@ -7,6 +7,8 @@ PATH of the system alone. It must hold no path of this machine and nothing of
 MS-DOS. With the installation disks: a wrong image is refused, a setup that is
 stopped leaves nothing behind, the first start installs from the disks in the
 wrong order, the next ones start that disk, and a shared folder is remembered.
+Nothing is downloaded: the site does not answer here, and the disks of an
+earlier download are used.
 
     build/analysis-venv/bin/python tools/test_msdos_app.py
 """
@@ -54,7 +56,8 @@ def main():
             script = home.with_suffix('.txt')
             script.write_text('\n'.join(steps) + '\n')
             environment = {'HOME': str(home), 'PATH': '/usr/bin:/bin', 'TMPDIR': str(folder), 'SDL_VIDEODRIVER': 'dummy',
-                           'SDL_AUDIODRIVER': 'dummy', 'NEO98_DOS_SCRIPT': str(script)}
+                           'SDL_AUDIODRIVER': 'dummy', 'NEO98_DOS_SCRIPT': str(script),
+                           'NEO98_MSDOS_URL': 'http://127.0.0.1:1/'}
             with subprocess.Popen([str(program), *map(str, arguments)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                   errors='replace', cwd='/', env=environment) as process:
                 if stop:
@@ -68,8 +71,8 @@ def main():
         def data(home):
             return home / ('Library/Application Support/Neo-DOS' if MAC else '.local/share/neo-dos')
 
-        # Nobody is there who could choose the disks.
-        start(folder / 'nobody', [])
+        # No download, and nobody is there who could choose the disks.
+        assert 'cannot be downloaded from 127.0.0.1' in start(folder / 'nobody', [])
         assert not data(folder / 'nobody').exists()
         dos = all((msdos_images.FOLDER / f'disk{number}.img').is_file() for number in (1, 2))
         if dos:
@@ -105,7 +108,16 @@ def main():
                 shutil.rmtree(shared)
                 assert 'is not there' in start(home, [prompt, 'quit', 'wait 20000'])
 
-            for job in [pool.submit(item) for item in (refused, stopped, installed)]:
+            def downloaded():
+                home = folder / 'downloaded'
+                images = data(home) / 'images'
+                images.mkdir(parents=True)
+                for number, path in enumerate((first, second), 1):
+                    shutil.copyfile(path, images / f'disk{number}.img')
+                start(home, ['expect Now you are in MS-DOS 7.10 prompt', 'quit', 'wait 20000'])
+                assert (data(home) / 'c.img').is_file()
+
+            for job in [pool.submit(item) for item in (refused, stopped, installed, downloaded)]:
                 job.result()
     print('MSDOS APP PASS' + ('' if dos else ' (without MS-DOS: no installation disks)'))
     return 0
