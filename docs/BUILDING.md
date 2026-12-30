@@ -93,7 +93,7 @@ NEODOS_IMAGES=/path/to/disks python3 tools/test_msdos_setup.py
 ```
 
 Most of them need mtools (`brew install mtools`, `sudo apt install mtools`).
-`NEODOS_IMAGES` is a folder with `disk1.img`, `disk2.img` and optionally `dos71cd.iso` and `vc-4.05.zip`, by default
+`NEODOS_IMAGES` is a folder with `disk1.img`, `disk2.img` and optionally `dos71cd.iso` and `vc49910.zip`, by default
 `tmp/msdos7.1`. [MSDOS-SETUP.md](MSDOS-SETUP.md) has more about the tests.
 
 `test_host_network_native.py` and the `test_dos_*` tests check parts of the

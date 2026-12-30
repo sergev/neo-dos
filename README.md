@@ -19,7 +19,7 @@ at the `C:\>` prompt as soon as the window opens.
   provides the processor, BIOS, VGA, Sound Blaster and disk controllers. Its
   own DOS only loads the boot sector.
 - **A setup without questions.** It makes the installer's "Full installation".
-- **A file manager.** [Volkov Commander](https://github.com/ddanila/vc) 4.05 is in
+- **A file manager.** [Volkov Commander](https://github.com/sergev/Volkov-Commander) 4.99.10 is in
   `C:\VC`; type `VC`.
 - **A shared folder.** Your home folder is drive H: in MS-DOS, or any other
   folder you choose, and both sides see each other's changes at once.
@@ -119,8 +119,8 @@ and installs MS-DOS.
 
 ## Limits
 
-- Programs without support for long file names, Volkov Commander among them, see
-  an alias such as `MYLONG~1.TXT`.
+- Programs without support for long file names, `XCOPY` among them, see an alias
+  such as `MYLONG~1.TXT`.
 - The network card needs a packet driver in MS-DOS, which neither the
   installation disks nor Neo-DOS contain. Nothing outside can connect to the
   machine, and there is no IPv6.

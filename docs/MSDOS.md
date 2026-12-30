@@ -73,8 +73,8 @@ another letter. It also halts the processor while MS-DOS only waits for a key,
 so that a machine at its prompt costs the host next to nothing.
 
 - Long file names work as on C:, in `COMMAND.COM`, `EDIT` and every other program
-  that knows them: `TYPE "H:\My long name.txt"`. Older programs, Volkov Commander
-  4.05 and `XCOPY` among them, see the alias `MYLONG~1.TXT`, and a file they make
+  that knows them: `TYPE "H:\My long name.txt"`. Volkov Commander
+  shows them too. Older programs, `XCOPY` among them, see the alias `MYLONG~1.TXT`, and a file they make
   has an 8.3 name in capitals.
 - A character that MS-DOS or code page 437 does not have appears as `_`.
 - A disk installed before long names were added needs the new `NEOSHARE.COM` in

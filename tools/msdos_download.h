@@ -32,13 +32,24 @@ struct Pins
     // This one 7z archive is known to the byte: after a header of 32 bytes
     // comes one LZMA stream with the image of the CD and two notes.
     size_t header = 32, size = 9455616;
-    // The last version whose editor works: that of 4.99 is switched off. The
-    // archive is made anew with every build there, so its files have the pins.
-    MsdosPackages::Files commander = {{"VC.COM", "b408f14da5bcba174f5e86107437b22b2863ee6ec72f79bdadf1b812607405fb"},
-                                      {"VCSETUP.COM", "64f629207d16c4025c1e824fe11445dec8d9ea584d55c55b374a977ff5bbf703"}};
+    // Every file of the archive. VC.COM and VC.OVL work only together.
+    MsdosPackages::Files commander = {
+        {"ARCHIVES.MNU", "e39b7d24363c22d3754131ae41fc7c7243cae8bb01e1621ed87c73f798a8f6bf"},
+        {"FORMAT.MNU", "beb7f358d3689307576c9b11aa4ee5d984bdb43b456ac7d1ef14d51f45cb4a69"},
+        {"LICENSE.TXT", "9e4c567baf169d442dfa9b3bdda7de9ddd4aa6c9bd4f6bc3e73e2e13e76b24a1"},
+        {"VC.COM", "35017c7ad138fd4a765bcfdc1beb4ba4ddce4512b6dbef6e1da10e263f1ecdeb"},
+        {"VC.EXT", "439c533e013dc4800e326f50b77c0b1e7c76dfff42014e783731288a02aa2d8d"},
+        {"VC.HLP", "e31b0a0fe5d63f4734a768c64ff62a381cd9f1ea98da726c11c07b5d9375e351"},
+        {"VC.INI", "d70edefb38146cdce9477ee6b9e978ce618ba454c62ccf63f7b5c4b0591cccde"},
+        {"VC.MNU", "f8dff2471bb61b5415745c3f985c373beeb37686c10e9e534818f8cbd3e184cf"},
+        {"VC.OVL", "de1492a4181da0457c150a1e715f77bc2db0e8d80fcd60d2e8c329028f891615"},
+        {"VCEDIT.EXT", "81111bc2f170e1cc72a14e4ab1f4b3f53af3ac5ca8d4c3ef42c9430203df73e2"},
+        {"VCINFO.TXT", "ab53c2031e13ecaa9d134930b262ce2a7a0729f6bdda43955be2f6a80a015a84"},
+        {"VCNEWS.TXT", "912fb94fdb1212550aa6f09a0be2b2de5a95e7a4d95b1c24739920c61ebedcd8"},
+        {"VCVIEW.EXT", "8dc6495834a534192e448dd416f009b1f8e76dd3fc9aca8912a2b62ab68ba713"}};
 };
 constexpr const char *Page = "https://winworldpc.com/download/40c2bd6b-6618-c39a-11c3-a4e284a2c3a5";
-constexpr const char *Commander = "https://github.com/ddanila/vc/releases/download/latest-build/vc-4.05.zip";
+constexpr const char *Commander = "https://github.com/sergev/Volkov-Commander/releases/download/v4.99.10/vc49910.zip";
 constexpr size_t Largest = 32 << 20;
 constexpr long Patience = 20; // seconds without an answer
 using Report = std::function<void(const std::string &)>;
@@ -268,7 +279,7 @@ inline MsdosPackages::Files CommanderFiles(const std::string &archive, const Pin
 // Its files; the archive is kept in `folder` too.
 inline MsdosPackages::Files FetchCommander(const std::string &folder, const Report &report, const Pins &pins = {})
 {
-    const std::string path = folder + "/vc-4.05.zip";
+    const std::string path = folder + "/vc49910.zip";
     if (std::filesystem::is_regular_file(path))
         if (auto files = CommanderFiles(Contents(path), pins); !files.empty()) return files;
     report("Downloading Volkov Commander");

@@ -26,9 +26,9 @@ installation CD of MS-DOS from [WinWorld](https://winworldpc.com), a site
 that has nothing to do with this project, or takes an image the user gives it.
 Microsoft's license terms apply to it.
 
-The setup also downloads Volkov Commander 4.05, by Vsevolod V. Volkov, from
-[ddanila/vc](https://github.com/ddanila/vc). Its license is of the BSD kind; the
-file `LICENSE.TXT` is beside the source there. It is not part of Neo-DOS either.
+The setup also downloads Volkov Commander 4.99.10, by Vsevolod V. Volkov, from
+[sergev/Volkov-Commander](https://github.com/sergev/Volkov-Commander). Its license is of the BSD kind; the
+file `LICENSE.TXT` is in the archive. It is not part of Neo-DOS either.
 
 ## AppImage
 

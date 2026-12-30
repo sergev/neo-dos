@@ -8,7 +8,7 @@ written before a restart of the machine and read on the host after it is
 switched off. The two disks must not change, and a second setup must not
 replace the disk. With dos71cd.iso beside the two disks, the setup without an
 image takes it as its earlier download; the CD has the same MS-DOS. With
-vc-4.05.zip there too, Volkov Commander starts from the PATH and edits files.
+vc49910.zip there too, Volkov Commander starts from the PATH and edits files.
 
     python3 tools/test_msdos_setup.py
 """
@@ -57,7 +57,7 @@ def main():
         assert second.returncode == 1 and '--reset' in second.stderr, 'a second setup replaced the disk'
         kept = folder / 'app/images'
         kept.mkdir(parents=True)
-        cd, commander = msdos_images.FOLDER / 'dos71cd.iso', msdos_images.FOLDER / 'vc-4.05.zip'
+        cd, commander = msdos_images.FOLDER / 'dos71cd.iso', msdos_images.FOLDER / 'vc49910.zip'
         if cd.is_file():
             shutil.copyfile(cd, kept / cd.name)
             if commander.is_file():
@@ -98,14 +98,14 @@ def main():
             # Shift+F4 makes a file, F4 on the only file of a folder changes it.
             jobs['edited'] = pool.submit(
                 run, 'edited', '--type', 'cls{ENTER}md c:\\work{ENTER}cd c:\\work{ENTER}vc{ENTER}', '--expect', '10Quit', '--wait', '500',
-                '--type', '{SHIFT-F4}', '--wait', '500', '--type', 'new.txt{ENTER}', '--expect', 'New-file', '--type', '{ENTER}',
-                '--expect', 'Edit: new.txt', '--type', 'first{ENTER}{F2}', '--wait', '500', '--type', '{ESC}', '--expect', 'UP--DIR', '--wait', '500',
-                '--type', '{END}{F4}', '--expect', 'Edit: new.txt', '--type', 'second{ENTER}{F2}', '--wait', '500',
+                '--type', '{SHIFT-F4}', '--wait', '500', '--type', 'A long name.txt{ENTER}', '--expect', 'New-file', '--type', '{ENTER}',
+                '--expect', 'Edit: A long name.txt', '--type', 'first{ENTER}{F2}', '--wait', '500', '--type', '{ESC}', '--expect', 'UP--DIR', '--wait', '500',
+                '--type', '{END}{F4}', '--expect', 'Edit: A long name.txt', '--type', 'second{ENTER}{F2}', '--wait', '500',
                 '--type', '{ESC}', '--expect', '10Quit', '--wait', '500', disk=folder / 'cd/c.vhd')
         outputs = {name: job.result() for name, job in jobs.items()}
         assert 'Errors found' not in outputs['system'] and 'errors found' not in outputs['system'], outputs['system']
         if 'edited' in jobs:
-            text = msdos_images.mtools('mcopy', '-n', '-i', msdos_images.volume(msdos_images.unpack(folder / 'edited.vhd')), '::/WORK/NEW.TXT', '-')
+            text = msdos_images.mtools('mcopy', '-n', '-i', msdos_images.volume(msdos_images.unpack(folder / 'edited.vhd')), '::/WORK/ALONGN~1.TXT', '-')
             assert text.split() == [b'second', b'first'], text
         volume = msdos_images.volume(msdos_images.unpack(folder / 'files.vhd'))
         note = msdos_images.mtools('mcopy', '-n', '-i', volume, '::/WORK/NOTE.TXT', '-')
@@ -135,7 +135,7 @@ def main():
     assert hashes == [hashlib.sha256(path.read_bytes()).hexdigest() for path in originals], 'an original disk was written'
     if '-v' in sys.argv:
         print(outputs['system'], outputs['shell'], outputs.get('commander'))
-    print('MSDOS SETUP PASS' + ('' if 'commander' in jobs else ' (without Volkov Commander: no dos71cd.iso or vc-4.05.zip)'))
+    print('MSDOS SETUP PASS' + ('' if 'commander' in jobs else ' (without Volkov Commander: no dos71cd.iso or vc49910.zip)'))
 
 
 if __name__ == '__main__':

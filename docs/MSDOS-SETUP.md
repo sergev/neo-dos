@@ -54,10 +54,9 @@ certificates of the system. macOS has one, and so do most Linux desktops; withou
 it (`libcurl4` on Ubuntu) there is no download, and you give an image.
 
 Volkov Commander is a second, small download, also with an image of your own. It
-is `vc-4.05.zip` from the
-[releases of ddanila/vc](https://github.com/ddanila/vc/releases/tag/latest-build)
-and stays in `images` too. That release is made anew from time to time, so the
-SHA-256 of each file in the archive is pinned, not that of the archive. When it
+is `vc49910.zip` from the
+[releases of sergev/Volkov-Commander](https://github.com/sergev/Volkov-Commander/releases/tag/v4.99.10)
+and stays in `images` too. The SHA-256 of each file in the archive is pinned. When it
 cannot be had, the setup says so and installs MS-DOS without it.
 
 `NEODOS_URL` and `NEODOS_COMMANDER_URL` name other addresses, for tests.
@@ -73,10 +72,10 @@ its questions:
    does with its default answers.
 3. It starts MS-DOS from a changed copy of the CD's boot disk. The installer's programs
    `GDISK` and `BOOTPART` write the two boot records.
-4. It puts Volkov Commander 4.05 into `C:\VC` and adds that to the `PATH` in
+4. It puts Volkov Commander 4.99.10 into `C:\VC` and adds that to the `PATH` in
    `CONFIG.SYS`. The CD has version 4.99.08 as an add-on, but the editor inside
    4.99.08 and 4.99.09 is unfinished and switched off: it says "Can't find the
-   file" for every file. Version 4.05 shows long file names in their short form.
+   file" for every file. Version 4.99.10 has the editor and long file names.
 5. It starts MS-DOS from the new disk and switches it off again. Only a disk
    that passed this takes its place in `~/.msdos`.
 
@@ -102,7 +101,7 @@ needs none for its first part, nor do `test_msdos_states.py` and
 mTCP from `NEODOS_NET`. `test_msdos_gate.py`, `test_msdos_setup.py` and
 `test_msdos_share.py` take the disks from the folder `NEODOS_IMAGES`, by
 default `tmp/msdos7.1` with `disk1.img` and `disk2.img`, and skip without them.
-With `dos71cd.iso` and `vc-4.05.zip` beside them, `test_msdos_setup.py` and `test_msdos_app.py` also
+With `dos71cd.iso` and `vc49910.zip` beside them, `test_msdos_setup.py` and `test_msdos_app.py` also
 install from the CD, and the first tries Volkov Commander.
 `test_msdos_app.py` packages the app and starts it with an empty home; without
 the disks it only checks the package.
