@@ -248,8 +248,9 @@ def signing_identity():
 
 # --- Linux -----------------------------------------------------------------
 
-# Libraries every desktop Linux provides. Bundling them would tie the package to
-# the build machine's graphics stack (libstdc++ and the Mesa drivers, for one).
+# Libraries every desktop Linux provides. Linking them statically would tie the
+# package to the build machine's graphics stack (libstdc++ and the Mesa drivers,
+# for one).
 DESKTOP_LIBRARIES = (
     'linux-vdso', 'ld-linux', 'libc.so', 'libm.so', 'libdl.so', 'libpthread.so', 'librt.so', 'libresolv.so',
     'libutil.so', 'libstdc++', 'libgcc_s', 'libatomic', 'libgtk-3', 'libgdk', 'libatk', 'libatspi', 'libcairo',
@@ -261,34 +262,19 @@ DESKTOP_LIBRARIES = (
     'libudev', 'libinput', 'libgudev', 'libevdev', 'libmtdev', 'libwacom', 'libmvec')
 
 
-def bundle_libraries(binaries, libraries):
-    """Copy what the programs link beyond the desktop (SDL 2, for one) into
-    usr/lib/neo-dos and let them find it there."""
-    pending, done = list(binaries), set()
-    while pending:
-        binary = pending.pop()
-        if binary in done: continue
-        done.add(binary)
-        listing = subprocess.run(['ldd', str(binary)], capture_output=True, text=True).stdout
-        located = {}
-        for line in listing.splitlines():
-            name, arrow, location = line.strip().partition(' => ')
-            if arrow: located[name] = location.split(' (')[0].strip()
-        # Only what this file names itself: what a desktop library needs comes
-        # with the desktop.
-        needed = subprocess.run(['patchelf', '--print-needed', str(binary)], capture_output=True, text=True,
-                                check=True).stdout.split()
-        for name in needed:
-            if name.startswith(DESKTOP_LIBRARIES): continue
-            location = located.get(name, 'not found')
-            if location == 'not found': raise RuntimeError(f'{binary.name}: {name} not found')
-            target = libraries / name
-            if not target.exists():
-                shutil.copy2(Path(location).resolve(), target); target.chmod(0o755)
-                pending.append(target)
-    for binary in done:
-        rpath = '$ORIGIN' if binary.parent == libraries else '$ORIGIN/../lib/neo-dos'
-        subprocess.run(['patchelf', '--set-rpath', rpath, str(binary)], check=True)
+def needed_libraries(binary):
+    """The dynamic libraries a program of Linux names itself."""
+    import build_env
+    listing = subprocess.run(['llvm-objdump', '-p', str(binary)], capture_output=True, text=True, check=True,
+                             env=build_env.tool_environment()).stdout
+    return [line.split()[1] for line in listing.splitlines() if line.split()[:1] == ['NEEDED']]
+
+
+def check_libraries(binary):
+    """The package carries no library: the program may need those of the desktop alone."""
+    foreign = [name for name in needed_libraries(binary) if not name.startswith(DESKTOP_LIBRARIES)]
+    if foreign:
+        raise RuntimeError(f'{binary.name} needs libraries that not every desktop has: ' + ', '.join(foreign))
 
 
 # The program at the head of an AppImage: it mounts the package that follows

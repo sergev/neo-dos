@@ -41,8 +41,8 @@ struct Package
     bool Found() const { return !program.empty(); }
     std::string Disk() const { return home + "/c.vhd"; }
 };
-// The machine's library tells where this program is, as it does for
-// tools/host_dos_vm.cpp.
+// On macOS the machine's library tells where this program is, as it does for
+// tools/host_dos_vm.cpp. On Linux the program needs no file beside it.
 inline Package Find()
 {
     Package package;
@@ -51,13 +51,12 @@ inline Package Find()
     uint32_t size = sizeof path;
     if (_NSGetExecutablePath(path, &size) || !realpath(path, real)) return package;
     const char *const packaged = "/../Frameworks/libdosbox-pure.dylib", *const built = "/dosbox-pure-host/lib/libdosbox-pure.dylib";
-#else
-    if (readlink("/proc/self/exe", path, sizeof path - 1) <= 0 || !realpath(path, real)) return package;
-    const char *const packaged = "/../lib/neo-dos/libdosbox-pure.so", *const built = "/dosbox-pure-host/lib/libdosbox-pure.so";
-#endif
     std::string folder = real;
     folder.erase(folder.rfind('/'));
     if (!Exists(folder + packaged) && !Exists(folder + built)) return package;
+#else
+    if (readlink("/proc/self/exe", path, sizeof path - 1) <= 0 || !realpath(path, real)) return package;
+#endif
     package.home = DataFolder();
     package.program = real;
     return package;

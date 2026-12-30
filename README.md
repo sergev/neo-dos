@@ -56,7 +56,7 @@ brew install llvm lld sdl2
 On Ubuntu 24.04:
 
 ```sh
-sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev zlib1g-dev python3 patchelf
+sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev libwayland-bin wayland-protocols zlib1g-dev python3
 export NEODOS_LLVM_BIN=/usr/lib/llvm-18/bin
 ```
 

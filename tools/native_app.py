@@ -19,18 +19,20 @@ def native_x64():
 
 def dos_vm_objects(flags, cache):
     """The DOS machine: tools/host_dos_vm.cpp, the provider
-    over the libretro API, which opens the DOSBox Pure core as a dynamic
-    library, one image per session.
+    over the libretro API, and the DOSBox Pure core. On Linux the core is one
+    of the objects; on macOS it is a dynamic library the provider opens once
+    per session, and the provider knows where it lies.
     The core is built by
     tools/build_dosbox_pure.py and reused while its stamp matches."""
-    from build_dosbox_pure import core_dylib, state_identity
+    from build_dosbox_pure import core_dylib, core_object, state_identity
     from native_build import compile_objects
-    # The core is a dynamic library the provider opens once per session;
-    # the provider knows where it lies.
-    core = core_dylib()
-    objects = compile_objects(ROOT, [ROOT / 'tools/host_dos_vm.cpp'], [*flags, f'-DNEODOS_DOSBOX_CORE="{core.relative_to(ROOT)}"', f'-DNEODOS_CORE_ID="{state_identity()}"'],
-                              build_env.tool_environment(), cache)
-    return objects
+    linux = sys.platform.startswith('linux')
+    core = core_object() if linux else core_dylib()
+    defines = [f'-DNEODOS_CORE_ID="{state_identity()}"']
+    if not linux:
+        defines.insert(0, f'-DNEODOS_DOSBOX_CORE="{core.relative_to(ROOT)}"')
+    objects = compile_objects(ROOT, [ROOT / 'tools/host_dos_vm.cpp'], [*flags, *defines], build_env.tool_environment(), cache)
+    return [*objects, core] if linux else objects
 
 
 # What the provider needs of src/. Every program links these.
@@ -54,7 +56,7 @@ def build_dos_tool(source='neo_test.cpp', name='neo-test', *, sanitized=False, e
     temporary = out / f'{name}.{os.getpid()}.tmp'
     try:
         subprocess.run(['clang++', *flags, *map(str, objects), *link_flags,
-                        *(['-ldl'] if sys.platform.startswith('linux') else []), '-o', str(temporary)],
+                        *(['-fuse-ld=lld', '-Wl,--gc-sections', '-ldl'] if sys.platform.startswith('linux') else []), '-o', str(temporary)],
                        cwd=ROOT, env=env, check=True)
         os.replace(temporary, binary)
     finally:
@@ -74,11 +76,27 @@ def neoshare_include():
     return generated.parent
 
 
+def sdl_libraries():
+    """The linker flags of SDL 2. On Linux its static library, and with it
+    those of build_static_libraries.py; only the libraries of the desktop
+    stay dynamic."""
+    if not sys.platform.startswith('linux'):
+        return subprocess.check_output(['sdl2-config', '--libs'], text=True).split()
+    from build_static_libraries import libraries
+    flags = subprocess.check_output(['sdl2-config', '--static-libs'], text=True).split()
+    if not any(flag.endswith('/libSDL2.a') and Path(flag).is_file() for flag in flags):
+        raise RuntimeError('sdl2-config --static-libs names no libSDL2.a. On Ubuntu it is in libsdl2-dev.')
+    built = libraries()
+    # The decorations of the window are a plugin of the desktop. It is linked
+    # with the libdecor of the desktop, and has to call this one, which made the window.
+    return ['-Wl,--as-needed', '-Wl,--export-dynamic-symbol=libdecor_*', *(str(built.get(flag, flag)) for flag in flags)]
+
+
 def build_dos_host(*, sanitized=False):
     """build/neo-dos, the window of MS-DOS (tools/neo_dos.cpp) and its
     setup (tools/msdos_setup.cpp)."""
     cflags = subprocess.check_output(['sdl2-config', '--cflags'], text=True).split()
-    libs = subprocess.check_output(['sdl2-config', '--libs'], text=True).split()
+    libs = sdl_libraries()
     cflags += ['-I', str(neoshare_include())]
     libs += ['-lz']
     extra = ('msdos_setup.cpp',)

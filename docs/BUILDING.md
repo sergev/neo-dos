@@ -27,7 +27,7 @@ brew install llvm lld sdl2
 **Linux:** a 64-bit x86 PC. On Ubuntu 24.04:
 
 ```sh
-sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev zlib1g-dev python3 patchelf
+sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev libwayland-bin wayland-protocols zlib1g-dev python3
 export NEODOS_LLVM_BIN=/usr/lib/llvm-18/bin
 ```
 
@@ -38,8 +38,8 @@ make                             # build/neo-dos and the app
 build/neo-dos                    # the first start installs MS-DOS 7.1 into ~/.msdos
 ```
 
-The first build downloads DOSBox Pure at a pinned version, checks its hash and
-compiles it. Later builds only recompile what changed. The scripts need Python 3
+The first build downloads DOSBox Pure at a pinned version, on Linux also libdecor
+and libsamplerate, checks their hashes and compiles them. Later builds only recompile what changed. The scripts need Python 3
 and none of its packages.
 
 Python only builds, packages and tests; the program does not need it.
@@ -60,8 +60,12 @@ make app                # build/Neo-DOS.app; Linux: build/Neo-DOS.AppDir and Neo
 ```
 
 The package carries the program, DOSBox Pure and SDL, and nothing of MS-DOS.
-On Linux making it needs `patchelf`; without it, `python3 build.py` builds only
-`build/neo-dos`.
+On Linux all of that is one file, `neo-dos`: DOSBox Pure, SDL 2 and the two
+libraries SDL needs beyond the desktop, libdecor and libsamplerate, are linked
+into it (`tools/build_static_libraries.py`). The libraries of the desktop stay
+dynamic, such as those of X11, Wayland and PulseAudio. A fix to a library that is
+linked in needs a new build. `make install` of an earlier version put libraries into
+`/usr/local/lib/neo-dos`; nothing uses that folder any more.
 `python3 build.py app --appimage` makes an AppImage as well.
 
 A Mac app starts on the macOS its files were made for or a newer one. The

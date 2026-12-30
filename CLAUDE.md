@@ -27,7 +27,7 @@ python3 tools/check_release.py                      # release check of every tra
 git config core.hooksPath .githooks                 # once per checkout: release check of staged files on commit
 ```
 
-- On Linux set `NEODOS_LLVM_BIN=/usr/lib/llvm-18/bin`. The first build downloads the pinned DOSBox Pure (`tools/dependencies.json`).
+- On Linux set `NEODOS_LLVM_BIN=/usr/lib/llvm-18/bin`. The first build downloads the pinned DOSBox Pure, and on Linux libdecor and libsamplerate (`tools/dependencies.json`).
 - `neo-dos` writes to the installed disk. To experiment, pass `--disk` a copy of `c.vhd`, or set `NEODOS_HOME` to another folder.
 - There is no formatter or linter configuration; match the surrounding file.
 
@@ -41,8 +41,9 @@ git config core.hooksPath .githooks                 # once per checkout: release
 
 ## Architecture
 
-- **The machine** is seen only through `src/dos_vm.h`. `tools/host_dos_vm.cpp` implements it over the libretro API of DOSBox Pure. `Launch::boot_drive` starts it from a disk.
+- **The machine** is seen only through `src/dos_vm.h`. `tools/host_dos_vm.cpp` implements it over the libretro API of DOSBox Pure. `Launch::boot_drive` starts it from a disk. On macOS the core is a dynamic library, one copy per session; on Linux it is linked into the program, one session at a time.
 - **DOSBox Pure** is patched, not forked. `tools/build_dosbox_pure.py` applies the patches to a copy of the pinned source; larger additions are in `tools/dosbox_pure_*.inc`. Never edit `third_party/`. A new `.inc` file needs an entry in `EXTRA` and `INCLUDED_BY` there.
+- **SDL 2** is linked statically on Linux, with libdecor and libsamplerate from `tools/build_static_libraries.py`. The package there is one program without libraries; `check_libraries` in `tools/app_bundle.py` refuses others than those of the desktop.
 - **The window** is `tools/neo_dos.cpp`, with `tools/msdos_menu*` and `tools/msdos_dialogs*`.
 - **The setup** is `tools/msdos_setup.cpp` with `tools/msdos_download.h`, `msdos_unpack.h`, `msdos_packages.h` and `msdos_fat.h`. It is part of `neo-dos`, as `neo-dos --install`. The window starts that as a process of its own at the first start (`tools/msdos_first_start.h`) and shows the lines it prints. mtools is only for the tests.
 - **The shared folder** (its signature `NEO98DOS` stays: `NEOSHARE.COM` on installed disks looks for it) has a guest side, `tools/dos_guest/neoshare.asm`, and a host side, `tools/msdos_share.h`. After changing the `.asm`, rebuild `neoshare.com` beside it; `test_msdos_share.py` compares the two.

@@ -35,13 +35,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clang-18 llvm-18 lld-18 \
-            libsdl2-dev zlib1g-dev mtools nasm patchelf qemu-utils
+            libsdl2-dev libwayland-bin wayland-protocols zlib1g-dev mtools nasm qemu-utils
       - uses: actions/cache@v4
         with:
           path: |
             third_party
             build/dosbox-pure-host
-          key: linux-x64-${{ hashFiles('tools/dependencies.json', 'tools/build_dosbox_pure.py', 'tools/dosbox_pure_*', 'tools/msdos_vhd.h') }}
+            build/static-libraries
+          key: linux-x64-${{ hashFiles('tools/dependencies.json', 'tools/build_dosbox_pure.py', 'tools/build_static_libraries.py', 'tools/dosbox_pure_*', 'tools/msdos_vhd.h') }}
       - name: Build
         run: python3 build.py
       - name: Tests

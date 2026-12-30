@@ -2,10 +2,11 @@
 // DOSBox Pure as the machine of MS-DOS, over the libretro API.
 // See host_dos_vm.h for the interface.
 //
-// Sessions. The core keeps its machine in globals, so every session runs on
-// an image of its own: the core is a dynamic library (build_dosbox_pure.py),
-// LoadDosCore copies it to a private path per session slot and opens the
-// copy, which gives the slot its own globals in the same process. The
+// Sessions. The core keeps its machine in globals (build_dosbox_pure.py). On
+// Linux it is linked into the program, which therefore runs one machine at a
+// time. On macOS every session runs on an image of its own: the core is a
+// dynamic library, LoadDosCore copies it to a private path per session slot and
+// opens the copy, which gives the slot its own globals in the same process. The
 // libretro callbacks carry no context, so each slot hands the core callbacks
 // of its own that lead to its Machine.
 // Threads. The core starts its own thread for the DOS machine inside
@@ -23,13 +24,13 @@
 #include "host_modem.h"
 #include "msdos_share.h"
 #include "../third_party/dosbox-pure/libretro-common/include/libretro.h"
-#include <dlfcn.h>
 #include <fcntl.h>
 #include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #ifdef __APPLE__
 #include <copyfile.h>
+#include <dlfcn.h>
 #include <mach-o/dyld.h>
 #endif
 #include <filesystem>
@@ -46,8 +47,21 @@
 #include <thread>
 #include <vector>
 
+#ifdef __APPLE__
 #ifndef NEODOS_DOSBOX_CORE
 #define NEODOS_DOSBOX_CORE "build/dosbox-pure-host/lib/libdosbox-pure.dylib"
+#endif
+#else
+// tools/dosbox_pure_resume.inc
+extern "C" size_t DBP_NeoResumeSize();
+extern "C" bool DBP_NeoResumeSave(void *out, size_t size);
+extern "C" int DBP_NeoResumeLoad(const void *data, size_t size, bool apply);
+#if __has_feature(address_sanitizer)
+// The core allocates the sector buffer of a disk with malloc and frees it with
+// delete, which the sanitizer sees now that the core is part of the program. To
+// correct that in the core would make every saved state unloadable.
+extern "C" const char *__asan_default_options() { return "alloc_dealloc_mismatch=0"; }
+#endif
 #endif
 #ifndef NEODOS_CORE_ID
 #define NEODOS_CORE_ID "unknown"
@@ -90,7 +104,7 @@ constexpr unsigned StateFormat = 4;
 // The entry points of one image of the core.
 struct Core
 {
-    void *handle = nullptr;
+    void *handle = nullptr; // macOS: of the library
     void (*set_environment)(retro_environment_t) = nullptr;
     void (*set_video_refresh)(retro_video_refresh_t) = nullptr;
     void (*set_audio_sample)(retro_audio_sample_t) = nullptr;
@@ -112,6 +126,7 @@ struct Core
     NeoDbpState *(*state)() = nullptr;
 };
 
+#ifdef __APPLE__
 // The seam of the sessions: an image of the core of its own for `slot`. The
 // library is copied to a private file and opened from there, because dyld
 // hands out the image it has already loaded for the same file; the copy is
@@ -123,7 +138,6 @@ bool LoadDosCore(unsigned slot, Core &core, char *error, unsigned capacity)
     if (core.handle) return true;
     const char *library = getenv("NEODOS_DOSBOX_CORE");
     std::string packaged;
-#ifdef __APPLE__
     if (!library || !*library) {
         char executable[4096] = {}; uint32_t size = sizeof executable;
         if (!_NSGetExecutablePath(executable, &size)) {
@@ -139,26 +153,6 @@ bool LoadDosCore(unsigned slot, Core &core, char *error, unsigned capacity)
             }
         }
     }
-#endif
-#ifdef __linux__
-    if (!library || !*library)
-    {
-        char executable[4096] = {};
-        const ssize_t count = readlink("/proc/self/exe", executable, sizeof executable - 1);
-        if (count > 0)
-        {
-            // The installed layout, then the build tree, where a test has a
-            // folder of its own, as on macOS: a host started in another directory finds its core.
-            const auto base = std::filesystem::path(executable).parent_path();
-            for (const char *relative : {"../lib/neo-dos/libdosbox-pure.so", "dosbox-pure-host/lib/libdosbox-pure.so",
-                                         "../dosbox-pure-host/lib/libdosbox-pure.so"})
-            {
-                const auto candidate = base / relative;
-                if (std::filesystem::is_regular_file(candidate)) { packaged = candidate.string(); break; }
-            }
-        }
-    }
-#endif
     if (!library || !*library) library = packaged.empty() ? NEODOS_DOSBOX_CORE : packaged.c_str();
     const char *temporary = getenv("TMPDIR");
     char copy[1024];
@@ -166,20 +160,9 @@ bool LoadDosCore(unsigned slot, Core &core, char *error, unsigned capacity)
     for (char *p = copy; *p; ++p)
         if (p[0] == '/' && p[1] == '/') memmove(p, p + 1, strlen(p));
     unlink(copy);
-#ifdef __APPLE__
-    const bool copied = !copyfile(library, copy, nullptr, COPYFILE_DATA);
-#else
-    std::error_code copy_error;
-    const bool copied = std::filesystem::copy_file(library, copy, std::filesystem::copy_options::overwrite_existing, copy_error);
-#endif
-    if (!copied)
+    if (copyfile(library, copy, nullptr, COPYFILE_DATA))
     {
-#ifdef __APPLE__
-        const std::string reason = strerror(errno);
-#else
-        const std::string reason = copy_error.message();
-#endif
-        snprintf(error, capacity, "the DOS machine %s could not be copied to %s: %s", library, copy, reason.c_str());
+        snprintf(error, capacity, "the DOS machine %s could not be copied to %s: %s", library, copy, strerror(errno));
         return false;
     }
     core.handle = dlopen(copy, RTLD_NOW | RTLD_LOCAL);
@@ -223,6 +206,32 @@ bool LoadDosCore(unsigned slot, Core &core, char *error, unsigned capacity)
     Logf("DOSVM core image slot=%u", slot);
     return true;
 }
+#else
+// The core is part of the program; there is one slot.
+bool LoadDosCore(unsigned, Core &core, char *, unsigned)
+{
+    core.set_environment = retro_set_environment;
+    core.set_video_refresh = retro_set_video_refresh;
+    core.set_audio_sample = retro_set_audio_sample;
+    core.set_audio_sample_batch = retro_set_audio_sample_batch;
+    core.set_input_poll = retro_set_input_poll;
+    core.set_input_state = retro_set_input_state;
+    core.init = retro_init;
+    core.deinit = retro_deinit;
+    core.load_game = retro_load_game;
+    core.unload_game = retro_unload_game;
+    core.run = retro_run;
+    core.serialize_size = retro_serialize_size;
+    core.serialize = retro_serialize;
+    core.unserialize = retro_unserialize;
+    core.resume_size = DBP_NeoResumeSize;
+    core.resume_save = DBP_NeoResumeSave;
+    core.resume_load = DBP_NeoResumeLoad;
+    core.get_system_av_info = retro_get_system_av_info;
+    core.state = DBP_NeoState;
+    return true;
+}
+#endif
 
 // The core options this host answers. Everything not listed keeps the
 // default of the core. The values are the ones core_options.h names; a wrong
@@ -418,7 +427,11 @@ struct SlotCallbacks
     retro_input_state_t input;
     bool (*midi_write)(uint8_t, uint32_t);
 };
+#ifdef __APPLE__
 constexpr unsigned MaxSessions = 8;
+#else
+constexpr unsigned MaxSessions = 1; // the core is linked in once
+#endif
 extern const SlotCallbacks slot_callbacks[MaxSessions];
 
 // One machine: a slot with its own image of the core.
@@ -1760,8 +1773,12 @@ template <unsigned N> struct Slot
     }
     static constexpr SlotCallbacks callbacks = {Environment, Video, Audio, Input, MidiWrite};
 };
+#ifdef __APPLE__
 const SlotCallbacks slot_callbacks[MaxSessions] = {Slot<0>::callbacks, Slot<1>::callbacks, Slot<2>::callbacks, Slot<3>::callbacks,
                                                    Slot<4>::callbacks, Slot<5>::callbacks, Slot<6>::callbacks, Slot<7>::callbacks};
+#else
+const SlotCallbacks slot_callbacks[MaxSessions] = {Slot<0>::callbacks};
+#endif
 std::mutex slots_lock;
 
 DosVm::Session *ProviderStart(void *, const DosVm::Launch &launch, char *error, unsigned capacity)
@@ -1780,7 +1797,7 @@ DosVm::Session *ProviderStart(void *, const DosVm::Launch &launch, char *error, 
     }
     if (!free_machine)
     {
-        snprintf(error, capacity, "%u machines run already", MaxSessions);
+        snprintf(error, capacity, "no more than %u machine(s) at a time", MaxSessions);
         return nullptr;
     }
     if (!LoadDosCore(free_machine->slot, free_machine->core, error, capacity) || !free_machine->Start(launch, error, capacity))

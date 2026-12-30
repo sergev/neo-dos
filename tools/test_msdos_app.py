@@ -27,6 +27,7 @@ import xml.etree.ElementTree as ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+import app_bundle    # noqa: E402
 import msdos_app    # noqa: E402
 import msdos_images    # noqa: E402
 from check_release_bundle import check    # noqa: E402
@@ -68,9 +69,6 @@ def check_pkg(app, folder):
 
 
 def main():
-    if not MAC and not shutil.which('patchelf'):
-        print('SKIP: patchelf is missing')
-        return 77
     with tempfile.TemporaryDirectory(prefix='neo-dos app ') as folder, ThreadPoolExecutor() as pool:
         folder = Path(folder).resolve()
         built = folder / 'built' / ('Neo-DOS.app' if MAC else 'Neo-DOS.AppDir')
@@ -85,6 +83,12 @@ def main():
         foreign = [path for path in app.rglob('*') if path.suffix.lower() in ('.img', '.pak', '.sys', '.exe', '.com', '.py')
                    or path.name.startswith(('python', 'mtools', 'mcopy'))]
         assert not foreign, foreign
+        if not MAC:
+            # One program: SDL, its two libraries and the machine are linked in.
+            libraries = [path for path in app.rglob('*') if '.so' in path.name]
+            assert not libraries, libraries
+            needed = app_bundle.needed_libraries(app / 'usr/bin/neo-dos')
+            assert needed and not [name for name in needed if any(part in name.lower() for part in ('sdl', 'decor', 'samplerate', 'dosbox'))], needed
         if MAC:
             (folder / 'pkg').mkdir()
             check_pkg(app, folder / 'pkg')

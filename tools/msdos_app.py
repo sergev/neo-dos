@@ -9,7 +9,8 @@ On macOS --pkg makes build/Neo-DOS.pkg of the app, for the Installer.
 The package starts on a computer without this checkout, Homebrew or Python:
 
     the window and the setup       tools/neo_dos.cpp, tools/msdos_setup.cpp
-    libdosbox-pure, SDL            the machine and the window library
+    libdosbox-pure, SDL            the machine and the window library; on Linux
+                                   both are linked into the program
 
 No file of MS-DOS is in it: the first start downloads the installation
 CD, or asks for it (tools/msdos_first_start.h).
@@ -219,22 +220,18 @@ names the other parts.
 
 
 def build_linux(build=True, image=False, target=BUILD / 'Neo-DOS.AppDir'):
-    from build_dosbox_pure import core_dylib
     from native_app import native_x64
     if not native_x64():
         raise RuntimeError('The Linux package requires Linux x86_64.')
     built = binary(build)
     staging = target.with_name(target.name + '.new')
     shutil.rmtree(staging, ignore_errors=True)
-    folder, libraries = staging / 'usr/bin', staging / 'usr/lib/neo-dos'
-    for path in (folder, libraries):
-        path.mkdir(parents=True)
+    folder = staging / 'usr/bin'
+    folder.mkdir(parents=True)
     program = folder / built.name
     shutil.copy2(built, program)
     subprocess.run(['strip', '--strip-unneeded', str(program)], check=True)
-    core = libraries / 'libdosbox-pure.so'
-    shutil.copy2(core_dylib(), core)
-    app_bundle.bundle_libraries([program, core], libraries)
+    app_bundle.check_libraries(program)
     copy_licenses(staging)
     launcher = staging / 'AppRun'
     launcher.write_text('#!/bin/sh\nset -eu\nbundle=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\n'

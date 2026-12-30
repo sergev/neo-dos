@@ -50,10 +50,13 @@ INCLUDED_BY = {'neo_adc.inc': 'src/hardware/sblaster.cpp',
                'neo_lfn.inc': 'dosbox_pure_libretro.cpp',
                'neo_vhd.h': 'dosbox_pure_libretro.cpp'}
 LIBRARY_NAME = 'libdosbox-pure.a'
-# The same objects as a dynamic library that exports the libretro entry points
-# and the shared state alone. The host loads one copy of it per DOS session,
-# because the core keeps its machine in globals.
-DYLIB_NAME = 'libdosbox-pure.so' if sys.platform.startswith('linux') else 'libdosbox-pure.dylib'
+# What the programs use. On macOS the same objects as a dynamic library that
+# exports the libretro entry points and the shared state alone; the host loads
+# one copy of it per DOS session, because the core keeps its machine in
+# globals. On Linux one object of native code, which is linked into every
+# program: the link-time optimization is done here, once, and only the entry
+# points stay visible.
+PRODUCT_NAME = 'dosbox-pure.o' if sys.platform.startswith('linux') else 'libdosbox-pure.dylib'
 EXPORTS = ['_retro_set_environment', '_retro_set_video_refresh', '_retro_set_audio_sample',
            '_retro_set_audio_sample_batch', '_retro_set_input_poll', '_retro_set_input_state', '_retro_init',
            '_retro_deinit', '_retro_load_game', '_retro_unload_game', '_retro_run', '_retro_get_system_av_info',
@@ -1397,7 +1400,7 @@ def library(force=False, jobs=None):
     patched = patched_sources()
     stamp_path, result = OUT / 'stamp.json', OUT / 'lib' / LIBRARY_NAME
     want = identity(patched)
-    if not force and result.exists() and (OUT / 'lib' / DYLIB_NAME).exists():
+    if not force and result.exists() and (OUT / 'lib' / PRODUCT_NAME).exists():
         try:
             if json.loads(stamp_path.read_text())['identity'] == want:
                 return result
@@ -1432,18 +1435,23 @@ def library(force=False, jobs=None):
     archiver = 'llvm-ar' if sys.platform.startswith('linux') else 'ar'
     subprocess.run([archiver, 'rcs', str(result), *map(str, built)], check=True,
                    env=build_env.tool_environment() if sys.platform.startswith('linux') else environment)
-    dylib = OUT / 'lib' / DYLIB_NAME
-    exports = OUT / 'lib' / 'exports.txt'
+    product = OUT / 'lib' / PRODUCT_NAME
+    temporary = product.with_suffix(f'.{os.getpid()}{product.suffix}')
     if sys.platform.startswith('linux'):
-        exports.write_text('{ global: ' + ' '.join(name[1:] + ';' for name in EXPORTS) + ' local: *; };\n')
+        # Not `clang++ -r -flto`: that keeps every function visible, and the
+        # interpreter ran 5 percent slower. llvm-lto belongs to the compiler
+        # that wrote the bitcode.
+        optimizer = Path(CXX).resolve().parent / 'llvm-lto'
+        if not optimizer.is_file():
+            raise RuntimeError(f'Missing {optimizer}. On Ubuntu it is in the package llvm of the version of clang.')
+        subprocess.run([str(optimizer), '-O2', '--relocation-model=pic', '--function-sections', '--data-sections',
+                        *(f'--exported-symbol={name[1:]}' for name in EXPORTS), '-o', str(temporary), *map(str, built)], check=True)
     else:
+        exports = OUT / 'lib' / 'exports.txt'
         exports.write_text('\n'.join(EXPORTS) + '\n')
-    temporary = dylib.with_suffix(f'.{os.getpid()}.dylib')
-    link_flags = ['-shared', '-fuse-ld=lld', '-Wl,-Bsymbolic', '-Wl,--version-script=' + str(exports)] if sys.platform.startswith('linux') else [
-        '-dynamiclib', '-Wl,-exported_symbols_list,' + str(exports), '-install_name', '@rpath/' + DYLIB_NAME]
-    subprocess.run([CXX, *link_flags, '-pthread', '-flto', '-O2', *map(str, built), '-o', str(temporary)], check=True,
-                   env=build_env.tool_environment() if sys.platform.startswith('linux') else environment)
-    os.replace(temporary, dylib)
+        subprocess.run([CXX, '-dynamiclib', '-Wl,-exported_symbols_list,' + str(exports), '-install_name', '@rpath/' + PRODUCT_NAME,
+                        '-pthread', '-flto', '-O2', *map(str, built), '-o', str(temporary)], check=True, env=environment)
+    os.replace(temporary, product)
     stamp_path.write_text(json.dumps({'identity': want,
                                       'version': json.loads((SOURCE / 'neo-dos-import.json').read_text())['version'],
                                       'patched': sorted(patched), 'objects': len(built)}, indent=1) + '\n')
@@ -1451,9 +1459,15 @@ def library(force=False, jobs=None):
 
 
 def core_dylib(force=False, jobs=None):
-    """The dynamic library of the core, built with the archive."""
+    """macOS: the dynamic library of the core, built with the archive."""
     library(force=force, jobs=jobs)
-    return OUT / 'lib' / DYLIB_NAME
+    return OUT / 'lib' / PRODUCT_NAME
+
+
+def core_object(force=False, jobs=None):
+    """Linux: the core as one object to link, built with the archive."""
+    library(force=force, jobs=jobs)
+    return OUT / 'lib' / PRODUCT_NAME
 
 
 if __name__ == '__main__':

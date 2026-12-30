@@ -10,11 +10,14 @@ copy of them.
 | --- | --- | --- |
 | [DOSBox Pure](https://github.com/schellingb/dosbox-pure) | The PC that MS-DOS runs on | GPL-2.0-or-later |
 | [SDL](https://www.libsdl.org) (the version of the machine that builds: with Homebrew SDL 3 with sdl2-compat) | Window, input and sound | zlib |
+| [libdecor](https://gitlab.freedesktop.org/libdecor/libdecor) (Linux) | The window's frame on Wayland, for SDL | MIT |
+| [libsamplerate](https://libsndfile.github.io/libsamplerate/) (Linux) | Sample rates of the sound, for SDL | BSD-2-Clause |
 | [tiltti](https://github.com/sergev/tiltti) | The VHD of drive C: (`tools/msdos_vhd.h`, which has the license text) | MIT |
 
 Neo-DOS uses a patched build of DOSBox Pure. `tools/dependencies.json` pins its
 version and checksum, and the patches are part of the source code of Neo-DOS
-(`tools/build_dosbox_pure.py`, `tools/dosbox_pure_*.inc`).
+(`tools/build_dosbox_pure.py`, `tools/dosbox_pure_*.inc`). It also pins libdecor
+and libsamplerate, which are not changed.
 
 An AppImage of Neo-DOS begins with the runtime described
 [below](#appimage).

@@ -23,13 +23,14 @@ MS-DOS with the host.
 
 DOSBox Pure provides the PC: processor, BIOS, VGA, Sound Blaster, IDE.
 `tools/build_dosbox_pure.py` copies a pinned version of its source, patches the
-copy, and builds a dynamic library from it. The original in `third_party` is
+copy, and builds from it a dynamic library on macOS and an object file on Linux. The original in `third_party` is
 never changed. The larger additions are in `tools/dosbox_pure_*.inc`.
 
 The rest of the program sees the machine only through `src/dos_vm.h`.
 `tools/host_dos_vm.cpp` implements that interface over the libretro API of the
-core. The core keeps its machine in global variables, so every machine opens a
-copy of the library of its own.
+core. The core keeps its machine in global variables. On macOS every machine
+therefore opens a copy of the library of its own; on Linux the core is linked into
+the program, which runs one machine at a time.
 
 `Launch::boot_drive` says that the machine starts from a disk.
 `tools/dosbox_pure_boot.inc` then lets the DOS of the core run one command,
