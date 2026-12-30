@@ -1,5 +1,0 @@
-pefile==2024.8.26
-unicorn==2.1.4
-capstone==5.0.9
-Pillow==12.3.0
-dmgbuild==1.6.7; sys_platform == "darwin"
