@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The two installation disks of MS-DOS 7.1 from WinWorld, for the setup.
+"""The installation CD of MS-DOS 7.1 from WinWorld, for the setup.
 
 The page of the download names its mirrors; the first that sends the archive
-with the pinned SHA-256 is enough. The disks are kept in a folder, so that
-the site is asked only once. NEO98_MSDOS_URL is another page (tests).
+with the pinned SHA-256 is enough. The image is kept in a folder, so that the
+site is asked only once. NEO98_MSDOS_URL is another page (tests).
 """
 import hashlib
 import http.client
@@ -15,14 +15,14 @@ import ssl
 import urllib.parse
 import urllib.request
 
-PAGE = 'https://winworldpc.com/download/40c395e2-8093-c2a9-18c3-9a11c3a4efbf'
-ARCHIVE = '7645f087d91506e8f8921e6578e9940502708911c97e2a8b628d2bf9811f89d4'
+PAGE = 'https://winworldpc.com/download/40c2bd6b-6618-c39a-11c3-a4e284a2c3a5'
+ARCHIVE = 'dd6f7867ce65887d244259ba45008d60858ae72883eb2ddf44162366728e1d76'
+IMAGE = '522ab8d624ee31f295d51a90a721eb5817c5255abd4e0fd5f352dc5c7f80adaa'
 # Python has no reader for 7z, but this one archive is known to the byte: after
-# a header of 32 bytes comes one LZMA stream with disk 1, disk 2 and a note.
-HEADER, PACKED = 32, 2742528
-FILTER = {'id': lzma.FILTER_LZMA1, 'dict_size': 3 << 20, 'lc': 3, 'lp': 0, 'pb': 2}
-DISK = 1474560
-LARGEST = 16 << 20
+# a header of 32 bytes comes one LZMA stream with the image of the CD and two notes.
+HEADER, SIZE = 32, 9455616
+FILTER = {'id': lzma.FILTER_LZMA1, 'dict_size': 16 << 20, 'lc': 3, 'lp': 0, 'pb': 2}
+LARGEST = 32 << 20
 TIMEOUT = 20
 # Where the certificate authorities are when the Python of the app, built for
 # another system, does not find them by itself. macOS has the first one.
@@ -31,7 +31,7 @@ AUTHORITIES = ('/etc/ssl/cert.pem', '/etc/ssl/certs/ca-certificates.crt', '/etc/
 
 
 class Unavailable(RuntimeError):
-    """The site does not give the disks; the person has to."""
+    """The site does not give the CD; the person has to."""
 
 
 def check(address):
@@ -60,13 +60,8 @@ def get(address):
         return response.read(LARGEST)
 
 
-def unpack(archive):
-    data = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=[FILTER]).decompress(archive[HEADER:HEADER + PACKED], 2 * DISK)
-    return data[:DISK], data[DISK:]
-
-
 def download():
-    """The contents of disk 1 and disk 2."""
+    """The contents of the image."""
     page = os.environ.get('NEO98_MSDOS_URL') or PAGE
     site = urllib.parse.urlsplit(page).hostname
     try:
@@ -82,22 +77,19 @@ def download():
             reason = getattr(error, 'reason', None) or error
             continue
         if hashlib.sha256(archive).hexdigest() == ARCHIVE:
-            return unpack(archive)
+            return lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=[FILTER]).decompress(archive[HEADER:], SIZE)
         reason = 'it sent another file than expected'
-    raise Unavailable(f'The installation disks cannot be downloaded from {site}: {reason}')
+    raise Unavailable(f'The installation CD of MS-DOS 7.1 cannot be downloaded from {site}: {reason}')
 
 
-def fetch(folder, known, report):
-    """The paths of both disks in `folder`, downloaded unless they are there.
-    `known` has the SHA-256 of the right ones: {1: {...}, 2: {...}}."""
-    paths = {number: Path(folder) / f'disk{number}.img' for number in (1, 2)}
-    if all(path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() in known[number] for number, path in paths.items()):
-        return list(paths.values())
-    report('Downloading the installation disks')
-    disks = download()
-    Path(folder).mkdir(parents=True, exist_ok=True)
-    for path, data in zip(paths.values(), disks):
+def fetch(folder, report):
+    """The path of the image in `folder`, downloaded unless it is there."""
+    path = Path(folder) / 'dos71cd.iso'
+    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != IMAGE:
+        report('Downloading the installation CD')
+        image = download()
+        path.parent.mkdir(parents=True, exist_ok=True)
         partial = path.with_name(path.name + '.new')
-        partial.write_bytes(data)
+        partial.write_bytes(image)
         os.replace(partial, path)
-    return list(paths.values())
+    return path

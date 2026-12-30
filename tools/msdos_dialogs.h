@@ -18,6 +18,7 @@ namespace MsdosDialogs
 enum class Kind
 {
     Floppy,
+    Setup, // the installation CD or disks
     Cdrom,
     Folder,
 };
@@ -52,7 +53,8 @@ inline std::vector<std::string> Choose(Kind kind, const std::string &message, bo
     const std::string program = Program();
     if (program.empty()) return {};
     // File systems of Linux know capitals, and old images often have them.
-    const std::string patterns = kind == Kind::Floppy ? "*.img *.ima *.flp *.vfd *.IMG *.IMA *.FLP *.VFD" : "*.iso *.cue *.chd *.ISO *.CUE *.CHD";
+    const std::string floppies = "*.img *.ima *.flp *.vfd *.IMG *.IMA *.FLP *.VFD";
+    const std::string patterns = kind == Kind::Floppy ? floppies : kind == Kind::Setup ? "*.iso *.ISO " + floppies : "*.iso *.cue *.chd *.ISO *.CUE *.CHD";
     std::string command;
     if (program == "zenity")
     {

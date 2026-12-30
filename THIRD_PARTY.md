@@ -30,9 +30,10 @@ An AppImage of Neo-DOS begins with the runtime described
 ## Microsoft software
 
 Neo-DOS contains no Microsoft software. The setup downloads the
-installation disks of MS-DOS from [WinWorld](https://winworldpc.com), a site
-that has nothing to do with this project, or takes the images the user gives it.
-Microsoft's license terms apply to them.
+installation CD of MS-DOS from [WinWorld](https://winworldpc.com), a site
+that has nothing to do with this project, or takes an image the user gives it.
+Microsoft's license terms apply to it. Volkov Commander, by Vsevolod V. Volkov, comes
+from the same CD.
 
 ## In the Windows 98 part
 

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The installation disks of MS-DOS 7.1 for the setup and the tests.
+"""The installation CD and disks of MS-DOS 7.1 for the setup and the tests.
 
-Nothing of the disks is in the repository or in a release. Tests look in
+Nothing of them is in the repository or in a release. Tests look in
 NEO98_MSDOS_IMAGES, by default tmp/msdos7.1, and work on copies, so the files
 there are never written.
 """
@@ -9,6 +9,7 @@ import io
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import zipfile
@@ -19,6 +20,11 @@ FOLDER = Path(os.environ.get('NEO98_MSDOS_IMAGES') or ROOT / 'tmp/msdos7.1')
 # SETUP.BAT of disk 1, colon included.
 PASSWORD = b':MSDOS'
 PACKAGES = {1: 'DOS71_1S.PAK', 2: 'DOS71_2S.PAK'}
+# On the CD: the disk it starts from, which has the programs of installation
+# disk 1, and an add-on.
+CD_BOOT = 'BOOT/DOS71INS.IMG'
+CD_COMMANDER = 'DOS71/ADDONS/FILEMAN/VC/VC.ZIP'
+BLOCK = 2048
 
 
 def disks():
@@ -60,11 +66,57 @@ def number(image):
     return next((disk for disk, name in PACKAGES.items() if '/' + name in names), 0)
 
 
+def is_cd(image):
+    with open(image, 'rb') as file:
+        file.seek(16 * BLOCK)
+        return file.read(6) == b'\x01CD001'
+
+
+def read_cd(image, name):
+    """A file of a CD image (ISO 9660), or None when it is not there."""
+    with open(image, 'rb') as file:
+        def content(record):
+            block, size = struct.unpack_from('<I4xI', record, 2)
+            file.seek(block * BLOCK)
+            return file.read(size)
+
+        file.seek(16 * BLOCK + 156)
+        record = file.read(34)
+        for part in name.split('/'):
+            folder, at, record = content(record), 0, None
+            while at < len(folder):
+                length = folder[at]
+                if not length:  # no record crosses the end of a block
+                    at = (at // BLOCK + 1) * BLOCK
+                    continue
+                item = folder[at:at + length]
+                if item[33:33 + item[32]].split(b';')[0].decode('latin-1').upper() == part:
+                    record = item
+                    break
+                at += length
+            if record is None:
+                return None
+        return content(record)
+
+
+def commander(image):
+    """The files of Volkov Commander on the CD, or None without them."""
+    data = read_cd(image, CD_COMMANDER)
+    if data is None:
+        return None
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        # AUTORUN.BAT belongs to the installer of the CD.
+        return {name.upper(): archive.read(name) for name in archive.namelist() if name.upper() != 'AUTORUN.BAT'}
+
+
 def package(image, number):
-    """The files of the package on disk `number`: {'DOSGUI/EDIT.COM': bytes}."""
+    """The files of package `number` on its disk or on the CD: {'DOSGUI/EDIT.COM': bytes}."""
     try:
-        with zipfile.ZipFile(io.BytesIO(read(image, PACKAGES[number]))) as archive:
+        data = read_cd(image, 'DOS71/' + PACKAGES[number]) if is_cd(image) else read(image, PACKAGES[number])
+        if data is None:
+            raise ValueError(f'{PACKAGES[number]} is missing')
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
             return {item.filename.upper(): archive.read(item, pwd=PASSWORD)
                     for item in archive.infolist() if not item.is_dir()}
     except (zipfile.BadZipFile, RuntimeError, ValueError) as error:
-        raise RuntimeError(f'{image} is not disk {number} of the MS-DOS 7.1 installation: {error}') from None
+        raise RuntimeError(f'{image} has no package {number} of the MS-DOS 7.1 installation: {error}') from None

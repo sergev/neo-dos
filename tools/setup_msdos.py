@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Install MS-DOS 7.1 from its two installation disks into a disk image.
+"""Install MS-DOS 7.1 from its installation CD into a disk image.
 
     python3 neo.py setup
+    python3 neo.py setup --iso dos71cd.iso
     python3 neo.py setup --floppy1 disk1.img --floppy2 disk2.img
 
-Without images it downloads them (tools/msdos_download.py) and keeps them in
-the folder of the app, for the next setup.
+Without an image it downloads the CD (tools/msdos_download.py) and keeps it in
+the folder of the app, for the next setup. The two installation disks have the
+same MS-DOS, but not the add-on Volkov Commander.
 
 Makes the disk the "Full installation" of the installer makes, with its
 default answers, but nobody has to answer: the files come out of the packages
-on the disks, and MS-DOS itself, started once from a copy of disk 1, writes
+on the CD, and MS-DOS itself, started once from a copy of its boot disk, writes
 the boot records with the installer's own programs. Then the new disk starts
-once as a check. The two disks are only read. The packaged app runs this
+once as a check. The images are only read. The packaged app runs this
 file too (tools/msdos_first_start.h). docs/MSDOS-SETUP.md.
 """
 import argparse
@@ -38,8 +40,9 @@ SECTOR = 512
 PARTITION_START = 2048
 DISK_MEGABYTES = 2048
 NO_DISKS = 3  # the exit code when the app has to ask for the images
-# The disks this was written with. Others may work: the files decide.
-KNOWN = {1: {'5b4244e7116acb1aeaba1ebc027e32836e111a7869adddc9bdd384bf53670793'},
+# The images this was written with. Others may work: the files decide.
+KNOWN = {'CD': {msdos_download.IMAGE},
+         1: {'5b4244e7116acb1aeaba1ebc027e32836e111a7869adddc9bdd384bf53670793'},
          2: {'181dd50621b63742f525f7c8e8abe0b8ab473bf3b94578b0205d96432b335b12'}}
 # What the disk needs to start, and what the setup runs from disk 1.
 SYSTEM = ('IO.SYS', 'MSDOS.SYS', 'COMMAND.COM', 'CONFIG.SYS', 'AUTOEXEC.BAT', 'LOGO.SYS')
@@ -52,7 +55,7 @@ def replace(text, old, new):
     return re.sub(re.escape(old), lambda _: new, text, flags=re.I)
 
 
-def edit(files):
+def edit(files, commander):
     """The changes SETUP.BAT makes to the files it copies, for a PC with a US
     keyboard. Three answers differ from its defaults: no logo and no delay
     at the start, and the country line is active."""
@@ -64,7 +67,7 @@ def edit(files):
         data = replace(data, 'DEVICEHIGH=', 'DEVICEHIGH=' + TARGET)
         data = replace(data, f'DEVICEHIGH={TARGET}POWER.EXE', f'REM DEVICEHIGH={TARGET}POWER.EXE')
         data = re.sub(r'(?im)^REM (COUNTRY=.*,)COUNTRY\.SYS', lambda m: f'{m[1]}{TARGET}COUNTRY.SYS', data)
-        return data.rstrip('\r\n\x1a') + '\r\nSET PATH=C:\\DOS71;..;.\r\n'
+        return data.rstrip('\r\n\x1a') + '\r\nSET PATH=C:\\DOS71;' + ('C:\\VC;' if commander else '') + '..;.\r\n'
 
     def autoexec(data):
         data = replace(data, 'DOSLFN /Z:CP437UNI.TBL', f'DOSLFN /Z:{TARGET}CP437UNI.TBL')
@@ -91,14 +94,14 @@ def edit(files):
         text(name, lambda data: replace(data, program + '.COM', f'{TARGET}{program}\\{program}.COM'))
 
 
-def layout(first, second):
+def layout(first, second, commander=None):
     """Where every file goes: {'/DOS71/EDIT.COM': bytes}. `second` is None
-    without disk 2."""
+    without disk 2, `commander` without Volkov Commander."""
     files = dict(first)
     missing = [name for name in SYSTEM if name not in files]
     if missing:
         raise RuntimeError('Disk 1 lacks ' + ', '.join(missing))
-    edit(files)
+    edit(files, commander)
     if second is None:
         for name in ('DOSSHELL.BAT', 'ADOS.BAT'):
             files.pop(name, None)
@@ -114,6 +117,7 @@ def layout(first, second):
     # DRVSPACE.BIN stays out of the root, where MS-DOS would load it at every
     # start: the disk is not compressed.
     placed.update({'/DOS71/' + name: data for name, data in files.items() if name not in ('IO.SYS', 'MSDOS.SYS', 'LOGO.SYS')})
+    placed.update({'/VC/' + name: data for name, data in (commander or {}).items()})
     return placed
 
 
@@ -157,11 +161,12 @@ def run_dos(runner, *arguments, seconds=40):
 
 
 def boot_records(runner, floppy, path, scratch):
-    """MS-DOS from a copy of disk 1 writes the two boot records."""
+    """MS-DOS from a copy of disk 1, or of the boot disk of the CD, writes the two boot records."""
     helper = scratch / 'helper.img'
     shutil.copyfile(floppy, helper)
     helper.chmod(0o600)
-    mtools('mdel', '-i', helper, '::' + msdos_images.PACKAGES[1])
+    if msdos_images.number(helper):  # room on disk 1
+        mtools('mdel', '-i', helper, '::' + msdos_images.PACKAGES[1])
     for name, text in {'CONFIG.SYS': 'DEVICE=HIMEM.SYS\nFILES=30\nBUFFERS=30\n',
                        'AUTOEXEC.BAT': '@ECHO OFF\nGDISK 1 /MBR\nECHO Y|BOOTPART DOS71 BOOT:C:\n'
                                        'ECHO NEO98 RECORDS WRITTEN\n'}.items():
@@ -192,15 +197,19 @@ def say(text):
 
 
 def identify(paths):
-    """{1: path, 2: path}: which installation disk an image is, by the
-    package on it, in whatever order they come."""
+    """{'CD': path}, or {1: path, 2: path}: which installation disk an image
+    is, by the package on it, in whatever order they come."""
     floppies = {}
     for path in map(Path, paths):
         if not path.is_file():
             raise RuntimeError(f'There is no disk image {path}')
-        number = msdos_images.number(path)
+        number = 'CD' if msdos_images.is_cd(path) else msdos_images.number(path)
         if not number:
-            raise RuntimeError(f'{path.name} is not an installation disk of MS-DOS 7.1')
+            raise RuntimeError(f'{path.name} is not an installation CD or disk of MS-DOS 7.1')
+        if number == 'CD' and len(paths) == 1:
+            return {'CD': path}
+        if number == 'CD':
+            raise RuntimeError(f'{path.name} is a CD, which needs no second image')
         if number in floppies:
             raise RuntimeError(f'{floppies[number].name} and {path.name} are both installation disk {number}')
         floppies[number] = path
@@ -210,35 +219,45 @@ def identify(paths):
 
 
 def install(paths, runner, target, report=say):
-    floppies = identify(paths)
+    images = identify(paths)
     hashes = {}
-    for number, path in floppies.items():
+    for number, path in images.items():
         hashes[number] = hashlib.sha256(path.read_bytes()).hexdigest()
         if hashes[number] not in KNOWN[number]:
-            report(f'Disk {number} is not the version this setup was tested with; going on with its files.')
-    for name in PROGRAMS:
-        msdos_images.read(floppies[1], name)
-    report('Reading the installation disks')
-    packages = {number: msdos_images.package(path, number) for number, path in floppies.items()}
+            report(f'{path.name} is not the version this setup was tested with; going on with its files.')
+    cd = images.get('CD')
+    if cd:
+        boot, commander = msdos_images.read_cd(cd, msdos_images.CD_BOOT), msdos_images.commander(cd)
+        if not boot:
+            raise RuntimeError(f'{cd.name} is not the installation CD of MS-DOS 7.1')
+        report('Reading the installation CD')
+        images = {1: cd, 2: cd}
+    else:
+        boot, commander = images[1].read_bytes(), None
+        report('Reading the installation disks')
+    packages = {number: msdos_images.package(path, number) for number, path in images.items()}
     if 2 not in packages:
         report('Without disk 2 there is no EDIT, SCANDISK, QBASIC, MSD, HELP, DOSSHELL, MEMMAKER and ANSI.SYS.')
-    placed = layout(packages[1], packages.get(2))
+    placed = layout(packages[1], packages.get(2), commander)
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='setup-', dir=target.parent) as folder:
         scratch = Path(folder)
-        disk = scratch / 'c.img'
+        disk, floppy = scratch / 'c.img', scratch / 'boot.img'
+        floppy.write_bytes(boot)
+        for name in PROGRAMS:
+            msdos_images.read(floppy, name)
         report(f'Making a disk of {DISK_MEGABYTES} MB with {len(placed)} files')
         make_disk(disk)
         copy_files(disk, placed, scratch)
         report('Writing the boot records with MS-DOS')
-        boot_records(runner, floppies[1], disk, scratch)
+        boot_records(runner, floppy, disk, scratch)
         report('Starting MS-DOS from the new disk')
         run_dos(runner, '--boot', 'C', '--disk', disk, '--expect', 'Now you are in MS-DOS 7.10 prompt',
                 '--type', 'cls{ENTER}ver{ENTER}', '--expect', 'Version 7.10',
                 '--type', 'shutdown s{ENTER}', '--finish')
         os.replace(disk, target)
     (target.parent / 'setup.json').write_text(json.dumps(
-        {'floppy_sha256': {str(number): value for number, value in hashes.items()}, 'files': len(placed)}, indent=1) + '\n')
+        {'image_sha256': {str(number): value for number, value in hashes.items()}, 'files': len(placed)}, indent=1) + '\n')
     report(f'MS-DOS 7.1 is installed: {target}')
 
 
@@ -247,7 +266,7 @@ def setup(paths, reset=False, runner=None, folder=FOLDER):
     if target.exists() and not reset:
         raise RuntimeError(f'{target} exists. --reset replaces it, with every file on it.')
     if not paths:
-        paths = msdos_download.fetch(app_folder() / 'images', KNOWN, say)
+        paths = [msdos_download.fetch(app_folder() / 'images', say)]
     # Stopped by the app: the folder of the unfinished disk goes too. Not
     # before the download, which would end only when the network answers.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
@@ -260,19 +279,21 @@ def setup(paths, reset=False, runner=None, folder=FOLDER):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--floppy1', help='the image of installation disk 1; both disks are downloaded without --floppy1 and --floppy2')
+    parser.add_argument('--iso', help='the image of the installation CD; downloaded when no image is given')
+    parser.add_argument('--floppy1', help='the image of installation disk 1, instead of the CD')
     parser.add_argument('--floppy2', help='the image of installation disk 2')
     parser.add_argument('--reset', action='store_true', help='replace the installed disk and everything on it')
     parser.add_argument('--folder', default=FOLDER, help='where c.img goes, by default build/msdos71')
     parser.add_argument('--runner', help='the msdos-run program; built from the sources by default')
     arguments = parser.parse_args()
     try:
-        return setup([path for path in (arguments.floppy1, arguments.floppy2) if path], arguments.reset, arguments.runner,
-                     arguments.folder)
+        return setup([path for path in (arguments.iso, arguments.floppy1, arguments.floppy2) if path], arguments.reset,
+                     arguments.runner, arguments.folder)
     except msdos_download.Unavailable as error:
         print(f'NEO98: {error}', file=sys.stderr)
         if not arguments.runner:  # the app has a dialog for it
-            print('Give the images of the two disks: python3 neo.py setup --floppy1 disk1.img --floppy2 disk2.img', file=sys.stderr)
+            print('Give the image of the CD, python3 neo.py setup --iso dos71cd.iso, or those of the two disks, '
+                  '--floppy1 disk1.img --floppy2 disk2.img', file=sys.stderr)
         return NO_DISKS
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         print(f'NEO98: {error}', file=sys.stderr)

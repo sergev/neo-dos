@@ -61,7 +61,7 @@ The tests are scripts of their own, `tools/test_*.py`. Those of MS-DOS:
 | Test | Without the disks of MS-DOS |
 | --- | --- |
 | `test_msdos_boot.py`: start from an image, restart, power off, locked images | runs |
-| `test_msdos_download.py`: the download of the disks, from a server of its own | runs |
+| `test_msdos_download.py`: the download of the CD, from a server of its own | runs |
 | `test_msdos_window.py`: keyboard, mouse, clipboard, disks and menu | first part |
 | `test_msdos_states.py`: saved states | first part |
 | `test_msdos_network.py`: the network card and the modem | first part, with `nasm` |
@@ -76,7 +76,7 @@ build/analysis-venv/bin/python tools/test_msdos_boot.py
 NEO98_MSDOS_IMAGES=/path/to/disks build/analysis-venv/bin/python tools/test_msdos_setup.py
 ```
 
-`NEO98_MSDOS_IMAGES` is a folder with `disk1.img` and `disk2.img`, by default
+`NEO98_MSDOS_IMAGES` is a folder with `disk1.img`, `disk2.img` and optionally `dos71cd.iso`, by default
 `tmp/msdos7.1`. [MSDOS-SETUP.md](MSDOS-SETUP.md) has more about the tests.
 
 `python3 tools/test_public.py --jobs 4` runs every test in the repository that

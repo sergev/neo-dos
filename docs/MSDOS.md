@@ -21,17 +21,17 @@ Its own DOS only loads the boot sector.
 `python3 neo.py dos-app` makes `build/Neo-DOS.app`, on Linux
 `build/Neo-DOS.AppDir` and a `.tar.gz` of it. It needs no Homebrew, no Python
 and no checkout on the computer where it runs. The first start
-downloads the two installation disks from WinWorld and installs MS-DOS from them
+downloads the installation CD from WinWorld and installs MS-DOS from it
 in a few seconds; the package itself contains nothing of MS-DOS. When the
-download fails, it asks for the images of the disks, in any order.
+download fails, it asks for an image of the CD, or of the two installation disks.
 
-The disk, its saved states, the downloaded images and the choice of the shared folder are in
+The disk, its saved states, the downloaded image and the choice of the shared folder are in
 `~/Library/Application Support/Neo-DOS`, on Linux in `~/.local/share/neo-dos`.
 Deleting `c.img` there, with everything on it, makes the next start install again,
 without another download.
 The options above work with the app too, after
 `Neo-DOS.app/Contents/MacOS/neo98-dos` or `AppRun`, and
-`--setup disk1.img --setup disk2.img` installs from your own images.
+`--setup dos71cd.iso` installs from your own image.
 
 On Linux the dialogs for files need `zenity` or `kdialog`. The app is signed
 ad hoc and does not update itself.

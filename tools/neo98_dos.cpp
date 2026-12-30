@@ -24,8 +24,8 @@ const char usage[] =
     "neo98-dos [--disk IMAGE] [--disk-read-only IMAGE] [--floppy IMAGE]... [--cdrom IMAGE] [--share FOLDER]\n"
     "          [--boot A|C] [--memory MB] [--machine NAME=VALUE]... [--scale N] [--no-network] [--fullscreen] [--verbose]\n"
     "neo98-dos --state FOLDER\n"
-    "The packaged app without --disk starts its installed disk; the first start downloads the two installation\n"
-    "disks and installs it. --setup IMAGE, once for each of them, installs from these images instead.\n";
+    "The packaged app without --disk starts its installed disk; the first start downloads the installation CD\n"
+    "and installs it. --setup IMAGE installs from an image of the CD instead, or twice from the two installation disks.\n";
 
 bool verbose = false;
 void Log(const char *line)
@@ -63,7 +63,7 @@ class Window
     MsdosApp::Package package;
     bool install = false;            // MS-DOS is not on the disk yet
     std::string warning;             // told once the window is there
-    std::vector<std::string> images; // the installation disks, when the command line names them
+    std::vector<std::string> images; // the installation CD or disks, when the command line names them
 
     int Run()
     {
@@ -107,8 +107,8 @@ class Window
     }
 
   private:
-    // The first start of the app: the installation disks become the disk C:.
-    // The setup downloads them; when it cannot, the person chooses them.
+    // The first start of the app: the installation CD becomes the disk C:.
+    // The setup downloads it; when it cannot, the person chooses an image.
     // -1 to go on and start it, else the exit code.
     int Install()
     {
@@ -153,16 +153,16 @@ class Window
             Tell(window, "MS-DOS is not installed yet",
                  (missing.empty() ? "" : missing + "\n\n") +
                  "To choose files here, Neo-DOS needs the program zenity or kdialog. Without them, install MS-DOS from a terminal: "
-                 "start Neo-DOS with --setup disk1.img --setup disk2.img.");
+                 "start Neo-DOS with --setup dos71cd.iso.");
             return false;
         }
         if (!Ask("MS-DOS is not installed yet",
                  (missing.empty() ? "" : missing + "\n\n") +
-                 "Neo-DOS needs the images of the two installation disks of MS-DOS 7.1, usually two files of 1.44 MB. It contains nothing of "
-                 "MS-DOS itself.\n\nThe images are only read, and the installation takes a few seconds.", "Choose Images...", "Quit"))
+                 "Neo-DOS needs the image of the installation CD of MS-DOS 7.1, usually dos71cd.iso, or those of its two installation disks. It "
+                 "contains nothing of MS-DOS itself.\n\nImages are only read, and the installation takes a few seconds.", "Choose Image...", "Quit"))
             return false;
-        images = MsdosDialogs::Choose(MsdosDialogs::Kind::Floppy, "Choose both installation disks of MS-DOS 7.1.", true);
-        if (images.size() == 1 &&
+        images = MsdosDialogs::Choose(MsdosDialogs::Kind::Setup, "Choose the installation CD of MS-DOS 7.1, or both installation disks.", true);
+        if (images.size() == 1 && !MsdosApp::IsCd(images[0]) &&
             Ask("Is there a second disk?",
                 "You have chosen one image. Without installation disk 2 MS-DOS has no EDIT, SCANDISK, QBASIC, HELP and DOSSHELL.",
                 "Choose Disk 2...", "Install Without It"))
@@ -170,7 +170,7 @@ class Window
                 images.push_back(path);
         if (images.size() > 2)
         {
-            Tell(window, "Too many images", "Choose only the two installation disks.");
+            Tell(window, "Too many images", "Choose only the installation CD, or the two installation disks.");
             return ChooseDisks(missing);
         }
         return images.empty() ? ChooseDisks(missing) : true;

@@ -462,7 +462,7 @@ def dos_arguments(parser):
     parser.add_argument("--state", metavar="NAME", help="run: begin with a saved state of the installed disk, or 'latest'")
     parser.add_argument("--no-network", action="store_true", help="run: a machine without the NE2000 network card")
     parser.add_argument("--fullscreen", action="store_true", help="run: start in full screen")
-    parser.add_argument("--floppy1", type=Path, help="setup: image of MS-DOS 7.1 installation disk 1; without images setup downloads both")
+    parser.add_argument("--floppy1", type=Path, help="setup: image of MS-DOS 7.1 installation disk 1, instead of the CD")
     parser.add_argument("--floppy2", type=Path, help="setup: image of installation disk 2 (EDIT, SCANDISK, DOSSHELL ...)")
 
 
@@ -515,7 +515,7 @@ def main():
     parser.add_argument("command", nargs="?", default="run",
                         choices=[*HOST_COMMANDS, "app", "dmg", "test", "test-host", "setup", "run", "build", "dos-app", "win98-setup",
                                  "import-winmine", "import-dibeng", "import-text", "import-user"])
-    parser.add_argument("--iso", type=Path, help="win98-setup: local, bootable Windows 98 SE ISO; without it setup only completes a finished build/win98-c")
+    parser.add_argument("--iso", type=Path, help="setup: image of the MS-DOS 7.1 installation CD, downloaded when no image is given; win98-setup: local, bootable Windows 98 SE ISO; without it setup only completes a finished build/win98-c")
     parser.add_argument("--setup-timeout", type=int, default=7200,
                         help="win98-setup: maximum installation time in seconds (default 7200)")
     parser.add_argument("--reset", action="store_true",
@@ -583,7 +583,7 @@ def main():
         elif args.target != "auto" or args.gpu != "auto":
             parser.error("--target and --gpu apply to win98-build, win98-run, host, build-cli, cli and the Linux app")
         if args.command in ("setup", "build", "run"):
-            used = [name for name in WINDOWS_OPTIONS if getattr(args, name) != parser.get_default(name)]
+            used = [name for name in WINDOWS_OPTIONS if getattr(args, name) != parser.get_default(name) and (args.command, name) != ("setup", "iso")]
             if used:
                 parser.error(f"--{used[0].replace('_', '-')} is an option for Windows 98: use win98-{args.command}. {args.command} is for MS-DOS now")
         if args.command in ("build", "run"):
@@ -592,7 +592,7 @@ def main():
             return subprocess.call([str(analysis_python()), str(ROOT / "tools/msdos_app.py"), *(["--no-build"] if args.no_build else [])])
         if args.command == "setup":
             command = [str(analysis_python()), str(ROOT / "tools/setup_msdos.py")]
-            for name in ("floppy1", "floppy2"):
+            for name in ("iso", "floppy1", "floppy2"):
                 if getattr(args, name):
                     command += ["--" + name, str(getattr(args, name))]
             return subprocess.call(command + (["--reset"] if args.reset else []))

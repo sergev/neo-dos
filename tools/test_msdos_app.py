@@ -7,8 +7,8 @@ PATH of the system alone. It must hold no path of this machine and nothing of
 MS-DOS. With the installation disks: a wrong image is refused, a setup that is
 stopped leaves nothing behind, the first start installs from the disks in the
 wrong order, the next ones start that disk, and a shared folder is remembered.
-Nothing is downloaded: the site does not answer here, and the disks of an
-earlier download are used.
+Nothing is downloaded: the site does not answer here. With dos71cd.iso beside the
+disks, it is taken as an earlier download and given as an image.
 
     build/analysis-venv/bin/python tools/test_msdos_app.py
 """
@@ -82,7 +82,7 @@ def main():
                 other = folder / 'other.img'
                 other.write_bytes(bytes(1474560))
                 home = folder / 'refused'
-                for images, reason in (((first, other), 'other.img is not an installation disk'), ((second,), 'disk 1 is missing'),
+                for images, reason in (((first, other), 'other.img is not an installation CD or disk'), ((second,), 'disk 1 is missing'),
                                        ((first, first), 'are both installation disk 1')):
                     output = start(home, [], *(item for image in images for item in ('--setup', image)), code=1)
                     assert reason in output, output
@@ -112,12 +112,18 @@ def main():
                 home = folder / 'downloaded'
                 images = data(home) / 'images'
                 images.mkdir(parents=True)
-                for number, path in enumerate((first, second), 1):
-                    shutil.copyfile(path, images / f'disk{number}.img')
+                shutil.copyfile(cd, images / cd.name)
                 start(home, ['expect Now you are in MS-DOS 7.10 prompt', 'quit', 'wait 20000'])
                 assert (data(home) / 'c.img').is_file()
 
-            for job in [pool.submit(item) for item in (refused, stopped, installed, downloaded)]:
+            def from_cd():
+                home = folder / 'from cd'
+                assert 'needs no second image' in start(home, [], '--setup', cd, '--setup', first, code=1)
+                start(home, ['expect Now you are in MS-DOS 7.10 prompt', 'quit', 'wait 20000'], '--setup', cd)
+                assert (data(home) / 'c.img').is_file() and not (data(home) / 'images').exists()
+
+            cd = msdos_images.FOLDER / 'dos71cd.iso'
+            for job in [pool.submit(item) for item in (refused, stopped, installed, *((downloaded, from_cd) if cd.is_file() else ()))]:
                 job.result()
     print('MSDOS APP PASS' + ('' if dos else ' (without MS-DOS: no installation disks)'))
     return 0

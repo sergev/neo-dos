@@ -74,6 +74,14 @@ inline void MakeFolders(const std::string &path)
     }
 }
 
+// An ISO 9660 image, by its first descriptor.
+inline bool IsCd(const std::string &path)
+{
+    std::ifstream file(path, std::ios::binary);
+    char mark[6] = {};
+    return file.seekg(32768) && file.read(mark, sizeof mark) && !memcmp(mark, "\1CD001", sizeof mark);
+}
+
 // The file `settings`: one line, share=FOLDER.
 inline std::string SharedFolder(const Package &package)
 {
@@ -95,7 +103,7 @@ inline bool RememberSharedFolder(const Package &package, const std::string &fold
 }
 
 // tools/setup_msdos.py on its way. Everything it needs is in the package, except
-// the installation disks: without images it downloads them.
+// the installation CD: without an image it downloads that.
 class Setup
 {
   public:
@@ -104,6 +112,7 @@ class Setup
     {
         std::vector<std::string> arguments = {package.toolkit + "/python/bin/python3", "-E", "-s", "-B", "-X", "utf8", package.script,
                                               "--runner", package.runner, "--folder", package.home};
+        // The setup sees by itself whether an image is the CD or which disk.
         for (size_t i = 0; i < images.size() && i < 2; ++i)
         {
             arguments.push_back(i ? "--floppy2" : "--floppy1");

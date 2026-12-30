@@ -6,7 +6,9 @@ Installs from the two disks into a folder of its own, then uses copies of the
 new disk: the version, the memory and CHKDSK; the programs of disk 2; a file
 written before a restart of the machine and read on the host after it is
 switched off. The two disks must not change, and a second setup must not
-replace the disk. Without images the setup takes the ones it has downloaded.
+replace the disk. With dos71cd.iso beside the two disks, the setup without an
+image takes it as its earlier download; the CD has the same MS-DOS and Volkov
+Commander, which starts from the PATH.
 
     build/analysis-venv/bin/python tools/test_msdos_setup.py
 """
@@ -46,7 +48,8 @@ def main():
         folder = Path(folder)
         command = [sys.executable, str(ROOT / 'tools/setup_msdos.py'), '--runner', str(binary),
                    '--floppy1', str(originals[0]), '--floppy2', str(originals[1])]
-        environment = {**os.environ, 'NEO98_OUTPUT_DIR': str(folder)}
+        environment = {**os.environ, 'NEO98_OUTPUT_DIR': str(folder), 'NEO98_DOS_HOME': str(folder / 'app'),
+                       'NEO98_MSDOS_URL': 'http://127.0.0.1:1/'}
         first = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=200)
         assert first.returncode == 0, first.stdout + first.stderr
         disk = folder / 'msdos71/c.img'
@@ -55,13 +58,16 @@ def main():
         assert second.returncode == 1 and '--reset' in second.stderr, 'a second setup replaced the disk'
         kept = folder / 'app/images'
         kept.mkdir(parents=True)
-        for number, path in enumerate(originals, 1):
-            shutil.copyfile(path, kept / f'disk{number}.img')
-        again = subprocess.run(command[:4], env={**environment, 'NEO98_OUTPUT_DIR': str(folder / 'again'), 'NEO98_DOS_HOME': str(kept.parent),
-                                                 'NEO98_MSDOS_URL': 'http://127.0.0.1:1/'}, capture_output=True, text=True, timeout=200)
-        assert again.returncode == 0 and (folder / 'again/msdos71/c.img').is_file(), again.stdout + again.stderr
+        cd = msdos_images.FOLDER / 'dos71cd.iso'
+        if cd.is_file():
+            shutil.copyfile(cd, kept / cd.name)
+            again = subprocess.run(command[:4], env={**environment, 'NEO98_OUTPUT_DIR': str(folder / 'cd')}, capture_output=True,
+                                   text=True, timeout=200)
+            assert again.returncode == 0 and 'not the version' not in again.stdout, again.stdout + again.stderr
+            for number, path in enumerate(originals, 1):
+                assert msdos_images.package(cd, number) == msdos_images.package(path, number), f'the CD differs from disk {number}'
 
-        def run(name, *steps):
+        def run(name, *steps, disk=disk):
             image = copy(disk, folder / f'{name}.img')
             result = subprocess.run([str(binary), '--boot', 'C', '--disk', str(image), '--seconds', '25', '--expect', PROMPT,
                                      *steps], capture_output=True, text=True, timeout=100, cwd=ROOT)
@@ -85,6 +91,10 @@ def main():
                                     'echo if not errorlevel 1 ver>>s.bat{ENTER}cls{ENTER}s{ENTER}', '--expect', 'Version 7.10'),
             'shell': pool.submit(run, 'shell', '--type', 'dosshell{ENTER}', '--expect', 'MS-DOS Shell', '--screen', 'shell'),
         }
+        if cd.is_file():
+            jobs['commander'] = pool.submit(run, 'commander', '--type', 'cls{ENTER}path{ENTER}', '--expect', 'C:\\DOS71;C:\\VC;',
+                                            '--type', 'cls{ENTER}vc{ENTER}', '--expect', '10Quit', '--screen', 'commander',
+                                            disk=folder / 'cd/msdos71/c.img')
         outputs = {name: job.result() for name, job in jobs.items()}
         assert 'Errors found' not in outputs['system'] and 'errors found' not in outputs['system'], outputs['system']
         volume = setup_msdos.volume(folder / 'files.img')
@@ -94,12 +104,13 @@ def main():
             written = msdos_images.mtools('mcopy', '-n', '-i', volume, '::/WORK/' + name, '-')
             source = msdos_images.mtools('mcopy', '-n', '-i', volume, '::/DOS71/' + name, '-')
             assert written == source and len(source) > 100000, f'{name} differs after XCOPY'
+        assert b'C:\\VC' not in msdos_images.mtools('mcopy', '-n', '-i', volume, '::/CONFIG.SYS', '-')
         without = setup_msdos.layout(msdos_images.package(originals[0], 1), None)
         assert '/DOS71/DOSHELP.BAT' in without and '/DOS71/DOSSHELL.BAT' not in without
     assert hashes == [hashlib.sha256(path.read_bytes()).hexdigest() for path in originals], 'an original disk was written'
     if '-v' in sys.argv:
-        print(outputs['system'], outputs['shell'])
-    print('MSDOS SETUP PASS')
+        print(outputs['system'], outputs['shell'], outputs.get('commander'))
+    print('MSDOS SETUP PASS' + ('' if 'commander' in jobs else ' (without the CD: no dos71cd.iso)'))
 
 
 if __name__ == '__main__':

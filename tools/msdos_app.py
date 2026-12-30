@@ -13,8 +13,8 @@ The package starts on a computer without this checkout, Homebrew or Python:
     toolkit/                       mtools and Python for the setup
                                    (tools/setup_toolkit.py --dos)
 
-No file of MS-DOS is in it: the first start downloads the two installation
-disks, or asks for them (tools/msdos_first_start.h). It stands beside tools/mac_app.py and
+No file of MS-DOS is in it: the first start downloads the installation
+CD, or asks for it (tools/msdos_first_start.h). It stands beside tools/mac_app.py and
 tools/linux_app.py, whose parts it uses, until those lose Windows.
 docs/MSDOS.md.
 """
@@ -178,10 +178,10 @@ def build_mac(build=True, target=BUILD / 'Neo-DOS.app'):
 
 README = '''Neo-DOS, for MS-DOS 7.1, Linux x86_64
 
-Run ./AppRun. The first start downloads the two installation disks of MS-DOS 7.1
-from winworldpc.com; this package contains nothing of MS-DOS. When the site
-does not answer it asks for their images, with zenity or kdialog. Without a
-desktop dialog: ./AppRun --setup disk1.img --setup disk2.img
+Run ./AppRun. The first start downloads the installation CD of MS-DOS 7.1 from
+winworldpc.com; this package contains nothing of MS-DOS. When the site does not
+answer it asks for an image of the CD, or of the two installation disks, with
+zenity or kdialog. Without a desktop dialog: ./AppRun --setup dos71cd.iso
 
 The disk is ~/.local/share/neo-dos/c.img, its saved states are beside it.
 Ctrl+Alt+H shares a folder as drive H:, Ctrl+Alt+O inserts a floppy disk,

@@ -21,7 +21,9 @@ std::vector<std::string> Choose(Kind kind, const std::string &message, bool seve
     else
     {
         NSMutableArray<UTType *> *types = [NSMutableArray array];
-        for (NSString *extension in kind == Kind::Floppy ? @[ @"img", @"ima", @"flp", @"vfd" ] : @[ @"iso", @"cue", @"chd" ])
+        for (NSString *extension in kind == Kind::Floppy ? @[ @"img", @"ima", @"flp", @"vfd" ] :
+                                   kind == Kind::Setup  ? @[ @"iso", @"img", @"ima", @"flp", @"vfd" ] :
+                                                          @[ @"iso", @"cue", @"chd" ])
             if (UTType *type = [UTType typeWithFilenameExtension:extension]) [types addObject:type];
         panel.allowedContentTypes = types;
         panel.allowsOtherFileTypes = YES;

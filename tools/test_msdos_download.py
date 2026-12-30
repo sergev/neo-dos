@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The download of the installation disks, from a server on this machine.
+"""The download of the installation CD, from a server on this machine.
 
 It needs no file of MS-DOS and no internet: an archive of the same shape, with
-two disks of random bytes, takes the place of the real one.
+an image of random bytes, takes the place of the real one.
 
     python3 tools/test_msdos_download.py
 """
@@ -56,9 +56,9 @@ def site(answers):
         server.server_close()
 
 
-def refused(folder, known, reason):
+def refused(folder, reason):
     try:
-        msdos_download.fetch(folder, known, lambda _: None)
+        msdos_download.fetch(folder, lambda _: None)
     except msdos_download.Unavailable as error:
         assert reason in str(error), error
     else:
@@ -67,12 +67,12 @@ def refused(folder, known, reason):
 
 
 def main():
-    disks = [random.Random(number).randbytes(msdos_download.DISK) for number in (1, 2)]
+    image = random.Random(1).randbytes(1 << 20)
     packer = lzma.LZMACompressor(lzma.FORMAT_RAW, filters=[{**msdos_download.FILTER, 'preset': 0, 'dict_size': 3 << 20}])
-    packed = packer.compress(b''.join(disks) + b'a note') + packer.flush()
+    packed = packer.compress(image + b'a note') + packer.flush()
     archive = bytes(32) + packed + b'the end'
-    msdos_download.ARCHIVE, msdos_download.PACKED = hashlib.sha256(archive).hexdigest(), len(packed)
-    known = {number: {hashlib.sha256(data).hexdigest()} for number, data in enumerate(disks, 1)}
+    msdos_download.ARCHIVE, msdos_download.IMAGE = (hashlib.sha256(data).hexdigest() for data in (archive, image))
+    msdos_download.SIZE = len(image)
     page = b'<a href="/release/x">Back</a> <a href="/download/x/from/a">2</a> <a href="/download/x/from/b">1</a>'
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
@@ -80,25 +80,25 @@ def main():
 
         # The first mirror is down, the second redirects to the file.
         with site({'/download/x': page, '/download/x/from/a': 503, '/download/x/from/b': '/file.7z', '/file.7z': archive}) as asked:
-            paths = msdos_download.fetch(images, known, lambda _: None)
-            assert [path.read_bytes() for path in paths] == disks
+            path = msdos_download.fetch(images, lambda _: None)
+            assert path.read_bytes() == image
             assert asked == ['/download/x', '/download/x/from/a', '/download/x/from/b', '/file.7z'], asked
-            assert sorted(path.name for path in images.iterdir()) == ['disk1.img', 'disk2.img']
+            assert sorted(path.name for path in images.iterdir()) == ['dos71cd.iso']
             # Kept: no second request. A damaged one is downloaded again.
-            assert msdos_download.fetch(images, known, lambda _: None) == paths and len(asked) == 4
-            paths[1].write_bytes(disks[1][:-1])
-            msdos_download.fetch(images, known, lambda _: None)
-            assert paths[1].read_bytes() == disks[1] and len(asked) == 8
+            assert msdos_download.fetch(images, lambda _: None) == path and len(asked) == 4
+            path.write_bytes(image[:-1])
+            msdos_download.fetch(images, lambda _: None)
+            assert path.read_bytes() == image and len(asked) == 8
 
         other = folder / 'other'
         with site({'/download/x': page, '/download/x/from/a': archive[:-1], '/download/x/from/b': archive + b'!'}):
-            refused(other, known, 'another file than expected')
+            refused(other, 'another file than expected')
         with site({'/download/x': b'<a href="/download/x/from/a">1</a>', '/download/x/from/a': 'http://example.invalid/x'}):
-            refused(other, known, 'not encrypted')
+            refused(other, 'not encrypted')
         with site({'/download/x': b'Down for maintenance'}):
-            refused(other, known, 'names no download')
+            refused(other, 'names no download')
         with site({'/download/x': 500}):
-            refused(other, known, 'Internal Server Error')
+            refused(other, 'Internal Server Error')
         assert not other.exists()
 
         # The setup says it with an exit code of its own; the app asks then.
@@ -106,7 +106,7 @@ def main():
                        'NEO98_OUTPUT_DIR': str(folder / 'out')}
         result = subprocess.run([sys.executable, str(ROOT / 'tools/setup_msdos.py')], env=environment, capture_output=True,
                                 text=True, timeout=60)
-        assert result.returncode == 3 and 'cannot be downloaded' in result.stderr and '--floppy1' in result.stderr, result
+        assert result.returncode == 3 and 'cannot be downloaded' in result.stderr and '--iso' in result.stderr, result
         assert not (folder / 'home').exists() and not (folder / 'out').exists()
     print('MSDOS DOWNLOAD PASS')
 
