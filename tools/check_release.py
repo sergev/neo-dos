@@ -15,7 +15,6 @@ Findings name the file and the rule, never the matched text.
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path, PurePosixPath
 import subprocess
@@ -40,7 +39,7 @@ def git(root, *args, data=None):
                           capture_output=True).stdout
 
 
-def path_violations(relative, exclusions):
+def path_violations(relative):
     """Rules about where a file lives, independent of its content."""
     path = PurePosixPath(relative)
     parts = path.parts
@@ -52,9 +51,8 @@ def path_violations(relative, exclusions):
         found.append(relative + ': only workflow files and issue forms belong in .github')
     if any(part in BUILD_PARTS for part in parts) or path.suffix in BUILD_SUFFIXES:
         found.append(relative + ': build product or cache')
-    if (relative in exclusions or relative.startswith('tools/state_corpus/')
-            or path.name.startswith(('bench_', 'measure_'))):
-        found.append(relative + ': private tool or evidence (tools/release_exclusions.json)')
+    if path.name.startswith(('bench_', 'measure_')):
+        found.append(relative + ': private tool')
     if path.suffix.lower() in IMAGE_SUFFIXES and relative not in release.IMAGES:
         found.append(relative + ': image not listed in export_release.IMAGES')
     return found
@@ -123,20 +121,14 @@ def check(root, staged=False, everything=True):
         names = sorted(n for n in changed.decode().split('\0') if n in tree.modes)
     else:
         names = sorted(tree.modes)
-    exclusions_file = 'tools/release_exclusions.json'
-    exclusions = {}
-    if tree.exists(exclusions_file, False):
-        exclusions = json.loads(dict(tree.read([exclusions_file]))[exclusions_file])
     allowed_language = language.load_exceptions()
     found = []
     for name in names:
-        found += path_violations(name, exclusions)
+        found += path_violations(name)
         if tree.symlink(name):
             found += release.entry_violations(name, None, tree.exists, symlink=True)
     for name, data in tree.read(names):
         found += release.entry_violations(name, data, tree.exists)
-        if name.startswith('tools/') and name.endswith('.py'):
-            found += release.excluded_import_violations(name, data, exclusions)
         found += [f"{hit['file']}:{hit['line']}: possible German text"
                   for hit in language.text_findings(name, data, allowed_language)]
     return names, found

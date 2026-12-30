@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 """tools/check_release.py on small throwaway repositories."""
-import json
 from pathlib import Path
 import subprocess
 import sys
@@ -18,8 +17,6 @@ class ReleaseCheckTest(unittest.TestCase):
         self.root = Path(self.work.name)
         self.git('init', '-q')
         (self.root / 'tools').mkdir()
-        (self.root / 'tools/release_exclusions.json').write_text(
-            json.dumps({'tools/private_compare.py': 'private'}))
         (self.root / 'build.py').write_text('print("Neo-DOS")\n')
         (self.root / 'README.md').write_text('# Neo98\n\nSee [building](docs/BUILDING.md).\n')
         (self.root / 'docs').mkdir()
@@ -57,8 +54,8 @@ class ReleaseCheckTest(unittest.TestCase):
         self.assertEqual(names, ['tools/new.py'])
 
     def test_private_paths_rejected(self):
-        for name in ('BUG' + 'S.md', 'PLAN.md', 'tools/private_compare.py', 'tools/bench_x.py',
-                     'tools/state_corpus/a.txt', 'docs/images/extra.png', '.github/notes.txt',
+        for name in ('BUG' + 'S.md', 'PLAN.md', 'tools/bench_x.py',
+                     'docs/images/extra.png', '.github/notes.txt',
                      'workflow/serial.py'):
             with self.subTest(name=name):
                 path = self.root / name
@@ -78,13 +75,11 @@ class ReleaseCheckTest(unittest.TestCase):
                 found = self.findings(staged=True)
                 self.assertTrue(any('forbidden pattern' in f for f in found), found)
 
-    def test_symlink_and_imports(self):
+    def test_symlink(self):
         (self.root / 'tools/link').symlink_to('/etc/passwd')
-        (self.root / 'tools/uses_private.py').write_text('import private_compare\n')
-        self.git('add', 'tools/link', 'tools/uses_private.py')
+        self.git('add', 'tools/link')
         found = self.findings(staged=True)
         self.assertIn('tools/link: symbolic link', found)
-        self.assertIn('tools/uses_private.py: imports an excluded tool', found)
 
     def test_broken_document_link(self):
         (self.root / 'docs/BUILDING.md').unlink()

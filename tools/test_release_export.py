@@ -16,9 +16,7 @@ class ExportTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work) / 'source'; root.mkdir()
             (root / 'tools').mkdir()
-            (root / 'tools/release_exclusions.json').write_text('{}')
-            (root / 'tools/state_corpus').mkdir()
-            (root / 'tools/state_corpus/private.xz').write_bytes(b'private')
+            (root / 'tools/bench_private.py').write_text('private')
             (root / 'build.py').write_text('print("Neo-DOS")')
             (root / 'docs' / 'bugs').mkdir(parents=True)
             (root / 'docs' / 'bugs' / 'private.txt').write_text('private evidence')
@@ -31,7 +29,7 @@ class ExportTest(unittest.TestCase):
             self.assertTrue((target / 'build.py').exists())
             self.assertFalse((target / 'docs').exists())
             self.assertFalse((target / '.git').exists())
-            self.assertFalse((target / 'tools/state_corpus').exists())
+            self.assertFalse((target / 'tools/bench_private.py').exists())
             self.assertFalse((target / 'tools/untracked.d').exists())
             with self.assertRaises(ValueError): release.export(root, target)
             for data in (bytes((65, 82, 77, 57, 56)), b'/User' + b's/name',

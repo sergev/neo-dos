@@ -304,7 +304,7 @@ windows of programs started by WinExec, ShellExecute and CreateProcess):
   window's text area, 13h at twice its size.
 - **Closing.** Close of the window while a program runs asks the program
   when it asked for Close itself (INT 2Fh AX=168Fh, as EDIT), otherwise
-  WINOLDAP's question (`docs/DOS-WINDOW-MENU.md`).
+  WINOLDAP's question.
 
 - **Settings changed while the program runs.** Measured with
   `tools/dos_settings_effect_fixture.c` in the window's own property sheet:

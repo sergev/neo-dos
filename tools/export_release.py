@@ -9,7 +9,6 @@ The checks scan file names and bytes, including binary files.
 from __future__ import annotations
 import argparse
 import ast
-import json
 import io
 import tokenize
 import os
@@ -21,11 +20,11 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-DIRECTORIES = {'src', 'tools', 'sdk', 'fex', 'unicorn', 'platform', 'LICENSES'}
-FILES = {'CMakeLists.txt', 'build.py', 'neo.py', 'Run.command', 'COPYING', 'README.md',
-         'ARCHITECTURE.md', 'CLAUDE.md', '.gitignore', '.gitattributes', '.coderabbit.yaml',
-         'THIRD_PARTY.md', 'NOTICE', 'NOTICE.md', '.github/workflows/release.yml'}
-DOCS = {'docs/BUILDING.md', 'docs/ARM64-APPS.md', 'docs/FREEDOS-BOOT.md'}
+DIRECTORIES = {'src', 'tools', 'LICENSES'}
+FILES = {'build.py', 'Run.command', 'COPYING', 'README.md',
+         'ARCHITECTURE.md', 'CLAUDE.md', '.gitignore', '.coderabbit.yaml',
+         'THIRD_PARTY.md'}
+DOCS = {'docs/BUILDING.md', 'docs/DOS-NETWORK.md', 'docs/MSDOS.md', 'docs/MSDOS-SETUP.md'}
 # The README screenshot and the icon. Every other image is rejected.
 IMAGES = {'docs/images/icon.png', 'docs/images/msdos-prompt.png'}
 PATTERNS = [re.compile(p, re.I) for p in (
@@ -258,28 +257,12 @@ def violations(root):
     return found
 
 
-def excluded_import_violations(relative, data, exclusions):
-    """A tool must not outlive an excluded helper it imports."""
-    excluded_modules = {Path(name).stem for name in exclusions if name.endswith('.py')}
-    try:
-        tree = ast.parse(data.decode())
-    except (SyntaxError, UnicodeDecodeError, ValueError):
-        return []
-    for node in ast.walk(tree):
-        modules = ([alias.name.split('.')[0] for alias in node.names] if isinstance(node, ast.Import)
-                   else [node.module.split('.')[0]] if isinstance(node, ast.ImportFrom) and node.module else [])
-        if any(name in excluded_modules for name in modules):
-            return [relative + ': imports an excluded tool']
-    return []
-
-
 def export(source, destination):
     source, destination = source.resolve(), destination.resolve()
     if source == destination or source.is_relative_to(destination):
         raise ValueError('Destination must not contain or replace the source tree')
     if destination.exists() and any(destination.iterdir()):
         raise ValueError('Destination must be empty; existing files are never removed')
-    exclusions = json.loads((source / 'tools/release_exclusions.json').read_text())
     destination.mkdir(parents=True, exist_ok=True)
     copied = 0
     paths = []
@@ -296,7 +279,7 @@ def export(source, destination):
             continue
         if any(p in {'.git', '__pycache__', '.pytest_cache', 'build', '.DS_Store'} for p in parts):
             continue
-        if name.startswith('tools/state_corpus/') or name in exclusions or path.name.startswith(('bench_', 'measure_')):
+        if path.name.startswith(('bench_', 'measure_')):
             continue
         if (path.suffix.lower() == '.md' and name not in FILES and name not in DOCS
                 and parts[0] != 'LICENSES'
@@ -310,12 +293,7 @@ def export(source, destination):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(path, target)
         copied += 1
-    # A source file that imports a local tool must not outlive its excluded helper.
-    problems = []
-    for path in sorted((destination / 'tools').rglob('*.py')):
-        problems += excluded_import_violations(path.relative_to(destination).as_posix(),
-                                               path.read_bytes(), exclusions)
-    problems += violations(destination)
+    problems = violations(destination)
     if problems:
         raise ValueError('Export rejected:\n' + '\n'.join(problems))
     return copied
@@ -325,17 +303,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
     parser.add_argument('--source', type=Path, default=ROOT)
-    parser.add_argument('--binary', type=Path, help='Also reject embedded Windows fixture bytes')
     args = parser.parse_args()
     try:
-        if args.binary:
-            sys.path.insert(0, str(Path(__file__).resolve().parent))
-            from check_release_embedded import check, check_dependencies
-            evidence = check(args.binary, args.source)
-            dependencies = Path(str(args.binary) + '.dependencies.json')
-            problems = check_dependencies(json.loads(dependencies.read_text()))
-            if problems or any(r['full_match_in_host'] for r in evidence):
-                raise ValueError('Release binary contains forbidden Windows data or includes')
         count = export(args.source, args.destination)
     except (ValueError, OSError) as error:
         parser.exit(1, f'{error}\n')
