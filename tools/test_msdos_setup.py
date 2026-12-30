@@ -8,7 +8,7 @@ written before a restart of the machine and read on the host after it is
 switched off. The two disks must not change, and a second setup must not
 replace the disk. With dos71cd.iso beside the two disks, the setup without an
 image takes it as its earlier download; the CD has the same MS-DOS and Volkov
-Commander, which starts from the PATH.
+Commander, which starts from the PATH and edits files.
 
     build/analysis-venv/bin/python tools/test_msdos_setup.py
 """
@@ -95,8 +95,18 @@ def main():
             jobs['commander'] = pool.submit(run, 'commander', '--type', 'cls{ENTER}path{ENTER}', '--expect', 'C:\\DOS71;C:\\VC;',
                                             '--type', 'cls{ENTER}vc{ENTER}', '--expect', '10Quit', '--screen', 'commander',
                                             disk=folder / 'cd/msdos71/c.img')
+            # Shift+F4 makes a file, F4 on the only file of a folder changes it.
+            jobs['edited'] = pool.submit(
+                run, 'edited', '--type', 'cls{ENTER}md c:\\work{ENTER}cd c:\\work{ENTER}vc{ENTER}', '--expect', '10Quit', '--wait', '500',
+                '--type', '{SHIFT-F4}', '--wait', '500', '--type', 'my new file.txt{ENTER}', '--expect', 'F1=Help', '--wait', '500',
+                '--type', 'first{ENTER}{ALT-F}s', '--wait', '500', '--type', '{ALT-F}x', '--expect', '10Quit', '--wait', '500',
+                '--type', '{END}{F4}', '--expect', 'F1=Help', '--wait', '500', '--type', 'second{ENTER}{ALT-F}s', '--wait', '500',
+                '--type', '{ALT-F}x', '--expect', '10Quit', '--wait', '500', disk=folder / 'cd/msdos71/c.img')
         outputs = {name: job.result() for name, job in jobs.items()}
         assert 'Errors found' not in outputs['system'] and 'errors found' not in outputs['system'], outputs['system']
+        if cd.is_file():
+            text = msdos_images.mtools('mcopy', '-n', '-i', setup_msdos.volume(folder / 'edited.img'), '::/WORK/MYNEWF~1.TXT', '-')
+            assert text.split() == [b'second', b'first'], text
         volume = setup_msdos.volume(folder / 'files.img')
         note = msdos_images.mtools('mcopy', '-n', '-i', volume, '::/WORK/NOTE.TXT', '-')
         assert note.strip() == b'after the restart', note

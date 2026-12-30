@@ -48,6 +48,9 @@ KNOWN = {'CD': {msdos_download.IMAGE},
 SYSTEM = ('IO.SYS', 'MSDOS.SYS', 'COMMAND.COM', 'CONFIG.SYS', 'AUTOEXEC.BAT', 'LOGO.SYS')
 PROGRAMS = ('GDISK.EXE', 'BOOTPART.EXE', 'SHUTDOWN.COM', 'COMMAND.COM', 'HIMEM.SYS')
 TARGET = 'C:\\DOS71\\'
+# The editor inside Volkov Commander 4.99 is unfinished and switched off: it
+# says "Can't find the file" for every file. This file gives F4 to EDIT.
+COMMANDER_EDITOR = b'*: edit "!.!"\r\n'
 
 
 def replace(text, old, new):
@@ -117,7 +120,8 @@ def layout(first, second, commander=None):
     # DRVSPACE.BIN stays out of the root, where MS-DOS would load it at every
     # start: the disk is not compressed.
     placed.update({'/DOS71/' + name: data for name, data in files.items() if name not in ('IO.SYS', 'MSDOS.SYS', 'LOGO.SYS')})
-    placed.update({'/VC/' + name: data for name, data in (commander or {}).items()})
+    if commander:
+        placed.update({'/VC/' + name: data for name, data in {'VCEDIT.EXT': COMMANDER_EDITOR, **commander}.items()})
     return placed
 
 

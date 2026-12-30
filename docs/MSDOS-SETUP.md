@@ -42,7 +42,9 @@ its questions:
 3. It starts MS-DOS from a changed copy of the CD's boot disk. The installer's programs
    `GDISK` and `BOOTPART` write the two boot records.
 4. It puts Volkov Commander, an add-on on the CD, into `C:\VC` and adds that to
-   the `PATH` in `CONFIG.SYS`.
+   the `PATH` in `CONFIG.SYS`. The editor inside this version, 4.99.08, is
+   unfinished and switched off, and says "Can't find the file" for every file.
+   `C:\VC\VCEDIT.EXT` therefore gives F4 and Shift+F4 to `EDIT`.
 5. It starts MS-DOS from the new disk and switches it off again. Only a disk
    that passed this takes its place in `build/msdos71`.
 
