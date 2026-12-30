@@ -188,6 +188,20 @@ def installed(folder, extra=None):
     return folder / 'c.vhd'
 
 
+def nasm(source, folder):
+    """The bytes of tools/<source>, assembled in `folder`."""
+    target = Path(folder) / (Path(source).stem + '.bin')
+    subprocess.run(['nasm', '-f', 'bin', '-o', str(target), str(ROOT / 'tools' / source)], check=True)
+    return target.read_bytes()
+
+
+def program_disk(path, program, folder):
+    """A floppy that runs the .COM `program` without MS-DOS (tools/dos_program_loader.asm)."""
+    assert len(program) <= 16 * 512
+    Path(path).write_bytes((nasm('dos_program_loader.asm', folder) + bytes(512) + program).ljust(1474560, b'\0'))
+    return Path(path)
+
+
 def package(image, number):
     """The files of package `number` on its disk or on the CD: {'DOSGUI/EDIT.COM': bytes}."""
     try:

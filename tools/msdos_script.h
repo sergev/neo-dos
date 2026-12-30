@@ -17,7 +17,7 @@ namespace MsdosScript
 {
 struct Step
 {
-    enum Kind { Expect, Type, Screen, Change, Wait, Save, Load, Finish } kind;
+    enum Kind { Expect, Type, Paste, Screen, Change, Wait, Save, Load, Finish } kind;
     std::string text;
     DosVm::Disk disk;
 };
@@ -149,6 +149,10 @@ class Runner
                 while (!(done = Shows(step.text)) && !Finished() && std::chrono::steady_clock::now() < end) Rest(10);
                 break;
             case Step::Type: done = Type(step.text); break;
+            case Step::Paste:
+                provider.PasteText(provider.owner, session, step.text.c_str());
+                done = true;
+                break;
             case Step::Screen:
                 Print(step.text.c_str());
                 done = true;

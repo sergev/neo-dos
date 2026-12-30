@@ -18,60 +18,41 @@ HOLLER's wait for the retrace, timed that way, ended at once; after nine such
 waits in a row it took the VGA for one without the bit and ran eight times too
 fast, and its music by the timer stumbled.
 
-tools/dos_pit_counter_fixture.asm runs in the core alone (the probe of
-tools/test_dosbox_pure_core.py) on the dynamic core, timer 0 at 291 Hz, and
-reads that time for 600 periods.
+tools/dos_pit_counter_fixture.asm runs without MS-DOS (tools/dos_program_loader.asm) on
+the dynamic core, timer 0 at 291 Hz, and reads that time for 600 periods.
 
     python3 tools/test_dos_pit_counter.py
 """
-from __future__ import annotations
-if __name__ == '__main__':
-    import shutil as _shutil, sys as _sys
-    _missing = [_t for _t in ['clang++', 'nasm'] if not _shutil.which(_t)]
-    if _missing:
-        print('SKIP: needs ' + ', '.join(_missing))
-        _sys.exit(77)
-
+from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
-from pathlib import Path
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-from test_dosbox_pure_core import build_probe  # noqa: E402
+import msdos_images    # noqa: E402
+from native_app import build_dos_tool    # noqa: E402
 
-MEANINGS = {42: 'the time went on for 600 periods without going back',
+MEANINGS = {0x2a: 'the time went on for 600 periods without going back',
             0x50: 'the time went back by a period: the counter went round apart from its interrupt',
             0x51: 'no interrupt of timer 0 came'}
 
 
 def main():
-    out = ROOT / 'build/dos-pit-counter'
-    drive = out / 'drive-c'
-    drive.mkdir(parents=True, exist_ok=True)
-    subprocess.run(['nasm', '-f', 'bin', '-o', str(drive / 'PITCNT.COM'),
-                    str(ROOT / 'tools/dos_pit_counter_fixture.asm')], check=True)
-    (ROOT / 'build/native-app').mkdir(parents=True, exist_ok=True)
-    binary, _ = build_probe(ROOT / 'build/native-app')
-    result = subprocess.run([str(binary), '--drive', f'C={drive}', '--command', 'PITCNT.COM', '--seconds', '30',
-                             '--option', 'cpu_core=dynamic'],
-                            capture_output=True, text=True, timeout=300, cwd=ROOT)
-    (out / 'probe.log').write_text(result.stdout + result.stderr)
-    run = re.search(r'^DOSBOX PROBE first .* finished=(\d) exit=(\d+) crashed=(\d)', result.stdout, re.M)
-    if not run:
-        print(f'DOS PIT COUNTER FAIL: no run reported (probe exit {result.returncode}, see {out})')
-        return 1
-    finished, code, crashed = run[1] == '1', int(run[2]), run[3] == '1'
-    meaning = MEANINGS.get(code, f'exit code {code}')
-    print(f'finished={int(finished)} crashed={int(crashed)} {meaning}')
-    if not finished or crashed or code != 42:
-        print('DOS PIT COUNTER FAIL: ' + meaning + (' (crashed)' if crashed else '') +
-              ('' if finished else ' (did not end)'))
-        return 1
-    print('DOS PIT COUNTER PASS')
-    return 0
+    if not shutil.which('nasm'):
+        print('SKIP: needs nasm')
+        return 77
+    with tempfile.TemporaryDirectory() as folder:
+        disk = msdos_images.program_disk(Path(folder) / 'pit.img', msdos_images.nasm('dos_pit_counter_fixture.asm', folder), folder)
+        result = subprocess.run([str(build_dos_tool()), '--boot', 'A', '--floppy-read-only', str(disk), '--option', 'cpu_core=dynamic',
+                                 '--expect', 'EXIT ', '--wait', '200', '--screen', 'end'], capture_output=True, text=True, timeout=100, cwd=ROOT)
+    code = re.search(r'EXIT ([0-9A-F]{2})', result.stdout)
+    code = int(code[1], 16) if code else None
+    print(MEANINGS.get(code, result.stdout + result.stderr))
+    print('DOS PIT COUNTER ' + ('PASS' if code == 0x2a and not result.returncode else 'FAIL'))
+    return 0 if code == 0x2a and not result.returncode else 1
 
 
 if __name__ == '__main__':

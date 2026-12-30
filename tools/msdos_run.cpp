@@ -8,7 +8,7 @@
 // --state FOLDER loads a saved state (tools/msdos_states.h) instead of starting
 // the machine from a disk; the other options are then those of the state.
 // STEP, in their order: --save NAME, --load NAME (a state beside drive C:),
-// --expect TEXT, --type TEXT ({ENTER}, {F3}, {CTRL-ALT-DEL}),
+// --expect TEXT, --type TEXT ({ENTER}, {F3}, {CTRL-ALT-DEL}), --paste TEXT,
 // --screen LABEL, --change IMAGE (floppy A:), --wait MILLISECONDS, --finish
 // (the machine is switched off). --seconds is the patience of one step.
 // Exit code: 0 when every step came true, 4 when one did not, 3 when the
@@ -70,6 +70,7 @@ int main(int argc, char **argv)
         const char *value = argv[i];
         if (name == "--expect") steps.push_back({Step::Expect, value, {}});
         else if (name == "--type") steps.push_back({Step::Type, value, {}});
+        else if (name == "--paste") steps.push_back({Step::Paste, value, {}});
         else if (name == "--screen") steps.push_back({Step::Screen, value, {}});
         else if (name == "--wait") steps.push_back({Step::Wait, value, {}});
         else if (name == "--change") steps.push_back({Step::Change, value, disk(value, 'A', false, false)});

@@ -11,17 +11,17 @@
 int main(int argc, char **argv)
 {
     assert(argc == 2);
-    HostDosVm::Drive drive{'D', argv[1], false};
-    HostDosVm::Install(nullptr, &drive, 1);
+    HostDosVm::Install(nullptr, nullptr, 0);
     const auto *p = DosVm::Current();
     DosVm::Launch launch;
-    snprintf(launch.directory, sizeof launch.directory, "D:\\");
-    snprintf(launch.command, sizeof launch.command, "TONE.COM");
+    launch.boot_drive = launch.disks[0].letter = 'A';
+    launch.disks[0].read_only = true;
+    snprintf(launch.disks[0].path, sizeof launch.disks[0].path, "%s", argv[1]);
     char error[256]{};
     auto *session = p->Start(p->owner, launch, error, sizeof error);
     assert(session);
     std::this_thread::sleep_for(std::chrono::milliseconds(1400));
-    // The Windows consumer has not read anything. Turn the tone off in DOS,
+    // The consumer has not read anything. Turn the tone off in DOS,
     // but keep DOS running, so the latest sound is now silence.
     p->Key(p->owner, session, 13, 0x1c, false, true);
     p->Key(p->owner, session, 13, 0x1c, false, false);
