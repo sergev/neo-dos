@@ -4,8 +4,9 @@
 
 A batch file works on H: as people do, with EMM386 and without: large files
 there and back, FC, append, rename, wildcards, folders with XCOPY, a program
-started from H:, attributes and times; then the same with long names. The host
-looks at the folder afterwards.
+started from H:, attributes and times; then the same with long names, and the
+times a search for them gives, as DOSLFN gives them on C:. The host looks at
+the folder afterwards.
 Also: the program in the repository is what its source makes; the prompt
 leaves the processor of the host alone; no folder, no drive.
 
@@ -17,6 +18,7 @@ from pathlib import Path
 import random
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -80,6 +82,16 @@ DIR LONG > C:\LDIR.TXT
 C:
 COPY C:\LCD.TXT H:\LCD.TXT
 COPY C:\LDIR.TXT H:\LDIR.TXT
+MD C:\TIMES
+COPY H:\TIMES\*.* C:\TIMES
+CD \TIMES
+IF EXIST C:\TIMES.COM C:\TIMES > H:\TIMES.C
+H:
+CD \TIMES
+IF EXIST C:\TIMES.COM C:\TIMES > H:\TIMES.H
+CD \
+C:
+CD \
 DIR H:\ > C:\DIR.TXT
 COPY C:\DIR.TXT H:\DIR.TXT
 CLS
@@ -104,7 +116,10 @@ def main():
 
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor() as pool:
         folder = Path(folder)
-        disk = msdos_images.installed(folder, {'T.BAT': BATCH.replace('\n', '\r\n').encode('ascii')})
+        files = {'T.BAT': BATCH.replace('\n', '\r\n').encode('ascii')}
+        if shutil.which('nasm'):
+            files['TIMES.COM'] = msdos_images.nasm('dos_long_times_fixture.asm', folder)
+        disk, on_disk = msdos_images.installed(folder, files), set(files)
         big = random.Random(98).randbytes(3_000_001)
 
         def share(name, config=None):
@@ -113,7 +128,7 @@ def main():
                 subprocess.run(['cp', disk, image], check=True)
             if config:
                 msdos_images.add(image, {'CONFIG.SYS': config})
-            for path in ('tree/one/two', 'tree/empty', 'dead'):
+            for path in ('tree/one/two', 'tree/empty', 'dead', 'times'):
                 (shared / path).mkdir(parents=True)
             for path, text in {'append.txt': 'first\r\n', 'old.txt': 'old', 'x1.aaa': '1', 'x2.aaa': '2', 'locked.txt': 'locked',
                                'tree/one/two/deep.txt': 'deep', 'tree/top.txt': 'top', 'A long name.txt': 'long',
@@ -121,6 +136,9 @@ def main():
                 (shared / path).write_text(text, newline='')
             (shared / 'big.bin').write_bytes(big)
             os.utime(shared / 'tree/top.txt', (900000000, 900000000))
+            for number, changed in enumerate((900000000, 1000000000), 1):
+                (shared / f'times/time{number}.txt').write_text('time')
+                os.utime(shared / f'times/time{number}.txt', (changed, changed))
             output, _ = run('--disk', image, '--share', shared, '--expect', PROMPT, '--type', 'c:\\t{ENTER}', '--expect', 'BATCH DONE')
             files = {path.name.upper(): path for path in shared.iterdir()}
 
@@ -150,6 +168,14 @@ def main():
             assert long['New Folder/A longer copy.txt'].read_text().split() == ['made', 'more']
             assert long['Renamed too.txt'].read_text() == long['New Folder/Moved here.txt'].read_text() == 'long'
             assert text('LCD.TXT').strip() == 'H:\\LONG\\New Folder', text('LCD.TXT')
+            if 'TIMES.COM' in on_disk:
+                def dos_time(seconds):
+                    t = time.localtime(seconds)
+                    return (t.tm_year - 1980) << 25 | t.tm_mon << 21 | t.tm_mday << 16 | t.tm_hour << 11 | t.tm_min << 5 | t.tm_sec // 2
+                first, second = dos_time(900000000), dos_time(1000000000)
+                want = struct.pack('<8I', 0, first, 0, second, first, 0, second, 0)
+                assert files['TIMES.C'].read_bytes() == want, 'DOSLFN gives other times: ' + files['TIMES.C'].read_bytes().hex(' ', 4)
+                assert files['TIMES.H'].read_bytes() == want, 'times of H: ' + files['TIMES.H'].read_bytes().hex(' ', 4)
             today = time.strftime('%m[/-]%d[/-]%Y')
             assert re.search(rf'RENAME~1 TXT +4 +{today} .*Renamed too\.txt', text('LDIR.TXT')), text('LDIR.TXT')
             assert re.search(r'^\.\. +<DIR> .* \.\.\s*$', text('LDIR.TXT'), re.M), text('LDIR.TXT')

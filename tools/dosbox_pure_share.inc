@@ -444,11 +444,11 @@ static struct NeoShare
 		{
 			const NeoDbpEntry& e = search.found[search.next++];
 			if ((e.attributes & ~search.allowed & 0x16) || (search.required & ~e.attributes & 0x3F)) continue;
-			// Times as DOSLFN gives them whatever SI asks for: DOS's date and
-			// time in the high half. Its own function 71A7h, which programs
-			// convert them with, takes no others.
+			// Times as DOSLFN gives them: DOS's date and time, in the low half
+			// for SI=1, else in the high half. Its own function 71A7h, which
+			// programs convert the latter with, takes no others.
 			LfnFindData(at, e, true);
-			for (int i = 0; i != 3; i++) { mem_writed(at + 8 + i * 8, mem_readd(at + 4 + i * 8)); mem_writed(at + 4 + i * 8, 0); }
+			if (reg_si != 1) for (int i = 0; i != 3; i++) { mem_writed(at + 8 + i * 8, mem_readd(at + 4 + i * 8)); mem_writed(at + 4 + i * 8, 0); }
 			reg_cx = 0;
 			return true;
 		}
