@@ -159,7 +159,7 @@ def build_dos_tool(source='msdos_run.cpp', name='msdos-run', *, sanitized=False,
 
 
 def build_dos_host(*, sanitized=False):
-    """build/native-app/neo98-dos, the window of MS-DOS (tools/neo98_dos.cpp)."""
+    """build/native-app/neo-dos, the window of MS-DOS (tools/neo_dos.cpp)."""
     cflags = subprocess.check_output(['sdl2-config', '--cflags'], text=True).split()
     libs = subprocess.check_output(['sdl2-config', '--libs'], text=True).split()
     extra = ()
@@ -167,7 +167,7 @@ def build_dos_host(*, sanitized=False):
         extra = ('msdos_menu_mac.mm', 'msdos_dialogs_mac.mm')
         cflags += ['-fobjc-arc']
         libs += ['-framework', 'AppKit', '-framework', 'UniformTypeIdentifiers']
-    return build_dos_tool('neo98_dos.cpp', 'neo98-dos-sanitized' if sanitized else 'neo98-dos', sanitized=sanitized,
+    return build_dos_tool('neo_dos.cpp', 'neo-dos-sanitized' if sanitized else 'neo-dos', sanitized=sanitized,
                           extra=extra, compile_flags=cflags, link_flags=libs)
 
 

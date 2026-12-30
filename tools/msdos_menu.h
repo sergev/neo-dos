@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The menu bar of the MS-DOS window (tools/neo98_dos.cpp). On the Mac it is
+// The menu bar of the MS-DOS window (tools/neo_dos.cpp). On the Mac it is
 // the menu bar of the system (tools/msdos_menu_mac.mm); elsewhere there is
 // none yet, and the keys of the window do the same (docs/MSDOS.md). The menu
 // only queues what was chosen; the main loop takes it from there.

@@ -21,9 +21,9 @@ namespace
 using MsdosMenu::Action;
 
 const char usage[] =
-    "neo98-dos [--disk IMAGE] [--disk-read-only IMAGE] [--floppy IMAGE]... [--cdrom IMAGE] [--share FOLDER | --no-share]\n"
+    "neo-dos [--disk IMAGE] [--disk-read-only IMAGE] [--floppy IMAGE]... [--cdrom IMAGE] [--share FOLDER | --no-share]\n"
     "          [--boot A|C] [--memory MB] [--machine NAME=VALUE]... [--scale N] [--no-network] [--fullscreen] [--verbose]\n"
-    "neo98-dos --state FOLDER\n"
+    "neo-dos --state FOLDER\n"
     "Drive H: is the home folder, unless --share names another one.\n"
     "The packaged app without --disk starts its installed disk; the first start downloads the installation CD\n"
     "and installs it. --setup IMAGE installs from an image of the CD instead, or twice from the two installation disks.\n";

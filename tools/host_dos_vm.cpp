@@ -169,7 +169,7 @@ bool LoadDosCore(unsigned slot, Core &core, char *error, unsigned capacity)
     if (!library || !*library) library = packaged.empty() ? NEO98_DOSBOX_CORE : packaged.c_str();
     const char *temporary = getenv("TMPDIR");
     char copy[1024];
-    snprintf(copy, sizeof copy, "%s/neo98-dos-core-%d-%u.dylib", temporary && *temporary ? temporary : "/tmp", (int)getpid(), slot);
+    snprintf(copy, sizeof copy, "%s/neo-dos-core-%d-%u.dylib", temporary && *temporary ? temporary : "/tmp", (int)getpid(), slot);
     for (char *p = copy; *p; ++p)
         if (p[0] == '/' && p[1] == '/') memmove(p, p + 1, strlen(p));
     unlink(copy);

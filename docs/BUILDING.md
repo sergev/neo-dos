@@ -23,7 +23,7 @@ export NEO98_LLVM_BIN=/usr/lib/llvm-18/bin
 ## Building and running
 
 ```sh
-python3 neo.py build                                          # build/native-app/neo98-dos
+python3 neo.py build                                          # build/native-app/neo-dos
 python3 neo.py setup                                          # MS-DOS 7.1 into build/msdos71
 python3 neo.py run
 ```

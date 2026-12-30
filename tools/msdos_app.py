@@ -7,7 +7,7 @@ build/Neo-DOS.AppDir with its archive and, with --appimage, its AppImage.
 
 The package starts on a computer without this checkout, Homebrew or Python:
 
-    the window and msdos-run       tools/neo98_dos.cpp, tools/msdos_run.cpp
+    the window and msdos-run       tools/neo_dos.cpp, tools/msdos_run.cpp
     libdosbox-pure, SDL            the machine and the window library
     setup/tools/                   tools/setup_msdos.py and what it reads
     toolkit/                       mtools and Python for the setup
@@ -35,7 +35,7 @@ import mac_app    # noqa: E402
 BUILD = ROOT / 'build'
 IDENTIFIER = 'at.andreas-horvath.neo98.dos'
 SETUP_FILES = ('setup_msdos.py', 'msdos_download.py', 'msdos_images.py', 'dos_guest/neoshare.com')
-PROGRAMS = ('neo98-dos', 'msdos-run')
+PROGRAMS = ('neo-dos', 'msdos-run')
 DESCRIPTION = 'MS-DOS 7.1 in a window'
 # The prompt on a black screen, the letters on the grid of mac_app.DIGITS.
 LETTERS = {'C': ('.####', '#....', '#....', '#....', '#....', '#....', '.####'),
@@ -107,7 +107,7 @@ def info_plist(version, revision, minimum):
     folders = 'Neo-DOS shows MS-DOS the folder you share with it, and reads the disk images you choose.'
     return {
         'CFBundleName': 'Neo-DOS', 'CFBundleDisplayName': 'Neo-DOS', 'CFBundleIdentifier': IDENTIFIER,
-        'CFBundleExecutable': 'neo98-dos', 'CFBundlePackageType': 'APPL', 'CFBundleInfoDictionaryVersion': '6.0',
+        'CFBundleExecutable': 'neo-dos', 'CFBundlePackageType': 'APPL', 'CFBundleInfoDictionaryVersion': '6.0',
         'CFBundleShortVersionString': version, 'CFBundleVersion': revision, 'CFBundleIconFile': 'Neo98',
         'CFBundleDevelopmentRegion': 'en', 'LSMinimumSystemVersion': minimum,
         'LSApplicationCategoryType': 'public.app-category.utilities', 'NSHighResolutionCapable': True,
@@ -127,7 +127,7 @@ def sign(path, program=False):
     identity = mac_app.signing_identity()
     options = [] if identity == '-' else ['--options', 'runtime', '--timestamp']
     if program:
-        options += ['--entitlements', str(ROOT / 'tools/neo98_dos.entitlements')]
+        options += ['--entitlements', str(ROOT / 'tools/neo_dos.entitlements')]
     result = subprocess.run(['codesign', '--force', '--sign', identity, *options, str(path)], capture_output=True, text=True)
     if result.returncode:
         raise RuntimeError(f'codesign {path}: {result.stderr.strip()}')
@@ -217,7 +217,7 @@ def build_linux(build=True, image=False, target=BUILD / 'Neo-DOS.AppDir'):
     shutil.copytree(toolkit(), libraries / 'toolkit', symlinks=True)
     launcher = staging / 'AppRun'
     launcher.write_text('#!/bin/sh\nset -eu\nbundle=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\n'
-                        'exec "$bundle/usr/bin/neo98-dos" "$@"\n')
+                        'exec "$bundle/usr/bin/neo-dos" "$@"\n')
     launcher.chmod(0o755)
     squares = ''.join(f'M{x:g} {y:g}h{w:g}v{h:g}h{-w:g}z' for x, y, w, h in marks(49, 105, 5.5))
     (staging / 'neo-dos.svg').write_text(SVG.format(squares))

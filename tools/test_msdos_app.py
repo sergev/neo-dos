@@ -47,7 +47,7 @@ def main():
         built.rename(app)
         problems = check(app)
         assert not problems, problems
-        program = app / ('Contents/MacOS/neo98-dos' if MAC else 'AppRun')
+        program = app / ('Contents/MacOS/neo-dos' if MAC else 'AppRun')
         foreign = [path for path in app.rglob('*') if path.suffix.lower() in ('.img', '.pak', '.sys', '.exe', '.com')
                    and path.name != 'neoshare.com']
         assert not foreign, foreign

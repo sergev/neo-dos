@@ -30,7 +30,7 @@ The disk, its saved states, the downloaded image and the choice of the shared fo
 Deleting `c.img` there, with everything on it, makes the next start install again,
 without another download.
 The options above work with the app too, after
-`Neo-DOS.app/Contents/MacOS/neo98-dos` or `AppRun`, and
+`Neo-DOS.app/Contents/MacOS/neo-dos` or `AppRun`, and
 `--setup dos71cd.iso` installs from your own image.
 
 On Linux the dialogs for files need `zenity` or `kdialog`. The app is signed
@@ -151,7 +151,7 @@ speed give DOSBox Pure's number of it: `--machine cycles=7800` is a 386 of
 
 | File | What's in it |
 | --- | --- |
-| `tools/neo98_dos.cpp`, `tools/msdos_menu*` | The window, keyboard, mouse, sound and the Mac's menu bar |
+| `tools/neo_dos.cpp`, `tools/msdos_menu*` | The window, keyboard, mouse, sound and the Mac's menu bar |
 | `src/dos_vm.h`, `tools/host_dos_vm.cpp` | The machine as the host sees it; `Launch::boot_drive` starts it from a disk |
 | `tools/dosbox_pure_boot.inc` | The core's side: disks, IDE controllers, restart and power off |
 | `tools/msdos_run.cpp`, `tools/msdos_script.h` | The machine without a window, for the setup and the tests |

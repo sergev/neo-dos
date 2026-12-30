@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The window of MS-DOS, tools/neo98_dos.cpp, without a screen.
+"""The window of MS-DOS, tools/neo_dos.cpp, without a screen.
 
 The steps of a script go through the events of SDL, as those of a person do
 (NEO98_DOS_SCRIPT). First the boot sector of tools/test_msdos_boot.py: a key,

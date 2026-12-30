@@ -8,7 +8,7 @@ MS-DOS with the host.
 ```text
  neo.py run / Neo-DOS.app             neo.py setup / first start of the app
           |                                          |
- window: tools/neo98_dos.cpp          tools/setup_msdos.py
+ window: tools/neo_dos.cpp          tools/setup_msdos.py
           |                                          |
           |                           no window: tools/msdos_run.cpp
           |                                          |
@@ -48,7 +48,7 @@ and up to four hard disks.
 
 ## The window
 
-`tools/neo98_dos.cpp` shows the picture, plays the sound and passes on keyboard
+`tools/neo_dos.cpp` shows the picture, plays the sound and passes on keyboard
 and mouse, all with SDL. The menu bar and the dialogs of the Mac are in
 `tools/msdos_menu_mac.mm` and `tools/msdos_dialogs_mac.mm`. Linux has the keys
 instead of a menu, and `zenity` or `kdialog` for its dialogs.

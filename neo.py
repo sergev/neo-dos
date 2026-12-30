@@ -468,7 +468,7 @@ def dos_arguments(parser):
 
 
 def dos_command(args):
-    binary = ROOT / "build/native-app/neo98-dos"
+    binary = ROOT / "build/native-app/neo-dos"
     if not args.no_build:
         subprocess.run([str(analysis_python()), "-c", "from tools.native_app import build_dos_host; build_dos_host()"],
                        cwd=ROOT, check=True)

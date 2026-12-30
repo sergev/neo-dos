@@ -15,7 +15,7 @@ Everything is built by Python, through `neo.py`. The top-level `CMakeLists.txt` 
 ```sh
 python3 neo.py setup                                # MS-DOS 7.1 into build/msdos71/c.img; --iso for an own image
 python3 neo.py run                                  # start it (the default command); options in docs/MSDOS.md
-python3 neo.py build                                # only build build/native-app/neo98-dos
+python3 neo.py build                                # only build build/native-app/neo-dos
 python3 neo.py dos-app                              # build/Neo-DOS.app (Linux: build/Neo-DOS.AppDir and a .tar.gz)
 
 python3 tools/test_public.py --only msdos           # the MS-DOS tests
@@ -43,7 +43,7 @@ git config core.hooksPath .githooks                 # once per checkout: release
 
 - **The machine** is seen only through `src/dos_vm.h`. `tools/host_dos_vm.cpp` implements it over the libretro API of DOSBox Pure. `Launch::boot_drive` starts it from a disk; without it, it is a DOS box of the Windows part, on the DOS of DOSBox. Changes to the shared files have to hold for both while the Windows code exists.
 - **DOSBox Pure** is patched, not forked. `tools/build_dosbox_pure.py` applies the patches to a copy of the pinned source; larger additions are in `tools/dosbox_pure_*.inc`. Never edit `third_party/`. A new `.inc` file needs an entry in `EXTRA` and `INCLUDED_BY` there.
-- **The window** is `tools/neo98_dos.cpp`, with `tools/msdos_menu*` and `tools/msdos_dialogs*`.
+- **The window** is `tools/neo_dos.cpp`, with `tools/msdos_menu*` and `tools/msdos_dialogs*`.
 - **The shared folder** has a guest side, `tools/dos_guest/neoshare.asm`, and a host side, `tools/msdos_share.h`. After changing the `.asm`, rebuild `neoshare.com` beside it; `test_msdos_share.py` compares the two.
 - **Saved states** (`tools/msdos_states.h`) hold the machine and its disks together. A change of the emulated machine makes older states unloadable.
 - `DOS_SOURCES` in `tools/native_app.py` lists the only files of `src/` that the MS-DOS program compiles. A new source file for it goes there, not into `sources`.
