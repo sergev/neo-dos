@@ -42,6 +42,9 @@ effect any more: `NEO98_LLVM_BIN` is `NEODOS_LLVM_BIN`, `NEO98_DOS_HOME` is
 `NEODOS_NET`, `NEO98_SIGN_IDENTITY` is `NEODOS_SIGN_IDENTITY`. The options
 `neo98_modem` and `neo98_network_card` are `modem` and `network_card`.
 
+`make`, `make test`, `make app`, `make install` and `make clean` are short forms;
+the `Makefile` says what each does.
+
 ## The app
 
 ```sh
