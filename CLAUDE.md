@@ -14,7 +14,7 @@ Everything is built by Python, through `build.py`. The programs themselves, also
 
 ```sh
 python3 build.py                                    # build/native-app/neo-dos and msdos-setup (the default command)
-build/native-app/msdos-setup                        # MS-DOS 7.1 into build/msdos71/c.vhd; takes an own image as argument
+build/native-app/msdos-setup                        # MS-DOS 7.1 into ~/.msdos/c.vhd; takes an own image as argument
 build/native-app/neo-dos                            # start it; options in docs/MSDOS.md
 python3 build.py app                                # build/Neo-DOS.app (Linux: build/Neo-DOS.AppDir and a .tar.gz)
 

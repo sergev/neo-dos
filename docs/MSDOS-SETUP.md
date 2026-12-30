@@ -14,7 +14,7 @@ cd build/native-app
 ./msdos-setup disk1.img disk2.img      # from the two installation disks, in any order
 ```
 
-The result is `build/msdos71/c.vhd`, a FAT32 disk of 2 GB that takes a few
+The result is `~/.msdos/c.vhd`, a FAT32 disk of 2 GB that takes a few
 megabytes on the host until it fills. Your own images are only read. An
 installed disk is replaced only with `--reset`, and every file on it is lost.
 `--folder` names another folder for it.
@@ -42,9 +42,8 @@ anew beside it, and `neo-dos --disk c.img` still starts the old one.
 `tools/msdos_download.h` gets the CD from
 [WinWorld](https://winworldpc.com/download/40c2bd6b-6618-c39a-11c3-a4e284a2c3a5).
 It tries the mirrors on that page one after the other and takes only the archive
-with the pinned SHA-256. The image stays as `dos71cd.iso` in the folder
-`images` of the app's data: `~/Library/Application Support/Neo-DOS`, on
-Linux `~/.local/share/neo-dos`. The app and every checkout use it from there,
+with the pinned SHA-256. The image stays as `dos71cd.iso` in
+`~/.msdos/images`. The app and every checkout use it from there,
 so the site is asked only once; a missing or damaged image is downloaded again.
 
 When no mirror sends the archive, the app says why and asks for your image.
@@ -79,7 +78,7 @@ its questions:
    4.99.08 and 4.99.09 is unfinished and switched off: it says "Can't find the
    file" for every file. Version 4.05 shows long file names in their short form.
 5. It starts MS-DOS from the new disk and switches it off again. Only a disk
-   that passed this takes its place in `build/msdos71`.
+   that passed this takes its place in `~/.msdos`.
 
 Differences from the installer's defaults:
 

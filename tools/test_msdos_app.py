@@ -70,7 +70,7 @@ def main():
             return output
 
         def data(home):
-            return home / ('Library/Application Support/Neo-DOS' if MAC else '.local/share/neo-dos')
+            return home / '.msdos'
 
         # No download, and nobody is there who could choose the disks.
         assert 'cannot be downloaded from 127.0.0.1' in start(folder / 'nobody', [])

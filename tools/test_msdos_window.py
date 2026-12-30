@@ -101,6 +101,12 @@ def main():
         folder = Path(folder)
         environment['HOME'] = str(folder)  # drive H:, not the folder of the person
         environment['NEODOS_HOME'] = str(folder / 'app')  # nor the installed disk
+        person = folder / 'person'  # without NEODOS_HOME the disk is ~/.msdos/c.vhd
+        (person / '.msdos').mkdir(parents=True)
+        (person / '.msdos/c.vhd').touch()
+        result = subprocess.run([str(host), '--setup', 'any.iso'], capture_output=True, text=True, timeout=60,
+                                env={**{key: value for key, value in environment.items() if key != 'NEODOS_HOME'}, 'HOME': str(person)})
+        assert result.returncode == 1 and f'installed already, in {person}/.msdos/c.vhd' in result.stderr, result.stderr
         disk = floppy(folder / 'own.img')
         space = typed(' ')
         jobs = [pool.submit(run, folder, 'own', [f'expect {HELLO}', *space, 'wait 1000', f'expect {HELLO}', *space, 'wait 20000'],

@@ -23,7 +23,7 @@ export NEODOS_LLVM_BIN=/usr/lib/llvm-18/bin
 
 ```sh
 python3 build.py                 # build/native-app/neo-dos and msdos-setup
-build/native-app/msdos-setup     # MS-DOS 7.1 into build/msdos71; neo-dos also does it at its first start
+build/native-app/msdos-setup     # MS-DOS 7.1 into ~/.msdos; neo-dos also does it at its first start
 build/native-app/neo-dos
 ```
 
@@ -33,7 +33,7 @@ and none of its packages.
 
 Python only builds, packages and tests; the two programs do not need it.
 [MSDOS-SETUP.md](MSDOS-SETUP.md) describes the setup and [MSDOS.md](MSDOS.md) the
-options of `neo-dos`. `NEODOS_HOME` names another folder than `build/msdos71`
+options of `neo-dos`. `NEODOS_HOME` names another folder than `~/.msdos`
 for the installed disk, its states and the downloaded images.
 
 The variables began with `NEO98_` until December 2026. The old names have no

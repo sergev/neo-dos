@@ -27,7 +27,7 @@ in a few seconds; the package itself contains nothing of MS-DOS. When the
 download fails, it asks for an image of the CD, or of the two installation disks.
 
 The disk, its saved states, the downloaded image and the choice of the shared folder are in
-`~/Library/Application Support/Neo-DOS`, on Linux in `~/.local/share/neo-dos`.
+`~/.msdos`, which the app and the programs built in a checkout have in common.
 Deleting `c.vhd` there, with everything on it, makes the next start install again,
 without another download.
 The options above work with the app too, after

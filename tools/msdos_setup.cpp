@@ -6,7 +6,7 @@
 //   msdos-setup disk1.img disk2.img
 //
 // Without an image it downloads the CD (tools/msdos_download.h) and keeps it in
-// the folder of the app, for the next setup. The two installation disks have the
+// ~/.msdos/images, for the next setup. The two installation disks have the
 // same MS-DOS. Volkov Commander is a download of its own; the setup goes on
 // without it.
 //

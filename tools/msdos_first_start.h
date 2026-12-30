@@ -26,17 +26,12 @@ namespace MsdosApp
 {
 inline bool Exists(const std::string &path) { return access(path.c_str(), F_OK) == 0; }
 
-// Where the packaged app has its data. The downloaded images are always there.
+// Where the disk, its states, the settings and the downloaded images are, for the
+// packaged app and for a program built in a checkout alike.
 inline std::string DataFolder()
 {
     const char *home = getenv("HOME"), *chosen = getenv("NEODOS_HOME");
-    if (chosen && *chosen) return chosen;
-#ifdef __APPLE__
-    return std::string(home ? home : "") + "/Library/Application Support/Neo-DOS";
-#else
-    const char *data = getenv("XDG_DATA_HOME");
-    return (data && *data ? std::string(data) : std::string(home ? home : "") + "/.local/share") + "/neo-dos";
-#endif
+    return chosen && *chosen ? chosen : std::string(home ? home : "") + "/.msdos";
 }
 
 struct Package
@@ -62,10 +57,8 @@ inline Package Find()
 #endif
     std::string folder = real;
     folder.erase(folder.rfind('/'));
-    const char *chosen = getenv("NEODOS_HOME");
-    if (Exists(folder + packaged) || (chosen && *chosen && Exists(folder + built))) package.home = DataFolder();
-    else if (Exists(folder + built)) package.home = folder.substr(0, folder.rfind('/')) + "/msdos71";
-    else return package;
+    if (!Exists(folder + packaged) && !Exists(folder + built)) return package;
+    package.home = DataFolder();
     package.setup = folder + "/msdos-setup";
     return package;
 }
