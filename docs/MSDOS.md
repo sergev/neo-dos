@@ -7,7 +7,7 @@ disk image. [MSDOS-SETUP.md](MSDOS-SETUP.md) says how to make that image.
 python3 neo.py run                                  # the installed disk
 python3 neo.py run --floppy game1.img --floppy game2.img
 python3 neo.py run --cdrom game.iso
-python3 neo.py run --share ~/dosfiles               # this folder is drive H:
+python3 neo.py run --share ~/dosfiles               # drive H: is this folder, not your home
 python3 neo.py run --state latest                   # go on from the last saved state
 python3 neo.py run --boot a --floppy disk1.img --floppy disk2.img   # the original installer
 ```
@@ -61,9 +61,11 @@ the window.
 
 ## The shared folder
 
-With `--share FOLDER`, or Share a Folder in the menu Disks, a folder of the host
-is drive H: in MS-DOS, from its next start on. The app remembers the folder. Both sides see
-each other's changes at once. `NEOSHARE.COM`, which the setup puts into
+Your home folder is drive H: in MS-DOS. MS-DOS programs can change and delete
+what is in it, as any other program can; `--share FOLDER`, or Share a Folder in
+the menu Disks, gives them another folder instead, and `--no-share` or Stop
+Sharing none. The menu takes effect at the next start of MS-DOS, and the app
+remembers it. Both sides see each other's changes at once. `NEOSHARE.COM`, which the setup puts into
 `AUTOEXEC.BAT`, makes the drive; `NEOSHARE X:` takes another letter. It also
 halts the processor while MS-DOS only waits for a key, so that a machine at its
 prompt costs the host next to nothing.

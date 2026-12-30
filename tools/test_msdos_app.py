@@ -6,7 +6,8 @@ The package is moved to another folder and starts with an empty home and a
 PATH of the system alone. It must hold no path of this machine and nothing of
 MS-DOS. With the installation disks: a wrong image is refused, a setup that is
 stopped leaves nothing behind, the first start installs from the disks in the
-wrong order, the next ones start that disk, and a shared folder is remembered.
+wrong order, the next ones start that disk, drive H: is the home
+folder, and another shared folder or none is remembered.
 Nothing is downloaded: the site does not answer here. With dos71cd.iso beside the
 disks, it is taken as an earlier download and given as an image.
 
@@ -98,15 +99,22 @@ def main():
                 home, shared = folder / 'home', folder / 'my files'
                 shared.mkdir()
                 (shared / 'HELLO.TXT').write_text('from the host\r\n')
+                home.mkdir()
+                (home / 'HOME.TXT').write_text('from my home\r\n')
+                at_home = [*typed('cls\ntype h:home.txt\n'), 'expect from my home', 'quit', 'wait 20000']
                 prompt = 'expect Now you are in MS-DOS 7.10 prompt'
-                start(home, [prompt, *typed('cls\nver\n'), 'expect Version 7.10', 'quit', 'wait 20000'], '--setup', second, '--setup', first)
+                start(home, [prompt, *typed('cls\nver\n'), 'expect Version 7.10', *at_home], '--setup', second, '--setup', first)
                 assert (data(home) / 'c.img').is_file()
                 assert 'installed already' in start(home, [], '--setup', first, code=1)
+                start(home, [prompt, *at_home])
+                start(home, [prompt, *typed('cls\ndir h:\n'), 'expect Invalid drive', 'quit', 'wait 20000'], '--no-share')
                 start(home, [prompt, f'share {shared}', 'wait 500', prompt, *typed('cls\ntype h:hello.txt\n'),
                              'expect from the host', 'quit', 'wait 20000'])
                 start(home, [prompt, *typed('cls\ntype h:hello.txt\n'), 'expect from the host', 'quit', 'wait 20000'])
                 shutil.rmtree(shared)
-                assert 'is not there' in start(home, [prompt, 'quit', 'wait 20000'])
+                assert 'is not there' in start(home, [prompt, *at_home])
+                start(home, [prompt, 'share ', 'wait 500', prompt, *typed('cls\ndir h:\n'), 'expect Invalid drive', 'quit', 'wait 20000'])
+                start(home, [prompt, *typed('cls\ndir h:\n'), 'expect Invalid drive', 'quit', 'wait 20000'])
 
             def downloaded():
                 home = folder / 'downloaded'

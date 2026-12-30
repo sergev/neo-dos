@@ -184,7 +184,7 @@ answer it asks for an image of the CD, or of the two installation disks, with
 zenity or kdialog. Without a desktop dialog: ./AppRun --setup dos71cd.iso
 
 The disk is ~/.local/share/neo-dos/c.img, its saved states are beside it.
-Ctrl+Alt+H shares a folder as drive H:, Ctrl+Alt+O inserts a floppy disk,
+Drive H: is your home folder; Ctrl+Alt+H chooses another one, Ctrl+Alt+O inserts a floppy disk,
 Ctrl+Alt+S and L save and load a state, Ctrl+Alt+Enter is full screen.
 ./AppRun --help lists the options.
 

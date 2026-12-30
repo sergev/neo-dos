@@ -458,7 +458,8 @@ def dos_arguments(parser):
     parser.add_argument("--memory", type=int, metavar="MB", help="run: memory of the machine, default 32")
     parser.add_argument("--machine", action="append", default=[], metavar="NAME=VALUE",
                         help="run: option of DOSBox Pure without its prefix, as in cycles=max or sblaster_type=sbpro2")
-    parser.add_argument("--share", metavar="FOLDER", help="run: folder of this computer MS-DOS sees as drive H:")
+    parser.add_argument("--share", metavar="FOLDER", help="run: folder of this computer MS-DOS sees as drive H:, default the home folder")
+    parser.add_argument("--no-share", action="store_true", help="run: no drive H:")
     parser.add_argument("--state", metavar="NAME", help="run: begin with a saved state of the installed disk, or 'latest'")
     parser.add_argument("--no-network", action="store_true", help="run: a machine without the NE2000 network card")
     parser.add_argument("--fullscreen", action="store_true", help="run: start in full screen")
@@ -496,7 +497,8 @@ def dos_command(args):
                           ("--share", args.share)):
         if value:
             command += [option, str(value)]
-    return subprocess.call(command + (["--fullscreen"] if args.fullscreen else []) + (["--no-network"] if args.no_network else []))
+    return subprocess.call(command + (["--fullscreen"] if args.fullscreen else []) + (["--no-network"] if args.no_network else [])
+                           + (["--no-share"] if args.no_share else []))
 
 
 def main():

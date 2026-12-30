@@ -21,8 +21,8 @@ at the `C:\>` prompt as soon as the window opens.
 - **A setup without questions.** It makes the installer's "Full installation".
 - **A file manager.** Volkov Commander from the add-ons of the CD is in `C:\VC`;
   type `VC`.
-- **A shared folder.** Any folder of your computer is drive H: in MS-DOS, and
-  both sides see each other's changes at once.
+- **A shared folder.** Your home folder is drive H: in MS-DOS, or any other
+  folder you choose, and both sides see each other's changes at once.
 - **Saved states.** Save the whole machine in the middle of a game or of a
   command line, and go on from there later. The disk goes back together with
   the memory.
@@ -78,7 +78,7 @@ says what the setup does.
 
 ```sh
 python3 neo.py run                                   # the installed disk
-python3 neo.py run --share ~/dosfiles                # this folder is drive H:
+python3 neo.py run --share ~/dosfiles                # drive H: is this folder, not your home
 python3 neo.py run --floppy disk1.img --floppy disk2.img
 python3 neo.py run --cdrom game.iso
 python3 neo.py run --state latest                    # go on from the last saved state

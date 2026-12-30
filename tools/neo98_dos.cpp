@@ -21,9 +21,10 @@ namespace
 using MsdosMenu::Action;
 
 const char usage[] =
-    "neo98-dos [--disk IMAGE] [--disk-read-only IMAGE] [--floppy IMAGE]... [--cdrom IMAGE] [--share FOLDER]\n"
+    "neo98-dos [--disk IMAGE] [--disk-read-only IMAGE] [--floppy IMAGE]... [--cdrom IMAGE] [--share FOLDER | --no-share]\n"
     "          [--boot A|C] [--memory MB] [--machine NAME=VALUE]... [--scale N] [--no-network] [--fullscreen] [--verbose]\n"
     "neo98-dos --state FOLDER\n"
+    "Drive H: is the home folder, unless --share names another one.\n"
     "The packaged app without --disk starts its installed disk; the first start downloads the installation CD\n"
     "and installs it. --setup IMAGE installs from an image of the CD instead, or twice from the two installation disks.\n";
 
@@ -788,7 +789,7 @@ int main(int argc, char **argv)
     std::string cdrom;
     unsigned disks = 2; // the floppy and the CD-ROM drive come first, also empty
     char next = 'C';
-    bool network = true;
+    bool network = true, sharing = true;
     const auto package = window.package = MsdosApp::Find();
     for (int i = 1; i < argc; ++i)
     {
@@ -796,6 +797,7 @@ int main(int argc, char **argv)
         if (name == "--fullscreen") window.fullscreen = true;
         else if (name == "--verbose") verbose = true;
         else if (name == "--no-network") network = false;
+        else if (name == "--no-share") sharing = false;
         else if (++i >= argc)
         {
             fprintf(stderr, "%s", usage);
@@ -851,13 +853,17 @@ int main(int argc, char **argv)
             if (window.state == "latest" && !states.empty()) window.state = states.front();
             window.state = package.home + "/states/" + window.state;
         }
-        const std::string share = MsdosApp::SharedFolder(package);
-        if (!launch.share[0] && !share.empty())
+    }
+    if (sharing && !launch.share[0])
+    {
+        std::string share = MsdosApp::HomeFolder(), chosen;
+        if (package.Found() && MsdosApp::SharedFolder(package, chosen))
         {
             // A folder that is gone, perhaps with its disk, must not keep MS-DOS from starting.
-            if (access(share.c_str(), R_OK | X_OK)) window.warning = "The folder " + share + " is not there. MS-DOS starts without drive H:.";
-            else snprintf(launch.share, sizeof launch.share, "%s", share.c_str());
+            if (chosen.empty() || MsdosApp::Readable(chosen)) share = chosen;
+            else window.warning = "The folder " + chosen + " is not there. Drive H: is your home folder until it is back.";
         }
+        if (share.size() < sizeof launch.share) snprintf(launch.share, sizeof launch.share, "%s", share.c_str());
     }
     if (network)
     {

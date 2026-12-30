@@ -82,13 +82,25 @@ inline bool IsCd(const std::string &path)
     return file.seekg(32768) && file.read(mark, sizeof mark) && !memcmp(mark, "\1CD001", sizeof mark);
 }
 
-// The file `settings`: one line, share=FOLDER.
-inline std::string SharedFolder(const Package &package)
+inline bool Readable(const std::string &folder) { return !folder.empty() && access(folder.c_str(), R_OK | X_OK) == 0; }
+// What drive H: is unless the person says otherwise; empty when it cannot be read.
+inline std::string HomeFolder()
+{
+    const char *home = getenv("HOME");
+    return home && Readable(home) ? home : "";
+}
+// The file `settings`: one line, share=FOLDER, with no folder after Stop
+// Sharing. False when the person has chosen neither.
+inline bool SharedFolder(const Package &package, std::string &folder)
 {
     std::ifstream file(package.home + "/settings");
     for (std::string line; std::getline(file, line);)
-        if (line.rfind("share=", 0) == 0) return line.substr(6);
-    return "";
+        if (line.rfind("share=", 0) == 0)
+        {
+            folder = line.substr(6);
+            return true;
+        }
+    return false;
 }
 inline bool RememberSharedFolder(const Package &package, const std::string &folder)
 {
