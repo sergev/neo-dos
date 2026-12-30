@@ -8,6 +8,8 @@
 #
 # make app      -- same as make all; the package is build/Neo-DOS.app, on Linux build/Neo-DOS.AppDir
 #
+# make pkg      -- on macOS: build/Neo-DOS.pkg, which installs the app with the Installer
+#
 # make install  -- install Neo-DOS.app to /Applications, on Linux the programs to /usr/local
 #
 # make clean    -- remove build files; the installed MS-DOS in ~/.msdos stays
@@ -16,7 +18,7 @@ PYTHON       = python3
 PREFIX       = /usr/local
 APPLICATIONS = /Applications
 
-.PHONY: all run test app install clean
+.PHONY: all run test app pkg install clean
 
 all: app
 
@@ -29,6 +31,9 @@ test:
 
 app:
 	$(PYTHON) build.py app
+
+pkg:
+	$(PYTHON) build.py app --pkg
 
 install: app
 ifeq ($(shell uname -s),Darwin)

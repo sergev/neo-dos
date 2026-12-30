@@ -38,6 +38,14 @@ The options above work with the app too, after
 On Linux the dialogs for files need `zenity` or `kdialog`. The app is signed
 ad hoc and does not update itself.
 
+On the Mac `make pkg` makes an installer of the app, `build/Neo-DOS.pkg`. Open it
+to install Neo-DOS into `/Applications`; it asks for the password of an
+administrator and replaces an older Neo-DOS there. It is not signed, so macOS
+blocks a copy that was downloaded: after the first attempt, allow it in System
+Settings > Privacy & Security with "Open Anyway". To remove Neo-DOS, delete
+`/Applications/Neo-DOS.app`, and `~/.msdos` too if you no longer need the
+installed disk and its saved states.
+
 ## Keys, mouse and disks
 
 A click in the window gives the mouse to MS-DOS, because its PS/2 mouse only

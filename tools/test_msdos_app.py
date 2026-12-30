@@ -4,7 +4,8 @@
 
 The package is moved to another folder and starts with an empty home and a
 PATH of the system alone. It must hold no path of this machine and nothing of
-MS-DOS, and no Python or mtools. With the installation disks: a wrong image is refused, a setup that is
+MS-DOS, and no Python or mtools. On macOS the package for the Installer is
+unpacked and must hold the same app, for /Applications. With the installation disks: a wrong image is refused, a setup that is
 stopped leaves nothing behind, the first start installs from the disks in the
 wrong order, the next ones start that disk, drive H: is the home
 folder, and another shared folder or none is remembered.
@@ -22,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -31,6 +33,38 @@ from check_release_bundle import check    # noqa: E402
 from test_msdos_window import typed    # noqa: E402
 
 MAC = sys.platform == 'darwin'
+
+
+def tree(app):
+    """What is in an app: {path: (mode, link or contents)}."""
+    return {path.relative_to(app).as_posix(): (path.lstat().st_mode, os.readlink(path) if path.is_symlink()
+                                               else path.read_bytes() if path.is_file() else None)
+            for path in app.rglob('*')}
+
+
+def check_pkg(app, folder):
+    """The package for the Installer, unpacked and not installed."""
+    package = msdos_app.build_pkg(app, folder / 'Neo-DOS.pkg')
+    assert not list(folder.glob('*.new'))
+    unpacked = folder / 'unpacked'
+    subprocess.run(['pkgutil', '--expand-full', str(package), str(unpacked)], check=True)
+    payload = unpacked / 'app.pkg/Payload'
+    assert [path.name for path in payload.iterdir()] == ['Neo-DOS.app'], list(payload.iterdir())
+    assert tree(payload / 'Neo-DOS.app') == tree(app)
+    subprocess.run(['codesign', '--verify', '--deep', '--strict', str(payload / 'Neo-DOS.app')], check=True)
+    assert not list(unpacked.rglob('Scripts'))
+    problems = check(unpacked)
+    assert not problems, problems
+    info = ElementTree.parse(unpacked / 'app.pkg/PackageInfo').getroot()
+    assert info.get('install-location') == '/Applications' and info.get('auth') == 'root', info.attrib
+    assert info.get('identifier') == msdos_app.IDENTIFIER, info.attrib
+    assert not info.findall('relocate/bundle'), 'the package is relocatable'
+    distribution = ElementTree.parse(unpacked / 'Distribution').getroot()
+    assert distribution.find('options').get('hostArchitectures') == 'arm64'
+    minimum = subprocess.check_output(['plutil', '-extract', 'LSMinimumSystemVersion', 'raw',
+                                       str(app / 'Contents/Info.plist')], text=True).strip()
+    assert distribution.find('.//os-version').get('min') == minimum
+    assert (unpacked / 'Resources' / distribution.find('license').get('file')).read_bytes() == (ROOT / 'COPYING').read_bytes()
 
 
 def main():
@@ -51,6 +85,9 @@ def main():
         foreign = [path for path in app.rglob('*') if path.suffix.lower() in ('.img', '.pak', '.sys', '.exe', '.com', '.py')
                    or path.name.startswith(('python', 'mtools', 'mcopy'))]
         assert not foreign, foreign
+        if MAC:
+            (folder / 'pkg').mkdir()
+            check_pkg(app, folder / 'pkg')
 
         def start(home, steps, *arguments, code=0, stop=None):
             home.mkdir(exist_ok=True)

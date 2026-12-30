@@ -109,7 +109,8 @@ the network, the speed of the machine and disk images.
 `make` also makes `build/Neo-DOS.app`, on Linux `build/Neo-DOS.AppDir` and a
 `.tar.gz` of it. `make install` copies the app to
 `/Applications`, on Linux the program to `/usr/local`; `make install PREFIX=~/.local`
-needs no root there. The app needs no Homebrew, no
+needs no root there. On the Mac `make pkg` makes an installer, `build/Neo-DOS.pkg`
+([docs/MSDOS.md](docs/MSDOS.md#the-app)). The app needs no Homebrew, no
 Python and no checkout on the computer where it runs. Its first start
 downloads the installation CD, or asks for an image of it when it cannot,
 and installs MS-DOS.

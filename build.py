@@ -4,6 +4,7 @@
 
     python3 build.py         build/neo-dos, the window and the setup
     python3 build.py app     the package: build/Neo-DOS.app; Linux: build/Neo-DOS.AppDir and a .tar.gz
+    python3 build.py app --pkg    on macOS: also build/Neo-DOS.pkg, for the Installer
 
 docs/BUILDING.md. The scripts import tools/build_env.py, not this file.
 """
@@ -21,13 +22,14 @@ def main():
     parser.add_argument('command', nargs='?', default='build', choices=['build', 'app'])
     parser.add_argument('--no-build', action='store_true', help='app: package the programs that are built already')
     parser.add_argument('--appimage', action='store_true', help='app, on Linux: also build/Neo-DOS-x86_64.AppImage')
+    parser.add_argument('--pkg', action='store_true', help='app, on macOS: also build/Neo-DOS.pkg, for the Installer')
     arguments = parser.parse_args()
-    if arguments.command == 'build' and (arguments.no_build or arguments.appimage):
-        parser.error('--no-build and --appimage are options of app')
+    if arguments.command == 'build' and (arguments.no_build or arguments.appimage or arguments.pkg):
+        parser.error('--no-build, --appimage and --pkg are options of app')
     try:
         if arguments.command == 'app':
             import msdos_app
-            msdos_app.package(not arguments.no_build, arguments.appimage)
+            msdos_app.package(not arguments.no_build, arguments.appimage, arguments.pkg)
         else:
             from native_app import build_dos_host
             print(f'MS-DOS: {build_dos_host()}')

@@ -8,6 +8,7 @@ Everything goes through the `Makefile` in the top folder of the repository:
 | `make run` | builds `build/neo-dos` and starts it |
 | `make test` | runs all tests |
 | `make app` | the same as `make` |
+| `make pkg` | on macOS: also makes `build/Neo-DOS.pkg`, which installs the app with the Installer |
 | `make install` | makes the package and copies it to `/Applications`, on Linux to `/usr/local`; `APPLICATIONS=` and `PREFIX=` name other folders |
 | `make clean` | removes `build`; the installed MS-DOS in `~/.msdos` stays |
 
@@ -67,6 +68,13 @@ A Mac app starts on the macOS its files were made for or a newer one. The
 libraries of Homebrew are made for the macOS of the machine that builds, so an
 app you build yourself needs your version of macOS. It is signed ad hoc unless
 `NEODOS_SIGN_IDENTITY` names a certificate.
+
+`make pkg` puts the app into `build/Neo-DOS.pkg`, which installs it into
+`/Applications` for all users. The Installer refuses it on an Intel Mac and on
+a macOS older than the one the app needs. The package is not signed unless
+`NEODOS_INSTALLER_IDENTITY` names a "Developer ID Installer" certificate, which
+is another one than that of the app. It is not notarized.
+`python3 build.py app --no-build --pkg` packages the program that is built already.
 
 ## Tests
 

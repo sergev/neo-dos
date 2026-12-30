@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Package the MS-DOS window: build/Neo-DOS.app, or on Linux
 build/Neo-DOS.AppDir with its archive and, with --appimage, its AppImage.
+On macOS --pkg makes build/Neo-DOS.pkg of the app, for the Installer.
 
     python3 build.py app
 
@@ -21,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -146,6 +148,59 @@ def build_mac(build=True, target=BUILD / 'Neo-DOS.app'):
     return target
 
 
+DISTRIBUTION = '''<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Neo-DOS</title>
+    <license file="COPYING.txt" mime-type="text/plain"/>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64"/>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <volume-check><allowed-os-versions><os-version min="{minimum}"/></allowed-os-versions></volume-check>
+    <choices-outline><line choice="app"/></choices-outline>
+    <choice id="app" title="Neo-DOS"><pkg-ref id="{identifier}"/></choice>
+    <pkg-ref id="{identifier}" version="{version}">app.pkg</pkg-ref>
+</installer-gui-script>
+'''
+
+
+def build_pkg(app, target=BUILD / 'Neo-DOS.pkg'):
+    """`app` as a package that the Installer puts into /Applications. Unsigned
+    unless NEODOS_INSTALLER_IDENTITY names a certificate; Apple has other ones
+    for packages than for apps (NEODOS_SIGN_IDENTITY)."""
+    with (app / 'Contents/Info.plist').open('rb') as stream:
+        info = plistlib.load(stream)
+    version, minimum = info['CFBundleShortVersionString'], info['LSMinimumSystemVersion']
+    identity = os.environ.get('NEODOS_INSTALLER_IDENTITY')
+
+    def run(*command):
+        result = subprocess.run([str(item) for item in command], capture_output=True, text=True)
+        if result.returncode:
+            raise RuntimeError(f'{command[0]}: {(result.stderr or result.stdout).strip()}')
+
+    staging = target.with_name(target.name + '.new')
+    with tempfile.TemporaryDirectory(prefix='neo-dos-pkg-') as folder:
+        folder = Path(folder)
+        root, resources, components = folder / 'root', folder / 'resources', folder / 'components.plist'
+        root.mkdir()
+        resources.mkdir()
+        run('ditto', app, root / 'Neo-DOS.app')
+        # Not relocatable: the Installer would otherwise look for another copy,
+        # such as the one in build/, and replace that instead.
+        with components.open('wb') as output:
+            plistlib.dump([{'RootRelativeBundlePath': 'Neo-DOS.app', 'BundleIsRelocatable': False,
+                            'BundleIsVersionChecked': False, 'BundleHasStrictIdentifier': True,
+                            'BundleOverwriteAction': 'upgrade'}], output)
+        run('pkgbuild', '--root', root, '--component-plist', components, '--identifier', IDENTIFIER, '--version', version,
+            '--install-location', '/Applications', folder / 'app.pkg')
+        shutil.copyfile(ROOT / 'COPYING', resources / 'COPYING.txt')
+        distribution = folder / 'distribution.xml'
+        distribution.write_text(DISTRIBUTION.format(identifier=IDENTIFIER, version=version, minimum=minimum))
+        run('productbuild', '--distribution', distribution, '--package-path', folder, '--resources', resources,
+            *(['--sign', identity, '--timestamp'] if identity else []), staging)
+    staging.replace(target)
+    print(f'{target}: {target.stat().st_size / 2**20:.0f} MB, for macOS {minimum} or newer, {"signed" if identity else "not signed"}')
+    return target
+
+
 README = '''Neo-DOS, for MS-DOS 7.1, Linux x86_64
 
 Run ./AppRun. The first start downloads the installation CD of MS-DOS 7.1 from
@@ -202,5 +257,10 @@ def build_linux(build=True, image=False, target=BUILD / 'Neo-DOS.AppDir'):
     return target
 
 
-def package(build=True, image=False):
-    return build_mac(build) if sys.platform == 'darwin' else build_linux(build, image)
+def package(build=True, image=False, pkg=False):
+    if sys.platform != 'darwin':
+        if pkg:
+            raise RuntimeError('--pkg makes a package for the Installer of macOS, and only there.')
+        return build_linux(build, image)
+    app = build_mac(build)
+    return build_pkg(app) if pkg else app

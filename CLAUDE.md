@@ -14,6 +14,7 @@ The `Makefile` is the entry point; behind it everything is built by Python, thro
 
 ```sh
 make                                                # build/neo-dos and the app: build/Neo-DOS.app (Linux: build/Neo-DOS.AppDir and a .tar.gz)
+make pkg                                            # macOS: also build/Neo-DOS.pkg, which installs the app into /Applications
 python3 build.py                                    # only build/neo-dos
 make run                                            # build and start build/neo-dos
 build/neo-dos                                       # start it, the first time install it; options in docs/MSDOS.md
