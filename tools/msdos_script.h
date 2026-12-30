@@ -131,7 +131,7 @@ class Runner
     }
     bool Finished()
     {
-        if (!finished) finished = provider.Finished(provider.owner, session, exit_code, crashed, message, sizeof message);
+        if (!finished) finished = provider.Finished(provider.owner, session, crashed, message, sizeof message);
         return finished;
     }
     // Runs the script; false at the first step that does not come true within
@@ -193,7 +193,6 @@ class Runner
         return true;
     }
     bool finished = false, crashed = false;
-    unsigned exit_code = 0;
     char message[256] = {};
 
   private:

@@ -4,31 +4,6 @@
 static std::vector<Neo98ResumeFrame*> neo98_resume_frames;
 extern bool PAGING_NEO98_InFault();
 
-static bool Neo98PrivateReturn(Bit16u segment, Bit32u offset)
-{
-    if (segment != CB_SEG) return false;
-    const Bit32u interrupts = CB_SOFFSET + CB_MAX * CB_SIZE;
-    if (offset >= interrupts && offset < interrupts + 256 * 6)
-        return (offset - interrupts) / 6 != 0x21; // the outer shell EXEC is safe
-    return (offset >= CB_SOFFSET + call_idle * CB_SIZE && offset < CB_SOFFSET + (call_idle + 1) * CB_SIZE) ||
-           (offset >= CB_SOFFSET + call_stop * CB_SIZE && offset < CB_SOFFSET + (call_stop + 1) * CB_SIZE);
-}
-
-// Old heads have no native locals. A flat fresh start does not prove that
-// the saved machine was flat too: it may already be in a later CON read.
-extern "C" bool DBP_Neo98ResumeLegacySafe()
-{
-    if (cpu.pmode) return true;
-    if (Neo98PrivateReturn(SegValue(cs), reg_eip)) return false;
-    if (cpu.stack.big) return true;
-    const PhysPt first = PhysMake(SegValue(ss), reg_sp);
-    const PhysPt second = PhysMake(SegValue(ss), Bit16u(reg_sp + 2));
-    const Bitu memory = MEM_TotalPages() * 4096;
-    if (first + 2 > memory || second + 2 > memory) return false;
-    const Bit16u ip = phys_readb(first) | (Bit16u(phys_readb(first + 1)) << 8);
-    const Bit16u segment = phys_readb(second) | (Bit16u(phys_readb(second + 1)) << 8);
-    return !Neo98PrivateReturn(segment, ip);
-}
 Neo98ResumeFrame::Neo98ResumeFrame(unsigned tag_, std::function<void(DBPArchive&, bool)> fields_)
     : tag(tag_), fields(fields_)
 {
@@ -49,7 +24,6 @@ bool Neo98ResumeSafe()
         if (tag >= 0x100 && tag < 0x200)
         {
             if (++calls == 1 && tag == 0x121) continue; // shell EXEC
-            if (tag == 0x116 && i && neo98_resume_frames[i-1]->tag == 0x400) continue; // CON read
             return false; // unregistered native caller: retry after it returns
         }
         if (tag == 0x200 && !(i && (neo98_resume_frames[i-1]->tag == 0x700 || neo98_resume_frames[i-1]->tag == 0x701))) return false;

@@ -103,7 +103,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "--boot A or --boot C is missing\n");
         return 2;
     }
-    HostDosVm::Install(Print, nullptr, 0);
+    HostDosVm::Install(Print);
     const auto *provider = DosVm::Current();
     char error[1200] = {};
     DosVm::Session *session = nullptr;

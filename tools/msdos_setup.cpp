@@ -488,7 +488,7 @@ int main(int argc, char **argv)
         else return fprintf(stderr, "%s", usage), 2;
     }
     if (folder.empty()) return fprintf(stderr, "--folder is missing\n%s", usage), 2;
-    HostDosVm::Install([](const char *line) { fprintf(stderr, "%s\n", line); }, nullptr, 0);
+    HostDosVm::Install([](const char *line) { fprintf(stderr, "%s\n", line); });
     int result = 0;
     try
     {

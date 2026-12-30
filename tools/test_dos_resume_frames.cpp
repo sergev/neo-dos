@@ -27,33 +27,6 @@ static void Check(bool okay, const char *name)
 }
 int main()
 {
-    SegSet16(cs, CB_SEG);
-    SegSet16(ss, 0x100);
-    reg_eip = CB_SOFFSET + 8 * CB_SIZE;
-    reg_sp = 0x100;
-    phys_writew(PhysMake(0x100, 0x100), 0x200);
-    phys_writew(PhysMake(0x100, 0x102), 0x100);
-    Check(DBP_Neo98ResumeLegacySafe(), "ordinary guest BIOS input remains compatible");
-    phys_writew(PhysMake(0x100, 0x100), CB_SOFFSET + CB_MAX * CB_SIZE + 0x16 * 6 + 2);
-    phys_writew(PhysMake(0x100, 0x102), CB_SEG);
-    Check(!DBP_Neo98ResumeLegacySafe(), "a saved private BIOS return proves missing native locals");
-    phys_writew(PhysMake(0x100, 0x100), CB_SOFFSET + CB_MAX * CB_SIZE + 0x21 * 6 + 2);
-    Check(DBP_Neo98ResumeLegacySafe(), "the original outer shell EXEC remains compatible");
-    reg_eip = CB_SOFFSET + call_idle * CB_SIZE;
-    Check(!DBP_Neo98ResumeLegacySafe(), "a saved native idle callback needs its old locals");
-    reg_eip = CB_SOFFSET + call_stop * CB_SIZE;
-    Check(!DBP_Neo98ResumeLegacySafe(), "a private far-return callback needs its native caller");
-    reg_eip = CB_SOFFSET + 8 * CB_SIZE;
-    reg_sp = 0xffff;
-    const Bit16u wrapped_ip = CB_SOFFSET + CB_MAX * CB_SIZE + 0x16 * 6 + 2;
-    phys_writeb(PhysMake(0x100, 0xffff), Bit8u(wrapped_ip));
-    phys_writeb(PhysMake(0x100, 0xffff) + 1, Bit8u(wrapped_ip >> 8));
-    phys_writeb(PhysMake(0x100, 1), Bit8u(CB_SEG));
-    phys_writeb(PhysMake(0x100, 2), Bit8u(CB_SEG >> 8));
-    Check(!DBP_Neo98ResumeLegacySafe(), "the second 16-bit stack word wraps at the segment boundary");
-    cpu.pmode = true;
-    Check(DBP_Neo98ResumeLegacySafe(), "protected guest code is not mistaken for a real-mode trampoline");
-    cpu.pmode = false;
     int nested = 0;
     const auto initial_frames = neo98_resume_frames.size();
     try

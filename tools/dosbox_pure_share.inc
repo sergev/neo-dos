@@ -7,6 +7,8 @@
 // keeps the open file in DOS's system file table (SFT), and asks
 // Neo98DbpFiles for the rest. All guest memory goes through the page tables,
 // as EMM386 runs DOS in virtual 8086 mode.
+#include "neo98_lfn.inc"
+#include "include/pic.h"
 #include <map>
 static struct Neo98Share
 {

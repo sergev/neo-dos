@@ -79,9 +79,10 @@ exit:
     hlt
     jmp .wait
 digit:
-    cmp al, 10
-    sbb al, 0x69
-    das
+    add al, '0'
+    cmp al, '9'
+    jbe show
+    add al, 'A' - '9' - 1
 show:
     push bx
     mov ah, 0x0e

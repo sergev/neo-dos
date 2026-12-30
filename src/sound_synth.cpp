@@ -16,7 +16,6 @@
 // phase is a 32 bit accumulator and the step of a key is a
 // table entry, so a note costs an addition and a shift.
 #include "sound_synth.h"
-#include "sound.h"
 namespace Sound
 {
 namespace

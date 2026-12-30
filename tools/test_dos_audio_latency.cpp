@@ -11,7 +11,7 @@
 int main(int argc, char **argv)
 {
     assert(argc == 2);
-    HostDosVm::Install(nullptr, nullptr, 0);
+    HostDosVm::Install(nullptr);
     const auto *p = DosVm::Current();
     DosVm::Launch launch;
     launch.boot_drive = launch.disks[0].letter = 'A';

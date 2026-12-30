@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The sound of a DOS machine on its way to the loudspeaker (src/x86_dos_vm.cpp).
+// The sound of a DOS machine on its way to the loudspeaker (tools/neo_dos.cpp).
 //
 // The machine makes its sound by its own clock, a frame of the picture at a
 // time, now and then two at once; the sound card takes it by its clock, a
 // block at a time. Neither may cut the sound: every frame thrown away or
-// missing is a crack. The pacer stands between them as a generator of the
-// mixer (Sound::Mixer::OpenGenerator):
+// missing is a crack. The pacer stands between them:
 //
 // - It plays the machine's sound a little faster or slower, at most 0.5
 //   percent (not heard), so that what waits, smoothed over about a second,
@@ -25,9 +24,8 @@
 //   dropped, down to the target, and the step between the old sound and the
 //   new is smoothed over a few milliseconds.
 //
-// Push runs on the thread of the DOS window and Render on the audio thread;
-// the caller holds Sound::Lock around Push and the readers (Render runs
-// under it).
+// Push runs on the thread of the window and Render on the audio thread; the
+// caller locks the audio device around Push and the readers.
 #pragma once
 #include <cmath>
 #include <vector>

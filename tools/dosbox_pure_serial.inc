@@ -5,11 +5,8 @@
 // registers, the FIFO and the interrupts are CSerial's; this class is the
 // cable: what the program shifts out goes to the host, what the host has
 // arrives a byte at a time at the rate the program set.
-// The machine takes the port from the host when the program first writes one
-// of its registers, the way VCD of Windows 98 gives a COM port to the DOS box
-// that touches it, and keeps it until the machine ends. While a Windows
-// program holds the port the UART is one with no cable; the next write asks
-// again.
+// The line begins with the first write to a register, when the program uses the
+// port.
 #include "neo98_dbp.h"
 
 class CSerialNeo98;
@@ -18,7 +15,7 @@ static CSerialNeo98* neo98_serial[4] = { 0, 0, 0, 0 };
 class CSerialNeo98 : public CSerial {
 public:
 	CSerialNeo98(Bitu id, CommandLine* cmd) : CSerial(id, cmd), port((unsigned)id), built(false), held(false),
-		receiving(false), refused(false), rx_head(0), rx_count(0), tx_count(0), lines(~0u),
+		receiving(false), rx_head(0), rx_count(0), tx_count(0), lines(~0u),
 		line_dtr(false), line_rts(false), line_break(false) {
 		CSerial::Init_Registers();
 		setRI(false); setDSR(false); setCD(false); setCTS(false);
@@ -33,24 +30,14 @@ public:
 		removeEvent(SERIAL_THR_EVENT);
 		removeEvent(SERIAL_RX_EVENT);
 		removeEvent(SERIAL_POLLING_EVENT);
-		if (held) {
-			Flush();
-			Neo98DbpState* s = DBP_Neo98State();
-			if (s->serial_release) s->serial_release(s->serial_owner, port);
-		}
+		if (held) Flush();
 	}
 
 	// A register of the UART was written: the program uses the port.
 	void Touched() {
 		if (!built || held) return;
 		Neo98DbpState* s = DBP_Neo98State();
-		if (!s->serial_claim || !s->serial_claim(s->serial_owner, port)) {
-			if (!refused) LOG_MSG("NEO98: COM%d is held by a Windows program", (int)port + 1);
-			refused = true;
-			return;
-		}
 		held = true;
-		refused = false;
 		if (s->serial_configure) s->serial_configure(s->serial_owner, port, baud, data_bits, parity, stop_bits);
 		if (s->serial_control) s->serial_control(s->serial_owner, port, line_dtr, line_rts, line_break);
 		setEvent(SERIAL_POLLING_EVENT, 1.0f);
@@ -150,7 +137,7 @@ private:
 	}
 
 	unsigned port;
-	bool built, held, receiving, refused;
+	bool built, held, receiving;
 	Bit8u rx[256], tx[256];
 	unsigned rx_head, rx_count, tx_count, lines;
 	bool line_dtr, line_rts, line_break;

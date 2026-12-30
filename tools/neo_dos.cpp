@@ -78,7 +78,7 @@ class Window
             return 1;
         }
         MsdosMenu::Install();
-        HostDosVm::Install(Log, nullptr, 0);
+        HostDosVm::Install(Log);
         provider = DosVm::Current();
         const int height = scale ? 480 * scale : 720;
         window = SDL_CreateWindow("MS-DOS", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, height * 4 / 3, height,
@@ -251,10 +251,9 @@ class Window
                 Show();
             }
             if (script_at < script.size() && !ScriptStep()) return 1;
-            unsigned code = 0;
             bool crashed = false;
             char message[256] = {};
-            if (provider->Finished(provider->owner, session, code, crashed, message, sizeof message))
+            if (provider->Finished(provider->owner, session, crashed, message, sizeof message))
             {
                 if (!crashed) return 0; // DOS has switched the machine off
                 Capture(false);

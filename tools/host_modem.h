@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // A Hayes modem on a COM port of a DOS machine that dials the internet: the
-// line of tools/dosbox_pure_serial.inc for the port the PIF's Network page
-// names (src/x86_pif_options.cpp). A program talks to it as to a modem of
+// line of tools/dosbox_pure_serial.inc for the port --machine neo98_modem
+// names. A program talks to it as to a modem of
 // the time, AT commands in command mode, and the number it dials is a host
 // and a port: ATDT bbs.example.org:23, ATD"host:port" (the form of the WiFi
 // modems with Zimodem), or twelve digits for an address (ATDT192168001010,

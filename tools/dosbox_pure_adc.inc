@@ -2,7 +2,6 @@
 // ADC transfers are PIC events at the DSP rate. DMA masking and D0/D4 pause
 // the transfer; each block raises IRQ8, and 2Ch reloads the 48h block count.
 // Included in the private sblaster.cpp clone, never the imported source.
-#include "neo98_dbp.h"
 static void DSP_ADC_Event(Bitu);
 static void DSP_ADC_CallBack(DmaChannel *, DMAEvent);
 static void DSP_ADC_Stop() {
@@ -30,9 +29,7 @@ static void DSP_ADC_Event(Bitu) {
     if (!sb.adc.active || sb.adc.paused || !sb.dma.chan || sb.dma.chan->masked) return;
     Bit8u bytes[256];
     const Bitu count = sb.adc.batch > sizeof(bytes) ? sizeof(bytes) : sb.adc.batch;
-    Neo98DbpState *state = DBP_Neo98State();
-    memset(bytes, 128, count);
-    if (state->microphone) state->microphone(state->microphone_owner, bytes, count, sb.freq);
+    memset(bytes, 128, count); // nobody speaks: there is no microphone yet
     const Bitu done = sb.dma.chan->Write(count, bytes);
     sb.adc.left -= done;
     if (!sb.adc.left) {
@@ -53,14 +50,6 @@ static void DSP_ADC_Start(Bitu count, bool autoinit) {
     sb.adc.active = true;
     sb.adc.paused = false;
     sb.adc.autoinit = autoinit;
-    // Ask the main thread to open the microphone before the first deadline.
-    Neo98DbpState *state = DBP_Neo98State();
-    if (state->microphone) state->microphone(state->microphone_owner, 0, 0, sb.freq);
     sb.dma.chan->Register_Callback(DSP_ADC_CallBack);
 }
-static Bit8u DSP_ADC_Direct() {
-    Bit8u byte = 128;
-    Neo98DbpState *state = DBP_Neo98State();
-    if (state->microphone) state->microphone(state->microphone_owner, &byte, 1, 0);
-    return byte;
-}
+static Bit8u DSP_ADC_Direct() { return 128; }

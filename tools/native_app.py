@@ -34,7 +34,7 @@ def dos_vm_objects(flags, cache):
 
 
 # What the provider needs of src/. Every program links these.
-DOS_SOURCES = ('dos_vm', 'sound_synth', 'sound_microphone', 'sound_mixer', 'pc_speaker', 'volume')
+DOS_SOURCES = ('dos_vm', 'sound_synth')
 
 
 def build_dos_tool(source='msdos_run.cpp', name='msdos-run', *, sanitized=False, extra=(), compile_flags=(), link_flags=()):

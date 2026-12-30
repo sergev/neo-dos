@@ -132,7 +132,7 @@ static void DBP_Neo98InsertCdrom(const Neo98DbpDisk& d)
 	Drives[index] = disc;
 }
 
-// In the place of the drives of a DOS box: the disks, and the IDE
+// The disks of the machine, and the IDE
 // controllers they and the CD-ROM drive are attached to.
 static void DBP_Neo98BootMount()
 {
@@ -197,4 +197,12 @@ static void DBP_Neo98ChangeDisks()
 			imageDiskList[d.letter - 'A'] = disk;
 		}
 	}
+}
+
+// What a state holds beside the parts of the core (patch_serialize).
+void DBP_Neo98CardSerialize(DBPArchive& ar); // src/dbp_network.cpp
+void DBPSerialize_Neo98(DBPArchive& ar)
+{
+	DBP_Neo98ShareSerialize(ar);
+	DBP_Neo98CardSerialize(ar);
 }

@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The General MIDI software synthesizer of NEO98. It is the lower half of the
-// MIDI output device in src/x86_midi_out.cpp, the way the mixer is the lower
-// half of the wave output device: WINMM checks arguments, this file makes the
-// sound, and the mixer carries it to the speaker.
-// Windows 98 without a MIDI driver counts zero MIDI devices and every program
-// with music stays silent. A Windows 98 with a sound card but without a synth
-// on it reports an external MIDI port and is silent too, because the notes go
-// out of a cable. This port has neither a cable nor a wavetable, so it answers
-// with what it is: a synthesizer, with voices of its own.
+// The General MIDI software synthesizer behind the MPU-401 of the machine, mixed
+// into its sound by tools/host_dos_vm.cpp.
 // What it is not: it has no sample set. Every voice is a square, a triangle or
 // a noise generator with an envelope, picked by the General MIDI family of the
 // program. That is enough to hear the music of a game and its melody, and it
@@ -15,6 +8,7 @@
 #pragma once
 namespace Sound
 {
+constexpr unsigned OutputRate = 44100, OutputChannels = 2;
 // How many notes sound at once. A voice that is needed while all of them are
 // busy takes the oldest one, which is what a card of 1998 did.
 constexpr unsigned SynthVoices = 32;
