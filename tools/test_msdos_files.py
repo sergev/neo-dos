@@ -27,10 +27,9 @@ import zipfile
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
 import msdos_images    # noqa: E402
-import neo    # noqa: E402
+import build_env    # noqa: E402
 
 FILTER = {'id': lzma.FILTER_LZMA1, 'lc': 3, 'lp': 0, 'pb': 2}
 SECTORS = 600 * 2048  # of a hard disk: 600 MB, more than the smallest FAT32
@@ -45,7 +44,7 @@ def build(folder):
     program = Path(folder) / 'test-msdos-files'
     subprocess.run(['clang++', '-std=c++17', '-g', '-O1', '-Wall', '-fsanitize=address,undefined', '-fno-sanitize-recover=all',
                     str(ROOT / 'tools/test_msdos_files.cpp'), '-lz', *(['-ldl', '-pthread'] if sys.platform.startswith('linux') else []),
-                    '-o', str(program)], check=True, env=neo.tool_environment())
+                    '-o', str(program)], check=True, env=build_env.tool_environment())
     return program
 
 

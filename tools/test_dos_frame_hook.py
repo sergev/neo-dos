@@ -13,7 +13,7 @@ The program here maps an EMS page and reads the BIOS data without end for
 some seconds, and NEO98_DOS_FRAME_HOOKS repeats the look of the host, so the
 two meet within a second.
 
-    build/analysis-venv/bin/python tools/test_dos_frame_hook.py
+    python3 tools/test_dos_frame_hook.py
 """
 from __future__ import annotations
 if __name__ == '__main__':

@@ -15,7 +15,7 @@ copied into the clone as neo98_dbp.h; it is the interface the patches add.
 The build is skipped when the stamp matches: same patched sources, same
 interface header, same compiler, same flags, same import manifest.
 
-    build/analysis-venv/bin/python tools/build_dosbox_pure.py [--force] [--jobs N]
+    python3 tools/build_dosbox_pure.py [--force] [--jobs N]
 """
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ EXPORTS = ['_retro_set_environment', '_retro_set_video_refresh', '_retro_set_aud
 # The compiler of the system (Xcode or the Command Line Tools), not the first
 # clang++ on PATH. Every object is LLVM bitcode (-flto), and the system linker
 # reads it with the libLTO of the system; the Homebrew clang that
-# neo.tool_environment puts first on PATH writes a newer bitcode that this
+# build_env.tool_environment puts first on PATH writes a newer bitcode that this
 # linker rejects ("Unknown attribute kind"), so the core failed to link in the
 # host suite while it built from a plain shell.
 CXX = '/usr/bin/clang++'
@@ -88,9 +88,9 @@ FLAGS = ['-std=gnu++11', '-O2', '-flto', '-DNDEBUG', '-fomit-frame-pointer', '-f
          '-D__LIBRETRO__', '-D_FILE_OFFSET_BITS=64', '-pthread',
          '-fno-ident', '-ffunction-sections']
 if sys.platform.startswith('linux'):
-    sys.path.insert(0, str(ROOT))
-    import neo
-    CXX = shutil.which('clang++', path=neo.tool_environment()['PATH'])
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import build_env
+    CXX = shutil.which('clang++', path=build_env.tool_environment()['PATH'])
     FLAGS += ['-fPIC']
 
 
@@ -2501,7 +2501,7 @@ def compile_one(source, objects, environment):
 
 def library(force=False, jobs=None):
     """The built archive, rebuilt when the stamp no longer matches."""
-    from unicorn_dependencies import ensure
+    from dependencies import ensure
     ensure('dosbox-pure')
     patched = patched_sources()
     stamp_path, result = OUT / 'stamp.json', OUT / 'lib' / LIBRARY_NAME
@@ -2540,7 +2540,7 @@ def library(force=False, jobs=None):
         result.unlink()
     archiver = 'llvm-ar' if sys.platform.startswith('linux') else 'ar'
     subprocess.run([archiver, 'rcs', str(result), *map(str, built)], check=True,
-                   env=neo.tool_environment() if sys.platform.startswith('linux') else environment)
+                   env=build_env.tool_environment() if sys.platform.startswith('linux') else environment)
     dylib = OUT / 'lib' / DYLIB_NAME
     exports = OUT / 'lib' / 'exports.txt'
     if sys.platform.startswith('linux'):
@@ -2551,7 +2551,7 @@ def library(force=False, jobs=None):
     link_flags = ['-shared', '-fuse-ld=lld', '-Wl,-Bsymbolic', '-Wl,--version-script=' + str(exports)] if sys.platform.startswith('linux') else [
         '-dynamiclib', '-Wl,-exported_symbols_list,' + str(exports), '-install_name', '@rpath/' + DYLIB_NAME]
     subprocess.run([CXX, *link_flags, '-pthread', '-flto', '-O2', *map(str, built), '-o', str(temporary)], check=True,
-                   env=neo.tool_environment() if sys.platform.startswith('linux') else environment)
+                   env=build_env.tool_environment() if sys.platform.startswith('linux') else environment)
     os.replace(temporary, dylib)
     stamp_path.write_text(json.dumps({'identity': want,
                                       'version': json.loads((SOURCE / 'neo98-import.json').read_text())['version'],

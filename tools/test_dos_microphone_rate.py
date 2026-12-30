@@ -7,8 +7,8 @@ from pathlib import Path
 import subprocess
 import sys
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-import neo
+sys.path.insert(0, str(ROOT / 'tools'))
+import build_env
 
 SOURCE = r'''
 #include <mutex>
@@ -67,7 +67,7 @@ def main():
     executable=out/'test'
     subprocess.run(['clang++','-std=c++17','-O1','-g','-fsanitize=address,undefined',
                     '-DNEO98_MICROPHONE_SOURCE='+json.dumps(str(args.source.resolve())),
-                    str(source),'-o',str(executable)],env=neo.tool_environment(),check=True)
+                    str(source),'-o',str(executable)],env=build_env.tool_environment(),check=True)
     return subprocess.run([str(executable)],timeout=20).returncode
 
 

@@ -9,7 +9,7 @@ image, and that a restart and a power off are told apart. Then the refusals:
 an image in use by another machine, a missing one, a read-only one that must
 not change. The same sector starts from a VHD as drive C:.
 
-    build/analysis-venv/bin/python tools/test_msdos_boot.py
+    python3 tools/test_msdos_boot.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import fcntl

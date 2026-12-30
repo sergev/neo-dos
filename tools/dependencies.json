@@ -1,0 +1,9 @@
+{
+ "dosbox-pure": {
+  "version": "DOSBox Pure 73e03aa145e0549ed4d5a20f8e65532714da33f5 (2026-09)",
+  "revision": "73e03aa145e0549ed4d5a20f8e65532714da33f5",
+  "url": "https://codeload.github.com/schellingb/dosbox-pure/tar.gz/73e03aa145e0549ed4d5a20f8e65532714da33f5",
+  "sha256": "0fbc441291c71ea2c568e7b59d6243aa9b2adf093bac15292f02b8ca09701fe2",
+  "license": "GPL-2.0-or-later"
+ }
+}

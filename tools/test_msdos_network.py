@@ -11,7 +11,7 @@ an address by DHCP, a large file from a server of this host byte for byte,
 again after a state saved with the driver loaded went into a new process, and
 after one saved in the middle of a download, whose connection is gone.
 
-    NEO98_MSDOS_NET=.../NET build/analysis-venv/bin/python tools/test_msdos_network.py
+    NEO98_MSDOS_NET=.../NET python3 tools/test_msdos_network.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import http.server

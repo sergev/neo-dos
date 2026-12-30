@@ -9,7 +9,7 @@ switched off. A state saved and loaded from the menu. With the installation disk
 Shift, a paste and a copy of the screen, a dropped and an ejected disk, the
 mouse in a program that shows where it is, a reset, and the end by closing.
 
-    build/analysis-venv/bin/python tools/test_msdos_window.py
+    python3 tools/test_msdos_window.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import os

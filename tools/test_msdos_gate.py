@@ -7,7 +7,7 @@ package, loads HIMEM, EMM386 and a mouse driver, writes a file, sees another
 disk come and go, restarts by a program and by Ctrl+Alt+Del and switches the
 machine off; on the recompiler and on the interpreter.
 
-    build/analysis-venv/bin/python tools/test_msdos_gate.py
+    python3 tools/test_msdos_gate.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import hashlib

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """DOS archive compatibility rejects changes beyond the reviewed additions.
 
-    build/analysis-venv/bin/python tools/test_dos_state_schema.py
+    python3 tools/test_dos_state_schema.py
 """
 import sys
 import tempfile

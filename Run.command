@@ -1,4 +1,6 @@
 #!/bin/zsh
+# Builds Neo-DOS and starts it.
 set -eu
 cd -- "$(dirname -- "$0")"
-exec python3 neo.py run
+python3 build.py
+exec build/native-app/neo-dos

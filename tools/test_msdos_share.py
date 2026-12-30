@@ -9,7 +9,7 @@ looks at the folder afterwards.
 Also: the program in the repository is what its source makes; the prompt
 leaves the processor of the host alone; no folder, no drive.
 
-    build/analysis-venv/bin/python tools/test_msdos_share.py
+    python3 tools/test_msdos_share.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import os

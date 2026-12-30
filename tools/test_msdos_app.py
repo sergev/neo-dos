@@ -11,7 +11,7 @@ folder, and another shared folder or none is remembered.
 Nothing is downloaded: the site does not answer here. With dos71cd.iso beside the
 disks, it is taken as an earlier download and given as an image.
 
-    build/analysis-venv/bin/python tools/test_msdos_app.py
+    python3 tools/test_msdos_app.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import os

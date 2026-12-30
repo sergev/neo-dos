@@ -6,7 +6,7 @@ It needs no file of MS-DOS and no internet: an archive of the same shape, with
 an image of random bytes, takes the place of the real one, and another ZIP
 archive that of Volkov Commander.
 
-    build/analysis-venv/bin/python tools/test_msdos_download.py
+    python3 tools/test_msdos_download.py
 """
 import contextlib
 import http.server

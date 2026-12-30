@@ -5,7 +5,7 @@
 Compiles the actual frame reader with upstream DOSBox archive readers and
 writers under ASan/UBSan. No drive image or running game is needed.
 
-    build/analysis-venv/bin/python tools/test_dos_resume_frames.py
+    python3 tools/test_dos_resume_frames.py
 """
 from pathlib import Path
 import os
@@ -13,14 +13,14 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-import neo
+sys.path.insert(0, str(ROOT / 'tools'))
+import build_env
 
 
 def main():
-    out = neo.output_directory('dos-resume-frames')
+    out = build_env.output_directory('dos-resume-frames')
     binary = out / 'test-dos-resume-frames'
-    environment = neo.tool_environment()
+    environment = build_env.tool_environment()
     subprocess.run(['clang++', '-std=gnu++11', '-O1', '-g', '-fsanitize=address,undefined',
                     '-I', str(ROOT / 'tools'), '-I', str(ROOT / 'third_party/dosbox-pure/include'),
                     str(ROOT / 'tools/test_dos_resume_frames.cpp'),

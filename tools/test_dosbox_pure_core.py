@@ -9,7 +9,7 @@ same process. The program prints one line through INT 21h/09h and ends through
 INT 21h/4Ch with code 42. The picture of the machine has to carry the line,
 the exit code has to arrive both times, and nothing may crash.
 
-    build/analysis-venv/bin/python tools/test_dosbox_pure_core.py
+    python3 tools/test_dosbox_pure_core.py
 """
 import hashlib
 import json
@@ -19,11 +19,9 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import neo
+import build_env
 from build_dosbox_pure import core_dylib
-from paint_demo import png
 
 # mov ah,9 / mov dx,010Ch / int 21h / mov ax,4C2Ah / int 21h / db 'NEO98 DOS VM hello$'
 HELLO = bytes.fromhex('b409ba0c01cd21b82a4ccd21') + b'NEO98 DOS VM hello$'
@@ -39,15 +37,14 @@ def build_probe(out):
                     str(ROOT / 'tools/host_dos_vm.cpp'), str(ROOT / 'src/dos_vm.cpp'), str(ROOT / 'src/sound_synth.cpp'),
                     str(ROOT / 'src/sound_microphone.cpp'), str(ROOT / 'src/sound_mixer.cpp'),
                     str(ROOT / 'src/pc_speaker.cpp'), str(ROOT / 'src/volume.cpp'),
-                    '-o', str(binary)], check=True, env=neo.tool_environment(), cwd=ROOT)
+                    '-o', str(binary)], check=True, env=build_env.tool_environment(), cwd=ROOT)
     return binary, core
 
 
-def picture(source, target):
+def picture(source):
     magic, dimensions, maximum, pixels = source.read_bytes().split(b'\n', 3)
     width, height = map(int, dimensions.split())
     assert magic == b'P6' and maximum == b'255' and len(pixels) == width * height * 3
-    png(target, width, height, pixels)
     return width, height
 
 
@@ -78,7 +75,7 @@ def main():
               'boundary': 'The core alone behind the provider, without USER, Unicorn or SDL. It certifies the '
                           'static library, the drives, the autoexec and the exit code; the window is milestone 2.'}
     if (out / 'hello.ppm').exists():
-        report['picture'] = {'file': 'hello.png', 'size': list(picture(out / 'hello.ppm', out / 'hello.png'))}
+        report['picture'] = {'file': 'hello.ppm', 'size': list(picture(out / 'hello.ppm'))}
     (out / 'core-results.json').write_text(json.dumps(report, indent=2) + '\n')
     assert result.returncode == 0, f'probe exited {result.returncode}; see {out}/core-probe.log'
     for name in ('first', 'second'):

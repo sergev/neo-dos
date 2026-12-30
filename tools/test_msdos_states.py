@@ -12,7 +12,7 @@ a file on the shared folder, on both processor cores; a second process loads;
 the disk has no errors afterwards. A damaged state, one of another version
 and a disk in use change nothing.
 
-    build/analysis-venv/bin/python tools/test_msdos_states.py
+    python3 tools/test_msdos_states.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import fcntl

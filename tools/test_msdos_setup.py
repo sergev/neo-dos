@@ -10,7 +10,7 @@ replace the disk. With dos71cd.iso beside the two disks, the setup without an
 image takes it as its earlier download; the CD has the same MS-DOS. With
 vc-4.05.zip there too, Volkov Commander starts from the PATH and edits files.
 
-    build/analysis-venv/bin/python tools/test_msdos_setup.py
+    python3 tools/test_msdos_setup.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import hashlib

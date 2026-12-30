@@ -22,7 +22,7 @@ tools/dos_pit_counter_fixture.asm runs in the core alone (the probe of
 tools/test_dosbox_pure_core.py) on the dynamic core, timer 0 at 291 Hz, and
 reads that time for 600 periods.
 
-    build/analysis-venv/bin/python tools/test_dos_pit_counter.py
+    python3 tools/test_dos_pit_counter.py
 """
 from __future__ import annotations
 if __name__ == '__main__':

@@ -3,7 +3,7 @@
 """Package the MS-DOS window: build/Neo-DOS.app, or on Linux
 build/Neo-DOS.AppDir with its archive and, with --appimage, its AppImage.
 
-    python3 neo.py dos-app
+    python3 build.py app
 
 The package starts on a computer without this checkout, Homebrew or Python:
 
@@ -11,11 +11,9 @@ The package starts on a computer without this checkout, Homebrew or Python:
     libdosbox-pure, SDL            the machine and the window library
 
 No file of MS-DOS is in it: the first start downloads the installation
-CD, or asks for it (tools/msdos_first_start.h). It stands beside tools/mac_app.py and
-tools/linux_app.py, whose parts it uses, until those lose Windows.
+CD, or asks for it (tools/msdos_first_start.h).
 docs/MSDOS.md.
 """
-import argparse
 import os
 from pathlib import Path
 import plistlib
@@ -25,15 +23,14 @@ import sys
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-import mac_app    # noqa: E402
+import app_bundle    # noqa: E402
 
 BUILD = ROOT / 'build'
 IDENTIFIER = 'at.andreas-horvath.neo98.dos'
 PROGRAMS = ('neo-dos', 'msdos-setup')
 DESCRIPTION = 'MS-DOS 7.1 in a window'
-# The prompt on a black screen, the letters on the grid of mac_app.DIGITS.
+# The prompt on a black screen, the letters on a grid of 5x7.
 LETTERS = {'C': ('.####', '#....', '#....', '#....', '#....', '#....', '.####'),
            ':': ('.....', '..#..', '..#..', '.....', '..#..', '..#..', '.....'),
            '\\': ('#....', '#....', '.#...', '..#..', '...#.', '....#', '....#'),
@@ -57,7 +54,7 @@ def marks(left, top, cell):
 
 
 def draw_icon(path, size=2048):
-    canvas, unit = mac_app.Canvas(size), size / 1024
+    canvas, unit = app_bundle.Canvas(size), size / 1024
     canvas.rounded(100 * unit, 100 * unit, 924 * unit, 924 * unit, 185 * unit, (190, 186, 172), (140, 137, 126))
     canvas.rounded(180 * unit, 210 * unit, 844 * unit, 760 * unit, 50 * unit, (0, 0, 0), (0, 0, 0))
     for x, y, width, height in marks(222, 415, 20):
@@ -73,7 +70,7 @@ def binaries(build):
     paths = [BUILD / 'native-app' / name for name in PROGRAMS]
     for path in paths:
         if not path.is_file():
-            raise RuntimeError(f'{path} is missing; run python3 neo.py build first')
+            raise RuntimeError(f'{path} is missing; run python3 build.py first')
     return paths
 
 
@@ -105,7 +102,7 @@ def info_plist(version, revision, minimum):
 
 
 def sign(path, program=False):
-    identity = mac_app.signing_identity()
+    identity = app_bundle.signing_identity()
     options = [] if identity == '-' else ['--options', 'runtime', '--timestamp']
     if program:
         options += ['--entitlements', str(ROOT / 'tools/neo_dos.entitlements')]
@@ -128,18 +125,18 @@ def build_mac(build=True, target=BUILD / 'Neo-DOS.app'):
         shutil.copyfile(source, program)
         program.chmod(0o755)
     # The machine is opened with dlopen, so otool does not name it. msdos-setup needs no other library.
-    _, renames = mac_app.collect_libraries(built[0], frameworks, extra=[(core_dylib(), 'libdosbox-pure.dylib')])
+    _, renames = app_bundle.collect_libraries(built[0], frameworks, extra=[(core_dylib(), 'libdosbox-pure.dylib')])
     renames = {(programs[0] if consumer == built[0] else consumer): changes for consumer, changes in renames.items()}
-    mac_app.fix_install_names(programs[0], frameworks, renames)
+    app_bundle.fix_install_names(programs[0], frameworks, renames)
     copy_licenses(resources)
-    mac_app.build_icon(resources / 'Neo98.icns', target.with_name(target.name + '.icon'), draw=draw_icon)
+    app_bundle.build_icon(resources / 'Neo98.icns', target.with_name(target.name + '.icon'), draw=draw_icon)
     with (contents / 'Info.plist').open('wb') as output:
-        plistlib.dump(info_plist(mac_app.release_version(), mac_app.revision(), mac_app.app_minimum(contents)), output)
+        plistlib.dump(info_plist(app_bundle.release_version(), app_bundle.revision(), app_bundle.app_minimum(contents)), output)
     (contents / 'PkgInfo').write_bytes(b'APPL????')
     for program in programs:
         subprocess.run(['strip', '-S', '-x', str(program)], check=True, capture_output=True)
-    outside = [f'{path.name}: {name}' for path in [*programs, *frameworks.iterdir()] for name in mac_app.dependencies(path)
-               if not name.startswith((*mac_app.SYSTEM_PREFIXES, '@rpath/'))]
+    outside = [f'{path.name}: {name}' for path in [*programs, *frameworks.iterdir()] for name in app_bundle.dependencies(path)
+               if not name.startswith((*app_bundle.SYSTEM_PREFIXES, '@rpath/'))]
     if outside:
         raise RuntimeError('Libraries outside the bundle: ' + ', '.join(outside))
     for path in sorted(resources.rglob('*')) + sorted(frameworks.iterdir()):
@@ -174,7 +171,6 @@ names the other parts.
 
 def build_linux(build=True, image=False, target=BUILD / 'Neo-DOS.AppDir'):
     from build_dosbox_pure import core_dylib
-    import linux_app
     from native_app import native_x64
     if not native_x64():
         raise RuntimeError('The Linux package requires Linux x86_64.')
@@ -190,7 +186,7 @@ def build_linux(build=True, image=False, target=BUILD / 'Neo-DOS.AppDir'):
         subprocess.run(['strip', '--strip-unneeded', str(program)], check=True)
     core = libraries / 'libdosbox-pure.so'
     shutil.copy2(core_dylib(), core)
-    linux_app.bundle_libraries([*programs, core], libraries)
+    app_bundle.bundle_libraries([*programs, core], libraries)
     copy_licenses(staging)
     launcher = staging / 'AppRun'
     launcher.write_text('#!/bin/sh\nset -eu\nbundle=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\n'
@@ -209,25 +205,9 @@ def build_linux(build=True, image=False, target=BUILD / 'Neo-DOS.AppDir'):
         stream.add(target, arcname=target.name)
     print(f'{target}\n{archive}')
     if image:
-        linux_app.appimage(target, BUILD / 'Neo-DOS-x86_64.AppImage')
+        app_bundle.appimage(target, BUILD / 'Neo-DOS-x86_64.AppImage')
     return target
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--no-build', action='store_true', help='package the programs that are built already')
-    parser.add_argument('--appimage', action='store_true', help='Linux: also build/Neo-DOS-x86_64.AppImage')
-    arguments = parser.parse_args()
-    try:
-        if sys.platform == 'darwin':
-            build_mac(not arguments.no_build)
-        else:
-            build_linux(not arguments.no_build, arguments.appimage)
-    except (RuntimeError, OSError, subprocess.SubprocessError) as error:
-        print(f'NEO98: {error}', file=sys.stderr)
-        return 1
-    return 0
-
-
-if __name__ == '__main__':
-    raise SystemExit(main())
+def package(build=True, image=False):
+    return build_mac(build) if sys.platform == 'darwin' else build_linux(build, image)
