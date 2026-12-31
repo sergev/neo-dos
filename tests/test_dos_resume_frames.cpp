@@ -5,9 +5,9 @@
 #include "cpu.h"
 #include "mem.h"
 #include "callback.h"
-#include "dosbox_pure_resume.h"
+#include "dosbox/resume.h"
 static Bitu call_stop = 1, call_idle = 2;
-#include "dosbox_pure_resume.inc"
+#include "dosbox/resume.inc"
 #include <cstdio>
 #include <cstdlib>
 

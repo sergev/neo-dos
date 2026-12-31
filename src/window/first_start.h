@@ -42,7 +42,7 @@ struct Package
     std::string Disk() const { return home + "/c.vhd"; }
 };
 // On macOS the machine's library tells where this program is, as it does for
-// tools/host_dos_vm.cpp. On Linux the program needs no file beside it.
+// src/machine/host_dos_vm.cpp. On Linux the program needs no file beside it.
 inline Package Find()
 {
     Package package;
@@ -110,7 +110,7 @@ inline bool RememberSharedFolder(const Package &package, const std::string &fold
     return rename((path + ".new").c_str(), path.c_str()) == 0;
 }
 
-// This program again, as neo-dos --install (tools/msdos_setup.cpp): a process of
+// This program again, as neo-dos --install (src/setup/setup.cpp): a process of
 // its own, which can be stopped or fail without the window. Without an image it downloads the
 // installation CD.
 class Setup

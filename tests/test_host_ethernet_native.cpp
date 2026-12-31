@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// tools/host_ethernet.h as a DOS program's TCP/IP stack sees it: frames in,
+// src/machine/ethernet.h as a DOS program's TCP/IP stack sees it: frames in,
 // frames out, against servers of this host. DHCP, BOOTP, ARP, ICMP echo of the
 // router, a name of the host's resolver, UDP and TCP through the router to
 // 127.0.0.1 (10.0.2.2 for the machine), TCP with segments the machine loses,
 // and a reset for a port nobody listens on.
-#include "host_ethernet.h"
+#include "machine/ethernet.h"
 #include <cstdio>
 #include <cstdlib>
 #include <string>

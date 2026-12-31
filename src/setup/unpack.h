@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // SHA-256, and a decoder for one LZMA stream: what the setup of MS-DOS needs
-// to check and unpack its downloads (tools/msdos_download.h).
+// to check and unpack its downloads (src/setup/download.h).
 #pragma once
 #include <cstddef>
 #include <cstdint>

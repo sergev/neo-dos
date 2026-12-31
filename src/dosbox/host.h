@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // What the host and the DOSBox Pure core say to each other beside the libretro
 // API. cmake/DosboxPure.cmake copies this file into the patched clone of
-// the core as neo_dbp.h; tools/host_dos_vm.cpp includes it from here. It is
+// the core as neo_dbp.h; src/machine/host_dos_vm.cpp includes it from here. It is
 // plain C++ without a DOSBox or libretro type, so both sides can include it.
 // Memory size, machine type and cycles go through the core options.
 #pragma once
 
-// The shared folder (tools/dosbox_pure_share.inc, tools/msdos_share.h). Every call
+// The shared folder (src/dosbox/share.inc, src/machine/share.h). Every call
 // comes on the DOS thread. Paths are DOS paths below the root of the drive,
 // "GAMES\\OMF\\OMF.EXE"; the root itself is "". The numbers returned are DOS
 // error codes (2, 3, 5, 32, 80, 145, 183), zero for success.
@@ -37,7 +37,7 @@ struct NeoDbpFiles
 };
 
 // A disk of a machine that starts an operating system of its own
-// (tools/dosbox_pure_boot.inc): an image file in a drive. A and B are
+// (src/dosbox/boot.inc): an image file in a drive. A and B are
 // floppies, C to F hard disks; a CD image names the letter the core keeps it
 // under, the guest's own CD-ROM driver gives it another.
 struct NeoDbpDisk
@@ -92,7 +92,7 @@ struct NeoDbpState
     unsigned short text_cells[80 * 50];
     // The serial ports (port 0 is COM1 at 3F8h). Set by the host before
     // retro_load_game. A port the host is attached to gets a 16550 whose
-    // line is the host's (tools/dosbox_pure_serial.inc); the others stay as
+    // line is the host's (src/dosbox/serial.inc); the others stay as
     // the core has them. All are called on the DOS thread.
     bool (*serial_attached)(void *owner, unsigned port) = nullptr;
     unsigned (*serial_read)(void *owner, unsigned port, unsigned char *out, unsigned capacity) = nullptr;

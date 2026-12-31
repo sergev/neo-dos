@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The pacer of a DOS machine's sound (src/dos_vm_sound.h): a sine of the
+// The pacer of a DOS machine's sound (src/window/sound_pacer.h): a sine of the
 // machine through it to a sound card, by both clocks, never cracks.
 //
 // A crack is a step in the sound: two neighbouring samples further apart than
 // the sine itself goes (its steepest step is about 630 at 440 Hz and 10000).
 // The machine gives its sound a frame of the picture at a time (630 frames at
 // 70 Hz), now and then two at once; the card takes 1024 at a time.
-#include "dos_vm_sound.h"
+#include "window/sound_pacer.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>

@@ -7,7 +7,7 @@
 ; whoever answers INT 2Fh AH=11h (the network redirector interface) for
 ; every file of a drive that is none of its own. This program hands each
 ; call, registers and all, to the host through a routine in the BIOS of the
-; machine (tools/dosbox_pure_share.inc), which does the work.
+; machine (src/dosbox/share.inc), which does the work.
 ; The same goes for long file names (INT 21h AH=71h). The driver DOSLFN has them
 ; for FAT disks and finds nothing on this drive, so this program has to be
 ; loaded after it and hands on what is about another drive.

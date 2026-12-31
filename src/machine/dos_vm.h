@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The machine MS-DOS runs on, as the rest of the program sees it. It is DOSBox
-// Pure behind the libretro API; tools/host_dos_vm.cpp implements this interface
+// Pure behind the libretro API; src/machine/host_dos_vm.cpp implements this interface
 // and needs no window, so the setup and the tests use it as well.
 #pragma once
 namespace DosVm
@@ -80,6 +80,6 @@ constexpr unsigned AudioRate = 44100;
 // The machine produces sound beside its pictures. The provider keeps at most
 // 250 ms for the window to take; after a stalled consumer, old sound must
 // not trail the live picture. The window plays it at the sound card's pace
-// with a short target of its own (src/dos_vm_sound.h).
+// with a short target of its own (src/window/sound_pacer.h).
 constexpr unsigned AudioQueueFrames = AudioRate / 4;
 } // namespace DosVm

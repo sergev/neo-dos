@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The provider of the machine in use. src/dos_vm.h.
-#include "dos_vm.h"
+// The provider of the machine in use. src/machine/dos_vm.h.
+#include "machine/dos_vm.h"
 namespace DosVm
 {
 namespace

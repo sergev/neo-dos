@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The machine of MS-DOS: DOSBox Pure behind the interface of src/dos_vm.h, driven
+// The machine of MS-DOS: DOSBox Pure behind the interface of src/machine/dos_vm.h, driven
 // over the libretro API. This provider answers the environment of the core,
 // takes its pictures and its sound, and hands it the keys and the mouse. The
 // core runs the machine on a thread of its own; retro_run is driven from a
@@ -8,16 +8,16 @@
 // sound waits in a ring until the caller takes it.
 // Up to eight machines at a time: the core keeps its whole state in globals,
 // so each session runs on an image of the core of its own (LoadDosCore in
-// host_dos_vm.cpp). A ninth Start is refused with a reason.
+// src/machine/host_dos_vm.cpp). A ninth Start is refused with a reason.
 #pragma once
-#include "../src/dos_vm.h"
+#include "machine/dos_vm.h"
 #include <string>
 #include <vector>
 
 namespace HostDosVm
 {
 using Logger = void (*)(const char *);
-// Registers the provider with src/dos_vm.h. `logger` takes the lines of the
+// Registers the provider with src/machine/dos_vm.h. `logger` takes the lines of the
 // core's log; null prints them to stderr.
 void Install(Logger logger);
 void Uninstall();
@@ -63,8 +63,8 @@ void StateRelease();
 // the machine that takes the state.
 struct StateExtras
 {
-    std::string names;       // the names of the shared folder, tools/msdos_share.h
-    std::string connections; // the open ones of the network, tools/host_ethernet.h
+    std::string names;       // the names of the shared folder, src/machine/share.h
+    std::string connections; // the open ones of the network, src/machine/ethernet.h
 };
 StateExtras TakeStateExtras();
 void GiveStateExtras(StateExtras extras);

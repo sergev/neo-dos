@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The sound of a DOS machine on its way to the loudspeaker (tools/neo_dos.cpp).
+// The sound of a DOS machine on its way to the loudspeaker (src/window/neo_dos.cpp).
 //
 // The machine makes its sound by its own clock, a frame of the picture at a
 // time, now and then two at once; the sound card takes it by its clock, a

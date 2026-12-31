@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # DOSBox Pure, the PC MS-DOS runs on: the pinned source, a copy of it with the
-# patches of cmake/patches/dosbox-pure and the files tools/dosbox_pure_*, and
+# patches of cmake/patches/dosbox-pure and the files src/dosbox/*, and
 # the core built from the copy.
 #
 # On macOS the core is a dynamic library that exports the libretro entry
@@ -55,7 +55,7 @@ endforeach()
 # register allocation or prologue needs a review of that description first.
 file(SHA256 "${staging}/src/cpu/core_dynrec/risc_armv8le.h" emitter)
 if(NOT emitter STREQUAL "01efccda33a3253c9203ecb1807f26874783481e14dbcdede59eab5e2027093f")
-    message(FATAL_ERROR "The ARM64 code generator of DOSBox Pure has changed: review tools/dosbox_pure_dynrec_unwind.h, then the hash in cmake/DosboxPure.cmake.")
+    message(FATAL_ERROR "The ARM64 code generator of DOSBox Pure has changed: review src/dosbox/dynrec_unwind.h, then the hash in cmake/DosboxPure.cmake.")
 endif()
 
 file(GLOB_RECURSE upstream RELATIVE "${pristine}" "${pristine}/*")
@@ -71,23 +71,23 @@ endforeach()
 
 # The larger additions, under the names the patches include them by.
 set(additions
-    neo_dbp.h=dosbox_pure_host.h
-    neo_adc.inc=dosbox_pure_adc.inc
-    neo_boot.inc=dosbox_pure_boot.inc
-    neo_dynrec_unwind.h=dosbox_pure_dynrec_unwind.h
-    neo_lfn.inc=dosbox_pure_lfn.inc
-    neo_paste.inc=dosbox_pure_paste.inc
-    neo_resume.h=dosbox_pure_resume.h
-    neo_resume.inc=dosbox_pure_resume.inc
-    neo_serial.inc=dosbox_pure_serial.inc
-    neo_share.inc=dosbox_pure_share.inc
-    neo_vhd.h=msdos_vhd.h)
+    neo_dbp.h=src/dosbox/host.h
+    neo_adc.inc=src/dosbox/adc.inc
+    neo_boot.inc=src/dosbox/boot.inc
+    neo_dynrec_unwind.h=src/dosbox/dynrec_unwind.h
+    neo_lfn.inc=src/dosbox/lfn.inc
+    neo_paste.inc=src/dosbox/paste.inc
+    neo_resume.h=src/dosbox/resume.h
+    neo_resume.inc=src/dosbox/resume.inc
+    neo_serial.inc=src/dosbox/serial.inc
+    neo_share.inc=src/dosbox/share.inc
+    neo_vhd.h=src/machine/vhd.h)
 set(added_files)
 foreach(addition IN LISTS additions)
     string(REPLACE "=" ";" addition "${addition}")
     list(GET addition 0 name)
     list(GET addition 1 origin)
-    configure_file("${PROJECT_SOURCE_DIR}/tools/${origin}" "${NEODOS_DOSBOX_PURE_SOURCE}/${name}" COPYONLY)
+    configure_file("${PROJECT_SOURCE_DIR}/${origin}" "${NEODOS_DOSBOX_PURE_SOURCE}/${name}" COPYONLY)
     list(APPEND added_files "${name}")
 endforeach()
 
@@ -136,7 +136,7 @@ if(APPLE)
     list(TRANSFORM core_exports PREPEND "_" OUTPUT_VARIABLE exports_text)
     list(JOIN exports_text "\n" exports_text)
     file(CONFIGURE OUTPUT "${exports_file}" CONTENT "${exports_text}\n" @ONLY)
-    # tools/host_dos_vm.cpp looks for the library in this folder.
+    # src/machine/host_dos_vm.cpp looks for the library in this folder.
     set_target_properties(dosbox-pure PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${core_dir}/lib" INSTALL_NAME_DIR "@rpath" BUILD_WITH_INSTALL_NAME_DIR ON
         LINK_DEPENDS "${exports_file}")

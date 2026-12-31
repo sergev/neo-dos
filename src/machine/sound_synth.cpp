@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The General MIDI software synthesizer. See src/sound_synth.h for its capabilities and limits.
+// The General MIDI software synthesizer. See src/machine/sound_synth.h for its capabilities and limits.
 // Three things happen here and nothing else happens here:
 // the channels Sixteen of them, with the power-on state of General MIDI:
 // program 0, volume 100, expression 127, pan 64, no bend,
@@ -15,7 +15,7 @@
 // format of the mixer. Everything is integer arithmetic; the
 // phase is a 32 bit accumulator and the step of a key is a
 // table entry, so a note costs an addition and a shift.
-#include "sound_synth.h"
+#include "machine/sound_synth.h"
 namespace Sound
 {
 namespace

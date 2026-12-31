@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """How the setup of MS-DOS unpacks archives and writes disks, against other programs.
 
-Python packs, tools/msdos_unpack.h and tools/msdos_packages.h unpack; mtools and
-tools/msdos_fat.h read each other's disks; the VHDs of tools/msdos_vhd.h and those
+Python packs, src/setup/unpack.h and src/setup/packages.h unpack; mtools and
+src/setup/fat.h read each other's disks; the VHDs of src/machine/vhd.h and those
 of tests/msdos_images.py are the same disks, also when the process ends while it
 writes. Then the same with archives and
 disks that are cut off or damaged: an error, never a crash or a wrong

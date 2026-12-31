@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Neo-DOS: the host's end of NEOSHARE.COM (tools/dos_guest/neoshare.asm), a
+// Neo-DOS: the host's end of NEOSHARE.COM (src/guest/neoshare.asm), a
 // folder of the host as a drive of an MS-DOS that was started from a disk.
-// Included by dosbox_pure_boot.inc. The resident program hands every
+// Included by src/dosbox/boot.inc. The resident program hands every
 // INT 2Fh AH=11h to ShareCall, which stands for the network of a redirector:
 // it reads the names and the search from DOS's swappable data area (SDA),
 // keeps the open file in DOS's system file table (SFT), and asks

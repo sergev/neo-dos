@@ -11,11 +11,11 @@ copy of them.
 | [DOSBox Pure](https://github.com/schellingb/dosbox-pure) | The PC that MS-DOS runs on | GPL-2.0-or-later |
 | [SDL](https://www.libsdl.org) 2 | Window, input and sound | zlib |
 | [libdecor](https://gitlab.freedesktop.org/libdecor/libdecor) (Linux) | The window's frame on Wayland, for SDL | MIT |
-| [tiltti](https://github.com/sergev/tiltti) | The VHD of drive C: (`tools/msdos_vhd.h`, which has the license text) | MIT |
+| [tiltti](https://github.com/sergev/tiltti) | The VHD of drive C: (`src/machine/vhd.h`, which has the license text) | MIT |
 
 Neo-DOS uses a patched build of DOSBox Pure. `cmake/Dependencies.cmake` pins its
 version and checksum, and the patches are part of the source code of Neo-DOS
-(`cmake/patches/dosbox-pure`, `tools/dosbox_pure_*.inc`). It also pins SDL 2 and
+(`cmake/patches/dosbox-pure`, `src/dosbox/*.inc`). It also pins SDL 2 and
 libdecor, which are not changed.
 
 An AppImage of Neo-DOS begins with the runtime described

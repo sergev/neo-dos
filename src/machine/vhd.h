@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // A hard disk in a dynamic VHD file: a disk of a fixed size of which the file
-// has only the blocks that were written. For the setup (tools/msdos_fat.h) and
-// for the machine (tools/dosbox_pure_boot.inc), hence C++11 and no exceptions.
+// has only the blocks that were written. For the setup (src/setup/fat.h) and
+// for the machine (src/dosbox/boot.inc), hence C++11 and no exceptions.
 //
 // From vhd.cpp of tiltti, https://github.com/sergev/tiltti
 //

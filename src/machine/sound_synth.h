@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The General MIDI software synthesizer behind the MPU-401 of the machine, mixed
-// into its sound by tools/host_dos_vm.cpp.
+// into its sound by src/machine/host_dos_vm.cpp.
 // What it is not: it has no sample set. Every voice is a square, a triangle or
 // a noise generator with an envelope, picked by the General MIDI family of the
 // program. That is enough to hear the music of a game and its melody, and it

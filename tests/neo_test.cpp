@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // MS-DOS without a window, for the tests: starts a machine from
-// a disk image and runs a script (tools/msdos_script.h) at its keyboard.
+// a disk image and runs a script (src/machine/script.h) at its keyboard.
 //
 // neo-test --boot A|C [--floppy|--floppy-read-only IMAGE] [--disk|--disk-read-only IMAGE]
 //   [--cdrom IMAGE] [--share FOLDER] [--option NAME=VALUE] [--memory MB] [--seconds N] [--output PPM] STEP...
 //
-// --state FOLDER loads a saved state (tools/msdos_states.h) instead of starting
+// --state FOLDER loads a saved state (src/machine/states.h) instead of starting
 // the machine from a disk; the other options are then those of the state.
 // STEP, in their order: --save NAME, --load NAME (a state beside drive C:),
 // --expect TEXT, --type TEXT ({ENTER}, {F3}, {CTRL-ALT-DEL}), --paste TEXT,
@@ -13,8 +13,8 @@
 // (the machine is switched off). --seconds is the patience of one step.
 // Exit code: 0 when every step came true, 4 when one did not, 3 when the
 // machine did not start.
-#include "host_dos_vm.h"
-#include "msdos_script.h"
+#include "machine/host_dos_vm.h"
+#include "machine/script.h"
 
 static void Print(const char *line)
 {

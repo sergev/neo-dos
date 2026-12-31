@@ -2,7 +2,7 @@
 // Files on a FAT disk image, for the setup of MS-DOS: a floppy (FAT12) or a
 // hard disk partition (FAT32), with names in the 8.3 form only.
 #pragma once
-#include "msdos_vhd.h"
+#include "machine/vhd.h"
 #include <algorithm>
 #include <cerrno>
 #include <cstdint>

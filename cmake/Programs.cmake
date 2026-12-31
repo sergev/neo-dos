@@ -4,10 +4,10 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
 find_package(Threads REQUIRED)
 find_package(ZLIB REQUIRED)
 
-# The DOS machine: tools/host_dos_vm.cpp, the provider over the libretro API,
+# The DOS machine: src/machine/host_dos_vm.cpp, the provider over the libretro API,
 # what it needs of src/, and the core. Every program compiles them with flags
 # of its own. A new file of src/ goes here.
-set(machine_sources tools/host_dos_vm.cpp src/dos_vm.cpp src/sound_synth.cpp)
+set(machine_sources src/machine/host_dos_vm.cpp src/machine/dos_vm.cpp src/machine/sound_synth.cpp)
 
 function(neodos_program name)
     cmake_parse_arguments(PARSE_ARGV 1 arg "SANITIZED;NO_MACHINE" "" "SOURCES")
@@ -18,7 +18,7 @@ function(neodos_program name)
     add_executable(${name} ${arg_SOURCES})
     set_target_properties(${name} PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF
         OBJCXX_STANDARD 17 OBJCXX_STANDARD_REQUIRED ON OBJCXX_EXTENSIONS OFF)
-    target_include_directories(${name} PRIVATE src tools)
+    target_include_directories(${name} PRIVATE src)
     target_compile_options(${name} PRIVATE -g -Wimplicit-fallthrough -Werror=implicit-fallthrough)
     target_link_libraries(${name} PRIVATE Threads::Threads)
     if(arg_SANITIZED)
@@ -40,11 +40,11 @@ function(neodos_program name)
         set_property(TARGET ${name} APPEND PROPERTY LINK_DEPENDS "${NEODOS_CORE_OBJECT}")
         target_link_options(${name} PRIVATE -fuse-ld=lld LINKER:--gc-sections LINKER:--as-needed)
     endif()
-    set_property(SOURCE "${PROJECT_SOURCE_DIR}/tools/host_dos_vm.cpp" PROPERTY COMPILE_DEFINITIONS ${definitions})
+    set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/machine/host_dos_vm.cpp" PROPERTY COMPILE_DEFINITIONS ${definitions})
 endfunction()
 
-# NEOSHARE.COM for tools/msdos_setup.cpp.
-set(neoshare "${PROJECT_SOURCE_DIR}/tools/dos_guest/neoshare.com")
+# NEOSHARE.COM for src/setup/setup.cpp.
+set(neoshare "${PROJECT_SOURCE_DIR}/src/guest/neoshare.com")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${neoshare}")
 file(READ "${neoshare}" bytes HEX)
 string(REGEX REPLACE "(..)" "0x\\1," bytes "${bytes}")
@@ -52,9 +52,9 @@ file(CONFIGURE OUTPUT "${PROJECT_BINARY_DIR}/generated/neoshare.inc" CONTENT "${
 
 # The window of MS-DOS and its setup.
 foreach(name neo-dos neo-dos-sanitized)
-    set(sources tools/neo_dos.cpp tools/msdos_setup.cpp)
+    set(sources src/window/neo_dos.cpp src/setup/setup.cpp)
     if(APPLE)
-        list(APPEND sources tools/msdos_menu_mac.mm tools/msdos_dialogs_mac.mm)
+        list(APPEND sources src/window/menu_mac.mm src/window/dialogs_mac.mm)
     endif()
     set(sanitized)
     if(name STREQUAL "neo-dos-sanitized")
@@ -93,7 +93,7 @@ set(test_programs neo-dos neo-dos-sanitized neo-test neo-test-sanitized test-dos
 function(core_test name)
     add_executable(${name} ${ARGN})
     set_target_properties(${name} PROPERTIES CXX_STANDARD 11 CXX_EXTENSIONS ON)
-    target_include_directories(${name} PRIVATE tools "${dosbox-pure_SOURCE_DIR}/include")
+    target_include_directories(${name} PRIVATE src "${dosbox-pure_SOURCE_DIR}/include")
     target_compile_options(${name} PRIVATE -O1 -g -fsanitize=address,undefined)
     target_link_options(${name} PRIVATE -fsanitize=address,undefined)
 endfunction()

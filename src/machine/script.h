@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // A person at the keyboard of a machine that runs MS-DOS, as a script: wait
 // for a text on the screen, type, change a disk. The unattended setup
-// (tools/msdos_setup.cpp) and the tests (tests/test_msdos_*.py) drive the
+// (src/setup/setup.cpp) and the tests (tests/test_msdos_*.py) drive the
 // machine with it through tests/neo_test.cpp, without a window.
 #pragma once
-#include "msdos_states.h"
+#include "machine/states.h"
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>

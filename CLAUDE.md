@@ -38,23 +38,23 @@ git config core.hooksPath .githooks                 # once per checkout: release
 - `test_msdos_gate.py`, `test_msdos_setup.py` and `test_msdos_share.py` skip without the installation disks, and the other `test_msdos_*` then run only in part. The disks are `disk1.img` and `disk2.img`, and optionally `dos71cd.iso` and `vc49910.zip`, in `NEODOS_IMAGES`, by default `tmp/msdos7.1`. A green run without them says little about MS-DOS itself.
 - `test_msdos_network.py` takes a folder with a packet driver and mTCP from `NEODOS_NET`.
 - Tests work on copies of disks. Never let one write to the installed disk.
-- `tests/neo_test.cpp` runs the machine without a window through a list of steps (`tools/msdos_script.h`); `NEODOS_SCRIPT` does the same with the window.
+- `tests/neo_test.cpp` runs the machine without a window through a list of steps (`src/machine/script.h`); `NEODOS_SCRIPT` does the same with the window.
 
 ## Architecture
 
-- **The machine** is seen only through `src/dos_vm.h`. `tools/host_dos_vm.cpp` implements it over the libretro API of DOSBox Pure. `Launch::boot_drive` starts it from a disk. On macOS the core is a dynamic library, one copy per session; on Linux it is linked into the program, one session at a time.
-- **DOSBox Pure** is patched, not forked. `cmake/DosboxPure.cmake` applies `cmake/patches/dosbox-pure/*.patch` to a copy of the pinned source, in the order of their numbers; larger additions are in `tools/dosbox_pure_*.inc`. To change a patch, edit it by hand or with `git diff --no-index`; never edit `build/dosbox-pure-host/source`, which is written anew. A new `.inc` file needs an entry in `additions` there.
+- **The machine** is seen only through `src/machine/dos_vm.h`. `src/machine/host_dos_vm.cpp` implements it over the libretro API of DOSBox Pure. `Launch::boot_drive` starts it from a disk. On macOS the core is a dynamic library, one copy per session; on Linux it is linked into the program, one session at a time.
+- **DOSBox Pure** is patched, not forked. `cmake/DosboxPure.cmake` applies `cmake/patches/dosbox-pure/*.patch` to a copy of the pinned source, in the order of their numbers; larger additions are in `src/dosbox/*.inc`. To change a patch, edit it by hand or with `git diff --no-index`; never edit `build/dosbox-pure-host/source`, which is written anew. A new `.inc` file needs an entry in `additions` there.
 - **SDL 2** is built from source and linked statically (`cmake/Sdl2.cmake`), on Linux with libdecor (`cmake/Libdecor.cmake`). The package there is one program without libraries; `cmake/scripts/linux_app.cmake` refuses others than those of the desktop (`cmake/package/desktop-libraries.txt`).
-- **The window** is `tools/neo_dos.cpp`, with `tools/msdos_menu*` and `tools/msdos_dialogs*`.
-- **The setup** is `tools/msdos_setup.cpp` with `tools/msdos_download.h`, `msdos_unpack.h`, `msdos_packages.h` and `msdos_fat.h`. It is part of `neo-dos`, as `neo-dos --install`. The window starts that as a process of its own at the first start (`tools/msdos_first_start.h`) and shows the lines it prints. mtools is only for the tests.
-- **The shared folder** (its signature `NEO98DOS` stays: `NEOSHARE.COM` on installed disks looks for it) has a guest side, `tools/dos_guest/neoshare.asm`, and a host side, `tools/msdos_share.h`. After changing the `.asm`, rebuild `neoshare.com` beside it; `test_msdos_share.py` compares the two.
-- **The disk** is a dynamic VHD. `tools/msdos_vhd.h` reads and writes it for the setup (`tools/msdos_fat.h`) and for the machine (`tools/dosbox_pure_boot.inc`), so it has to stay C++11; the VHD code of DOSBox Pure is not used. Raw images work too: the content decides. The tests check it against `unpack` and `pack` of `tests/msdos_images.py`, which also turn a VHD into a raw image for mtools.
-- **Saved states** (`tools/msdos_states.h`) hold the machine and its disks together. A change of the emulated machine makes older states unloadable.
+- **The window** is `src/window/neo_dos.cpp`, with `src/window/menu*` and `src/window/dialogs*`.
+- **The setup** is `src/setup/setup.cpp` with `src/setup/download.h`, `src/setup/unpack.h`, `src/setup/packages.h` and `src/setup/fat.h`. It is part of `neo-dos`, as `neo-dos --install`. The window starts that as a process of its own at the first start (`src/window/first_start.h`) and shows the lines it prints. mtools is only for the tests.
+- **The shared folder** (its signature `NEO98DOS` stays: `NEOSHARE.COM` on installed disks looks for it) has a guest side, `src/guest/neoshare.asm`, and a host side, `src/machine/share.h`. After changing the `.asm`, rebuild `neoshare.com` beside it; `test_msdos_share.py` compares the two.
+- **The disk** is a dynamic VHD. `src/machine/vhd.h` reads and writes it for the setup (`src/setup/fat.h`) and for the machine (`src/dosbox/boot.inc`), so it has to stay C++11; the VHD code of DOSBox Pure is not used. Raw images work too: the content decides. The tests check it against `unpack` and `pack` of `tests/msdos_images.py`, which also turn a VHD into a raw image for mtools.
+- **Saved states** (`src/machine/states.h`) hold the machine and its disks together. A change of the emulated machine makes older states unloadable.
 - `machine_sources` in `cmake/Programs.cmake` lists the files of `src/` the programs compile. A new source file goes there.
 
 ## Conventions
 
-- **Nothing of MS-DOS in the repository or the app.** Never check in or embed files or disk images of it; the setup downloads the CD (`tools/msdos_download.h`) or takes the user's.
+- **Nothing of MS-DOS in the repository or the app.** Never check in or embed files or disk images of it; the setup downloads the CD (`src/setup/download.h`) or takes the user's.
 - Implicit switch fallthrough is an error.
 - `tools/check_release.py` runs in CI and in the commit hook. It rejects, among other things:
   - new top-level entries, and images not listed in `tools/export_release.py`

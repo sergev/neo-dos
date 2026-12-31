@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The open panel of the Mac for tools/msdos_dialogs.h.
-#include "msdos_dialogs.h"
+// The open panel of the Mac for src/window/dialogs.h.
+#include "window/dialogs.h"
 #import <AppKit/AppKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 

@@ -2,16 +2,16 @@
 // The window of MS-DOS: one machine that starts from a disk image, its
 // picture, keyboard, mouse and sound, and the disks in its drives. No part of
 // Windows is in this program; the machine is DOSBox Pure behind
-// src/dos_vm.h. docs/Manual.md.
-#include "host_dos_vm.h"
-#include "msdos_dialogs.h"
-#include "msdos_first_start.h"
-#include "msdos_menu.h"
-#include "msdos_script.h"
-#include "msdos_setup.h"
-#include "msdos_text.h"
-#include "../src/dos_vm_sound.h"
-#include "../src/usb_keys.h"
+// src/machine/dos_vm.h. docs/Manual.md.
+#include "machine/host_dos_vm.h"
+#include "window/dialogs.h"
+#include "window/first_start.h"
+#include "window/menu.h"
+#include "machine/script.h"
+#include "setup/setup.h"
+#include "machine/text.h"
+#include "window/sound_pacer.h"
+#include "window/usb_keys.h"
 #include <SDL.h>
 #include <algorithm>
 #include <fstream>

@@ -12,7 +12,7 @@
 // the next load. The files of a shared folder are the host's and stay as
 // they are.
 #pragma once
-#include "host_dos_vm.h"
+#include "machine/host_dos_vm.h"
 #include <algorithm>
 #include <cerrno>
 #include <chrono>

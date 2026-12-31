@@ -14,8 +14,8 @@ static ssize_t CutWrite(int file, const void *data, size_t count, off_t at)
     _exit(99);
 }
 #define MSDOS_VHD_PWRITE CutWrite
-#include "msdos_download.h"
-#include "msdos_fat.h"
+#include "setup/download.h"
+#include "setup/fat.h"
 
 static int Run(const std::vector<std::string> &a)
 {

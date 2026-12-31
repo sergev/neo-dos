@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// tools/host_modem.h as a terminal program sees it: AT commands, dialing a
+// src/machine/modem.h as a terminal program sees it: AT commands, dialing a
 // server of this host by ATD"host:port" and by twelve digits and a port,
 // data both ways, +++ and ATO, ATH, BUSY for a port nobody listens on, and
 // NO CARRIER when the other side hangs up.
-#include "host_modem.h"
+#include "machine/modem.h"
 #include <cstdio>
 #include <thread>
 

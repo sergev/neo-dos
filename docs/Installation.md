@@ -39,7 +39,7 @@ anew beside it, and `neo-dos --disk c.img` still starts the old one.
 
 ## The download
 
-`tools/msdos_download.h` gets the CD from
+`src/setup/download.h` gets the CD from
 [WinWorld](https://winworldpc.com/download/40c2bd6b-6618-c39a-11c3-a4e284a2c3a5).
 It tries the mirrors on that page one after the other and takes only the archive
 with the pinned SHA-256. The image stays as `dos71cd.iso` in
@@ -63,7 +63,7 @@ cannot be had, the setup says so and installs MS-DOS without it.
 
 ## What the setup does
 
-`tools/msdos_setup.cpp` makes the "Full installation" of the installer without
+`src/setup/setup.cpp` makes the "Full installation" of the installer without
 its questions:
 
 1. It takes the files out of the packages on the CD and puts them where

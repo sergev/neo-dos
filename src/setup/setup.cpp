@@ -5,7 +5,7 @@
 //   neo-dos --install dos71cd.iso
 //   neo-dos --install disk1.img disk2.img
 //
-// Without an image it downloads the CD (tools/msdos_download.h) and keeps it in
+// Without an image it downloads the CD (src/setup/download.h) and keeps it in
 // ~/.msdos/images, for the next setup. The two installation disks have the
 // same MS-DOS. Volkov Commander is a download of its own; the setup goes on
 // without it.
@@ -15,17 +15,17 @@
 // on the CD, and MS-DOS itself, started once from a copy of its boot disk, writes
 // the boot records with the installer's own programs. Then the new disk starts
 // once as a check. The images are only read. At its first start
-// the window runs this as a process of its own (tools/msdos_first_start.h) and
+// the window runs this as a process of its own (src/window/first_start.h) and
 // reads the lines it prints.
 // docs/Installation.md.
 //
 // Exit code: 0 installed, 1 not, 2 wrong options, 3 the download failed.
-#include "host_dos_vm.h"
-#include "msdos_download.h"
-#include "msdos_fat.h"
-#include "msdos_first_start.h"
-#include "msdos_script.h"
-#include "msdos_setup.h"
+#include "machine/host_dos_vm.h"
+#include "setup/download.h"
+#include "setup/fat.h"
+#include "window/first_start.h"
+#include "machine/script.h"
+#include "setup/setup.h"
 #include <random>
 #include <thread>
 

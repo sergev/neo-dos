@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // A stalled consumer must get recent DOS sound, not the oldest buffered tone.
-#include "host_dos_vm.h"
+#include "machine/host_dos_vm.h"
 #include <cassert>
 #include <chrono>
 #include <cstdio>

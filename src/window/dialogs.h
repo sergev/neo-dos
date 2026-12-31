@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Choosing files and folders in the MS-DOS window (tools/neo_dos.cpp). On
-// the Mac the panels of the system (tools/msdos_dialogs_mac.mm); on Linux
+// Choosing files and folders in the MS-DOS window (src/window/neo_dos.cpp). On
+// the Mac the panels of the system (src/window/dialogs_mac.mm); on Linux
 // zenity or kdialog, one of which comes with nearly every desktop, so that
 // the program needs no toolkit of its own. Every function returns nothing
 // when the person cancels.

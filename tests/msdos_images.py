@@ -4,7 +4,7 @@
 Nothing of them is in the repository or in a release. Tests look in
 NEODOS_IMAGES, by default tmp/msdos7.1, and work on copies, so the files
 there are never written. The readers here are not those of the setup
-(tools/msdos_packages.h, tools/msdos_fat.h), so that one checks the other.
+(src/setup/packages.h, src/setup/fat.h), so that one checks the other.
 """
 import io
 import os
@@ -101,7 +101,7 @@ def read_cd(image, name):
 
 def unpack(disk, raw=None):
     """The disk in a dynamic VHD as a raw image, by default beside it as NAME.raw: mtools reads no
-    VHD. By the specification, not with tools/msdos_vhd.h."""
+    VHD. By the specification, not with src/machine/vhd.h."""
     data, raw = Path(disk).read_bytes(), Path(raw or f'{disk}.raw')
     footer = data[-512:]
     assert footer == data[:512] and footer[:8] == b'conectix', f'{disk}: no footer at both ends'
@@ -137,7 +137,7 @@ def _write_used(out, at, data):
 
 def pack(raw, disk, block=1 << 21):
     """The other way: a raw image as a dynamic VHD. Its blocks are in the reverse order, which is
-    as good and is not what tools/msdos_vhd.h writes."""
+    as good and is not what src/machine/vhd.h writes."""
     raw, size = Path(raw), Path(raw).stat().st_size
     entries, bitmap = -(-size // block), (block // 4096 + 511) // 512 * 512
 

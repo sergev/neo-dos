@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // A Hayes modem on a COM port of a DOS machine that dials the internet: the
-// line of tools/dosbox_pure_serial.inc for the port --machine modem
+// line of src/dosbox/serial.inc for the port --machine modem
 // names. A program talks to it as to a modem of
 // the time, AT commands in command mode, and the number it dials is a host
 // and a port: ATDT bbs.example.org:23, ATD"host:port" (the form of the WiFi
@@ -16,7 +16,7 @@
 // All calls come from the thread of the DOS machine; the name is looked up
 // on a thread of its own, the socket never blocks.
 #pragma once
-#include "host_ethernet.h"
+#include "machine/ethernet.h"
 #include <cctype>
 #include <cstdlib>
 #include <string>

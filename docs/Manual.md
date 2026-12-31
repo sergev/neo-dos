@@ -94,8 +94,8 @@ so that a machine at its prompt costs the host next to nothing.
 
 `NEOSHARE.COM` is a network redirector (INT 2Fh AH=11h), and answers the calls
 for long names (INT 21h AH=71h) for its drive, before `DOSLFN` does for the
-others. It hands every call to `tools/dosbox_pure_share.inc` in the machine,
-and `tools/msdos_share.h` does the work on the host.
+others. It hands every call to `src/dosbox/share.inc` in the machine,
+and `src/machine/share.h` does the work on the host.
 
 ## Saved states
 
@@ -117,7 +117,7 @@ deletes the state.
 - After an update of the emulated machine older states cannot be loaded. Neo-DOS
   says so and changes nothing.
 
-`tools/msdos_states.h` does all this.
+`src/machine/states.h` does all this.
 
 ## Network
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The Mac's menu bar for the MS-DOS window, tools/msdos_menu.h. SDL has made
+// The Mac's menu bar for the MS-DOS window, src/window/menu.h. SDL has made
 // the application menu with Quit; the menus of the machine go behind it.
-#include "msdos_menu.h"
+#include "window/menu.h"
 #import <AppKit/AppKit.h>
 #include <deque>
 

@@ -119,7 +119,7 @@ def main():
         fresh, second = msdos_images.volume(msdos_images.unpack(disk, folder / 'fresh.raw')), msdos_images.package(originals[1], 2)
         for name, data in {'COMMAND.COM': msdos_images.package(originals[0], 1)['COMMAND.COM'], 'EDIT.COM': second['DOSGUI/EDIT.COM'],
                            'DOSSHELL/DOSSHELL.COM': second['DOSSHELL/DOSSHELL.COM'],
-                           'NEOSHARE.COM': (ROOT / 'tools/dos_guest/neoshare.com').read_bytes()}.items():
+                           'NEOSHARE.COM': (ROOT / 'src/guest/neoshare.com').read_bytes()}.items():
             assert msdos_images.mtools('mcopy', '-n', '-i', fresh, '::/DOS71/' + name, '-') == data, name
         alone = subprocess.run([*setup, '--folder', str(folder / 'alone'), str(originals[0])], env=environment, capture_output=True,
                                text=True, timeout=200)

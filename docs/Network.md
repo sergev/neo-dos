@@ -15,7 +15,7 @@ neither the installation disks nor Neo-DOS contain. With the one of Crynwr:
 NE2000 0x60 10 0x300
 ```
 
-Behind the card is a router in Neo-DOS itself (`tools/host_ethernet.h`), as in a
+Behind the card is a router in Neo-DOS itself (`src/machine/ethernet.h`), as in a
 virtual machine behind NAT:
 
 | Address | Is |
@@ -37,8 +37,8 @@ lets the user). Connections do not come in, and there is no IPv6.
 
 `--machine modem=com1` puts a Hayes modem on COM1; COM2 to COM4 work the
 same way. Without the option there is none. It works like the WiFi modems with
-Zimodem that DOS machines go online with today (`tools/host_modem.h`; the port's
-16550 is in `tools/dosbox_pure_serial.inc`). The number it dials is a host and a
+Zimodem that DOS machines go online with today (`src/machine/modem.h`; the port's
+16550 is in `src/dosbox/serial.inc`). The number it dials is a host and a
 port:
 
 | Command | Does |

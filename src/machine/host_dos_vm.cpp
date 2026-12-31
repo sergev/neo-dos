@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // DOSBox Pure as the machine of MS-DOS, over the libretro API.
-// See host_dos_vm.h for the interface.
+// See src/machine/host_dos_vm.h for the interface.
 //
 // Sessions. The core keeps its machine in globals (cmake/DosboxPure.cmake). On
 // Linux it is linked into the program, which therefore runs one machine at a
@@ -17,12 +17,12 @@
 // 320x200, and it must not be called from a guest fiber, because it waits for
 // the machine. The runner thread of this file does exactly that and nothing
 // else. Everything the guest touches is a copy behind a mutex.
-#include "host_dos_vm.h"
-#include "../src/sound_synth.h"
-#include "dosbox_pure_host.h"
-#include "host_ethernet.h"
-#include "host_modem.h"
-#include "msdos_share.h"
+#include "machine/host_dos_vm.h"
+#include "machine/sound_synth.h"
+#include "dosbox/host.h"
+#include "machine/ethernet.h"
+#include "machine/modem.h"
+#include "machine/share.h"
 #include <libretro.h>
 #include <fcntl.h>
 #include <sys/file.h>
@@ -52,7 +52,7 @@
 #define NEODOS_DOSBOX_CORE "build/dosbox-pure-host/lib/libdosbox-pure.dylib"
 #endif
 #else
-// tools/dosbox_pure_resume.inc
+// src/dosbox/resume.inc
 extern "C" size_t DBP_NeoResumeSize();
 extern "C" bool DBP_NeoResumeSave(void *out, size_t size);
 extern "C" int DBP_NeoResumeLoad(const void *data, size_t size, bool apply);
@@ -441,9 +441,9 @@ class Machine
     unsigned slot = 0;
     bool in_use = false;
     Core core;
-    // A modem on a COM port that dials the internet (tools/host_modem.h) and a
+    // A modem on a COM port that dials the internet (src/machine/modem.h) and a
     // network card whose frames go to a router of the host
-    // (tools/host_ethernet.h). Both live from the start of the machine to its
+    // (src/machine/ethernet.h). Both live from the start of the machine to its
     // end and are used on the DOS thread alone.
     int modem_port = -1;
     std::unique_ptr<HostModem::Modem> modem;
@@ -1293,7 +1293,7 @@ class Machine
     std::atomic<bool> parked{false}, looping{false};
     unsigned frames_run = 0;
     std::string options; // of the launch, "name=value" lines
-    // MIDI of the machine into the synthesizer of Neo-DOS (src/sound_synth.h),
+    // MIDI of the machine into the synthesizer of Neo-DOS (src/machine/sound_synth.h),
     // the "frontend" MIDI of the core: the MPU-401 bytes come in from the DOS
     // thread, the notes go out mixed into the sound of the machine.
     std::mutex midi_lock;

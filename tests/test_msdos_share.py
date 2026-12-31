@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
 
-DRIVER = ROOT / 'tools/dos_guest/neoshare.com'
+DRIVER = ROOT / 'src/guest/neoshare.com'
 PROMPT = 'Now you are in MS-DOS 7.10 prompt'
 BATCH = r'''@ECHO OFF
 COPY /B H:\BIG.BIN C:\BIG.BIN

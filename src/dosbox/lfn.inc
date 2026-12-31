@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Neo-DOS: long file names as INT 21h AH=71h has them, for the shared folder
-// (tools/dosbox_pure_share.inc, which includes this file).
+// (src/dosbox/share.inc, which includes this file).
 #include <time.h>
 #include <string>
 #include <vector>

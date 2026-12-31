@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The network behind the packet driver of a DOS machine
-// (tools/dosbox_pure_packet.inc): a router in user mode, as the network of a
+// (src/dosbox/packet.inc): a router in user mode, as the network of a
 // virtual machine behind NAT. A DOS program with its own TCP/IP stack (mTCP,
 // Watt-32, a game's own) sends and receives Ethernet frames; this side
 // answers them with the sockets of the host, so no privileges, no tap device

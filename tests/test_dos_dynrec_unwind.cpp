@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "dosbox_pure_dynrec_unwind.h"
-#include "dosbox_pure_resume.h"
+#include "dosbox/dynrec_unwind.h"
+#include "dosbox/resume.h"
 #include <sys/mman.h>
 #include <pthread.h>
 #include <libkern/OSCacheControl.h>

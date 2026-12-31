@@ -11,8 +11,8 @@
 // its certificates. Without one there is no download, and the person gives an
 // image.
 #pragma once
-#include "msdos_packages.h"
-#include "msdos_unpack.h"
+#include "setup/packages.h"
+#include "setup/unpack.h"
 #include <cstdlib>
 #include <dlfcn.h>
 #include <filesystem>

@@ -2,7 +2,7 @@
 // Included by the patched libretro adapter: Paste of the window.
 //
 // The host queues OEM text in DBP_Neo.paste_text, CR LF already made one CR
-// (tools/host_dos_vm.cpp); CR is Enter, a lone LF Ctrl+Enter. The characters go
+// (src/machine/host_dos_vm.cpp); CR is Enter, a lone LF Ctrl+Enter. The characters go
 // straight into the BIOS keyboard buffer, each with the scan code of its key,
 // whenever the program asks INT 16h for a key and at every frame. There is no
 // keyboard interrupt and no shift key: what the program reads does not depend on

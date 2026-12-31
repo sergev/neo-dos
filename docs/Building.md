@@ -154,7 +154,7 @@ The releases are on [GitHub](https://github.com/sergev/neo-dos/releases). They a
 made by hand; there is no workflow for them. Whoever passes on a package has to offer the source code with it: that of Neo-DOS at the same
 revision, and that of DOSBox Pure, which is under the GPL too. Its archive is
 named in `cmake/Dependencies.cmake`, and `cmake/patches/dosbox-pure` with the
-`tools/dosbox_pure_*` files holds the changes.
+`src/dosbox/*` files holds the changes.
 
 The first release after 1.0 cannot load the saved states of 1.0: the version of
 the machine they carry is worked out differently since the build uses CMake. The

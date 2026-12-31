@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // A folder of the host as a drive of MS-DOS: the host's end of
-// NEOSHARE.COM (tools/dos_guest/neoshare.asm). It answers the calls of
-// NeoDbpFiles (tools/dosbox_pure_host.h), by which the core reaches files
-// the host keeps; tools/dosbox_pure_share.inc makes them of what DOS asks.
+// NEOSHARE.COM (src/guest/neoshare.asm). It answers the calls of
+// NeoDbpFiles (src/dosbox/host.h), by which the core reaches files
+// the host keeps; src/dosbox/share.inc makes them of what DOS asks.
 //
 // DOS knows a file by its 8.3 name. A name that is not one gets an alias as
 // Windows makes them, LONGNA~1.TXT. The aliases live in memory only and
 // nothing is written beside the files; a name keeps its alias until the
 // machine ends. Programs that know long names use both. Names that begin with a dot do not exist for DOS.
 #pragma once
-#include "dosbox_pure_host.h"
-#include "msdos_text.h"
+#include "dosbox/host.h"
+#include "machine/text.h"
 #include <algorithm>
 #include <cerrno>
 #include <cstdio>
