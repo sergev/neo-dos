@@ -22,9 +22,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 DIRECTORIES = {'src', 'tools', 'cmake', 'LICENSES'}
 FILES = {'CMakeLists.txt', 'CMakePresets.json', 'Makefile', 'Run.command', 'COPYING', 'README.md',
-         'ARCHITECTURE.md', 'CLAUDE.md', '.gitignore', '.coderabbit.yaml',
-         'THIRD_PARTY.md'}
-DOCS = {'docs/BUILDING.md', 'docs/DOS-NETWORK.md', 'docs/MSDOS.md', 'docs/MSDOS-SETUP.md'}
+         'CLAUDE.md', '.gitignore', '.coderabbit.yaml'}
+DOCS = {'docs/ARCHITECTURE.md', 'docs/BUILDING.md', 'docs/DOS-NETWORK.md', 'docs/MSDOS.md', 'docs/MSDOS-SETUP.md',
+        'docs/THIRD_PARTY.md'}
 # The README screenshot and the icon. Every other image is rejected.
 IMAGES = {'docs/images/icon.png', 'docs/images/msdos-prompt.png'}
 PATTERNS = [re.compile(p, re.I) for p in (

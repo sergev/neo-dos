@@ -10,5 +10,5 @@ Drive H: is your home folder; Ctrl+Alt+H chooses another one, Ctrl+Alt+O inserts
 Ctrl+Alt+S and L save and load a state, Ctrl+Alt+Enter is full screen.
 ./AppRun --help lists the options.
 
-Neo-DOS is licensed under the GPL version 2 or later (COPYING); THIRD_PARTY.md
+Neo-DOS is licensed under the GPL version 2 or later (COPYING); docs/THIRD_PARTY.md
 names the other parts.

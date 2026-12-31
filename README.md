@@ -119,7 +119,7 @@ downloads the installation CD, or asks for an image of it when it cannot,
 and installs MS-DOS.
 
 [docs/BUILDING.md](docs/BUILDING.md) has the details and the tests (`make test`), and
-[ARCHITECTURE.md](ARCHITECTURE.md) explains how Neo-DOS works inside.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how Neo-DOS works inside.
 
 ## Limits
 
@@ -145,7 +145,7 @@ it goes on there, and is in the history of this repository.
 
 Neo-DOS is free software under the GNU General Public License, version 2 or (at
 your option) any later version. See [COPYING](COPYING).
-[THIRD_PARTY.md](THIRD_PARTY.md) lists the projects it builds on.
+[docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) lists the projects it builds on.
 
 Neo-DOS is an independent project and isn't affiliated with Microsoft, which
 owns the MS-DOS and Windows trademarks.

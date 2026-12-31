@@ -13,6 +13,8 @@ function(run)
 endfunction()
 
 function(copy_licenses folder)
-    file(COPY "${SOURCE}/COPYING" "${SOURCE}/THIRD_PARTY.md" "${SOURCE}/LICENSES" DESTINATION "${folder}")
+    file(COPY "${SOURCE}/COPYING" "${SOURCE}/LICENSES" DESTINATION "${folder}")
+    # In docs as here: LICENSES/README.md and this file link to each other.
+    file(COPY "${SOURCE}/docs/THIRD_PARTY.md" DESTINATION "${folder}/docs")
     configure_file("${DOSBOX_PURE}/LICENSE" "${folder}/DOSBox-Pure-LICENSE" COPYONLY)
 endfunction()

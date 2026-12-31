@@ -1,7 +1,7 @@
 # Third-party software
 
 Neo-DOS builds on a lot of open source work. Thank you to everyone behind these
-projects. The license texts are in [LICENSES](LICENSES), and the app carries a
+projects. The license texts are in [LICENSES](../LICENSES), and the app carries a
 copy of them.
 
 ## In Neo-DOS
@@ -49,5 +49,5 @@ source code and the build recipe are in that repository at that revision.
 ## Source code for the GPL parts
 
 DOSBox Pure is licensed under the GPL, like Neo-DOS itself. A package of Neo-DOS
-is passed on together with the source code of both; [docs/BUILDING.md](docs/BUILDING.md#releases)
+is passed on together with the source code of both; [BUILDING.md](BUILDING.md#releases)
 says where the changes of Neo-DOS to it are.

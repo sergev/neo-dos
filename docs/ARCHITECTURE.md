@@ -65,7 +65,7 @@ It takes the files out of the packages there (`tools/msdos_packages.h`), writes
 them into a FAT32 image (`tools/msdos_fat.h`), and changes the start files as
 the installer would. MS-DOS itself, started from a copy of the boot disk there,
 writes the boot records. The finished disk has to start once before it is used.
-[docs/MSDOS-SETUP.md](docs/MSDOS-SETUP.md) describes each step.
+[MSDOS-SETUP.md](MSDOS-SETUP.md) describes each step.
 
 `cmake/Package.cmake` packages the program as an app;
 `tools/msdos_first_start.h` finds the installed disk, in the app and in a checkout,
@@ -95,4 +95,4 @@ The machine has an NE2000 card. Behind it is a router in the program itself
 (`tools/host_ethernet.h`) that answers DHCP, ARP and DNS and carries TCP and UDP
 through ordinary sockets of the host, so it needs no special rights.
 `tools/host_modem.h` is the modem. See
-[docs/DOS-NETWORK.md](docs/DOS-NETWORK.md).
+[DOS-NETWORK.md](DOS-NETWORK.md).

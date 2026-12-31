@@ -6,7 +6,7 @@ Neo-DOS runs the unofficial MS-DOS 7.1 in a window on Apple Silicon Macs and x64
 
 The project grew out of Neo98, which runs Windows 98 programs; that part has been removed.
 
-Read `ARCHITECTURE.md` for the overview, `docs/MSDOS.md` for what the program does, `docs/MSDOS-SETUP.md` for the installation, `docs/DOS-NETWORK.md` for the network and `docs/BUILDING.md` for the build and test reference. Update them when behavior changes.
+Read `docs/ARCHITECTURE.md` for the overview, `docs/MSDOS.md` for what the program does, `docs/MSDOS-SETUP.md` for the installation, `docs/DOS-NETWORK.md` for the network and `docs/BUILDING.md` for the build and test reference. Update them when behavior changes.
 
 ## Commands
 
