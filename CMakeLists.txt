@@ -59,3 +59,5 @@ add_compile_options("-ffile-prefix-map=${PROJECT_BINARY_DIR}=build" "-ffile-pref
 
 include(cmake/Dependencies.cmake)
 include(cmake/DosboxPure.cmake)
+include(cmake/Sdl2.cmake)
+include(cmake/Programs.cmake)
