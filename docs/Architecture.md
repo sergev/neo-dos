@@ -8,15 +8,15 @@ MS-DOS with the host.
 ```text
  neo-dos / Neo-DOS.app  -- first start -->  neo-dos --install
           |                                          |
- window: src/window/neo_dos.cpp          no window: src/setup/setup.cpp
+ window: src/window                         no window: src/setup
           |                                          |
-          +------------- src/machine/dos_vm.h ---------------+
+          +-------- src/machine/dos_vm.h ------------+
                               |
-                   src/machine/host_dos_vm.cpp     shared folder, network, states
+                 src/machine/host_dos_vm.cpp      shared folder, network, states
                               |
-              DOSBox Pure + src/dosbox/*.inc
+                  DOSBox Pure + src/dosbox
                               |
-                       MS-DOS 7.1 on c.vhd
+                    MS-DOS 7.1 on c.vhd
 ```
 
 ## The machine
@@ -98,6 +98,17 @@ through ordinary sockets of the host, so it needs no special rights.
 [Network.md](Network.md).
 
 ## Source files
+
+| Folder | What's in it |
+| --- | --- |
+| `src/window`, `src/machine`, `src/setup` | The program. An include names the folder: `"machine/states.h"` |
+| `src/dosbox` | What is added to DOSBox Pure; it is compiled into the core. `host.h` is the interface, which the host includes too |
+| `src/guest` | The program of Neo-DOS that runs in MS-DOS |
+| `cmake` | The build, the patches of DOSBox Pure and what the packages carry |
+| `tests` | The tests; `tests/guest` has their programs for the machine |
+| `tools` | The checks of a release |
+
+The files to start with:
 
 | File | What's in it |
 | --- | --- |

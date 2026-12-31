@@ -54,7 +54,7 @@ class Modem
         }
         return n;
     }
-    // CTS, DSR, RI and DCD as src/comm_host.h numbers them.
+    // CTS, DSR, RI and DCD as the modem status register of a 16550 numbers them.
     unsigned Lines()
     {
         Poll();

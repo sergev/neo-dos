@@ -42,6 +42,7 @@ git config core.hooksPath .githooks                 # once per checkout: release
 
 ## Architecture
 
+- **The folders:** `src/` is everything that goes into `neo-dos`, sorted into `window`, `machine`, `setup`, `dosbox` (added to the core) and `guest` (runs in MS-DOS). `tests/` has the tests and all they need, `tools/` only the release checks. Includes name the folder: `#include "machine/states.h"`.
 - **The machine** is seen only through `src/machine/dos_vm.h`. `src/machine/host_dos_vm.cpp` implements it over the libretro API of DOSBox Pure. `Launch::boot_drive` starts it from a disk. On macOS the core is a dynamic library, one copy per session; on Linux it is linked into the program, one session at a time.
 - **DOSBox Pure** is patched, not forked. `cmake/DosboxPure.cmake` applies `cmake/patches/dosbox-pure/*.patch` to a copy of the pinned source, in the order of their numbers; larger additions are in `src/dosbox/*.inc`. To change a patch, edit it by hand or with `git diff --no-index`; never edit `build/dosbox-pure-host/source`, which is written anew. A new `.inc` file needs an entry in `additions` there.
 - **SDL 2** is built from source and linked statically (`cmake/Sdl2.cmake`), on Linux with libdecor (`cmake/Libdecor.cmake`). The package there is one program without libraries; `cmake/scripts/linux_app.cmake` refuses others than those of the desktop (`cmake/package/desktop-libraries.txt`).
