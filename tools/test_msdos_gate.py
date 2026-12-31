@@ -19,8 +19,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
-from native_app import build_dos_tool    # noqa: E402
 
 CONFIG = b'DEVICE=HIMEM.SYS\r\nDEVICE=EMM386.EXE NOEMS\r\nDOS=HIGH,UMB\r\nFILES=30\r\nLASTDRIVE=26\r\nSTACKS=9,256\r\n'
 AUTOEXEC = b'@ECHO OFF\r\nMEM\r\nCTMOUSE\r\nECHO GATE READY\r\n'
@@ -29,7 +29,7 @@ AUTOEXEC = b'@ECHO OFF\r\nMEM\r\nCTMOUSE\r\nECHO GATE READY\r\n'
 def main():
     originals = msdos_images.disks()
     hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in originals]
-    binary = build_dos_tool()
+    binary = program('neo-test')
 
     def run(*arguments):
         result = subprocess.run([str(binary), '--boot', 'A', '--seconds', '25', *map(str, arguments)],

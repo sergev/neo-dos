@@ -3,7 +3,7 @@
 """The host looks at the DOS machine only while its thread stands.
 
 Between two frames the host types pasted text into the BIOS keyboard buffer
-and reads the text screen (DBP_NeoFrameHook, tools/build_dosbox_pure.py).
+and reads the text screen (DBP_NeoFrameHook, cmake/patches/dosbox-pure).
 It did so while the machine ran, through the TLB the machine was rebuilding:
 "No byte handler for read from 1048" (418h, the keyboard flags) ended a DOS
 program after some minutes.
@@ -24,15 +24,15 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
-from native_app import build_dos_tool    # noqa: E402
 
 
 def main():
     if not shutil.which('nasm'):
         print('SKIP: needs nasm')
         return 77
-    binary = build_dos_tool()
+    binary = program('neo-test')
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor() as pool:
         disk = msdos_images.program_disk(Path(folder) / 'paging.img', msdos_images.nasm('dos_paging_fixture.asm', folder), folder)
 

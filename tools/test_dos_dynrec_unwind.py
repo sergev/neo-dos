@@ -16,14 +16,7 @@ def main():
     if sys.platform != 'darwin' or platform.machine() != 'arm64':
         print('SKIP: the DOSBox dynrec frame ABI exists on macOS ARM64 only')
         return 77
-    out = build_env.output_directory('dos-dynrec-unwind')
-    binary = out / 'test-dos-dynrec-unwind'
-    # Apple's clang: its unwinder is the one of the system the frames are
-    # registered with (Homebrew's ASan build aborts there).
-    subprocess.run(['/usr/bin/clang++', '-std=gnu++11', '-O1', '-g', '-fomit-frame-pointer',
-                    '-fsanitize=address,undefined', '-I', str(ROOT / 'tools'),
-                    '-I', str(ROOT / 'third_party/dosbox-pure/include'),
-                    str(ROOT / 'tools/test_dos_dynrec_unwind.cpp'), '-o', str(binary)], check=True)
+    binary = build_env.program('test-dos-dynrec-unwind')
     env = dict(os.environ, ASAN_OPTIONS='halt_on_error=1', UBSAN_OPTIONS='halt_on_error=1')
     before = subprocess.run([str(binary), '--unregistered'], env=env, capture_output=True, text=True)
     if before.returncode == 0 or 'uncaught exception' not in before.stderr:

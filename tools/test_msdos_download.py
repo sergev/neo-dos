@@ -23,8 +23,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from native_app import build_dos_host    # noqa: E402
-from test_msdos_files import FILTER, build, call, sha    # noqa: E402
+from build_env import program    # noqa: E402
+from test_msdos_files import FILTER, call, sha    # noqa: E402
 
 NOWHERE = 'http://127.0.0.1:1/download/x'
 
@@ -71,11 +71,11 @@ def main():
     page = b'<a href="/release/x">Back</a> <a href="/download/x/from/a">2</a> <a href="/download/x/from/b">1</a>'
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
-        program = build(folder)
+        program_of_files = program('test-msdos-files')
         images, other = folder / 'app' / 'images', folder / 'other'
 
         def fetch(verb='fetch', target=images, code=0):
-            return call(program, verb, target, *pins, code=code)
+            return call(program_of_files, verb, target, *pins, code=code)
 
         def refused(reason, verb='fetch'):
             output = fetch(verb, other, code=3)
@@ -126,7 +126,7 @@ def main():
 
         # The setup says it with an exit code of its own; the app asks then.
         environment = {**os.environ, 'NEODOS_URL': NOWHERE, 'NEODOS_HOME': str(folder / 'home')}
-        result = subprocess.run([str(build_dos_host()), '--install', '--folder', str(folder / 'out')], env=environment,
+        result = subprocess.run([str(program('neo-dos')), '--install', '--folder', str(folder / 'out')], env=environment,
                                 capture_output=True, text=True, timeout=60)
         assert result.returncode == 3 and 'cannot be downloaded from 127.0.0.1' in result.stderr, result
         assert not (folder / 'home').exists() and not (folder / 'out').exists()

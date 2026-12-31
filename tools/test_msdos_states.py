@@ -24,8 +24,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
-from native_app import build_dos_tool    # noqa: E402
 
 PROMPT = 'Now you are in MS-DOS 7.10 prompt'
 # mov [counter],0; show it; for every key: add one, write it into sector 2 of
@@ -74,7 +74,7 @@ PICTURE = bytes.fromhex('b81300cd10b800a08ec031ffb900fa89f830e0aae2f9b400cd16b80
 
 
 def main():
-    plain = build_dos_tool(name='neo-test-sanitized', sanitized=True)
+    plain = program('neo-test-sanitized')
 
     def run(binary, *arguments, code=0):
         result = subprocess.run([str(binary), '--seconds', '25', *map(str, arguments)], capture_output=True, text=True, errors='replace',
@@ -132,7 +132,7 @@ def main():
         jobs = {name: pool.submit(own, *arguments) for name, arguments in
                 {'raw': ('img',), 'vhd': ('vhd',), 'new block': ('vhd', 5 * 16 * 63 + 1)}.items()}
         if all((msdos_images.FOLDER / f'disk{number}.img').is_file() for number in (1, 2)):
-            binary = build_dos_tool()
+            binary = program('neo-test')
             master = msdos_images.installed(folder / 'master', {'PIC.COM': PICTURE})
 
             def place(name):

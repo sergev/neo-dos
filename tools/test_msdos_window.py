@@ -21,8 +21,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
-from native_app import build_dos_host    # noqa: E402
 from test_msdos_boot import HELLO, floppy    # noqa: E402
 from test_msdos_states import COUNTER_BYTES    # noqa: E402
 
@@ -78,15 +78,9 @@ def typed(text):
 
 
 def main():
-    host = build_dos_host(sanitized=True)
+    host = program('neo-dos-sanitized')
 
     environment = {**os.environ, 'SDL_VIDEODRIVER': 'dummy', 'SDL_AUDIODRIVER': 'dummy'}
-    if sys.platform == 'darwin':
-        # Homebrew's SDL2 opens SDL3 beside itself; under the sanitizer the
-        # call comes from the sanitizer's library, and SDL would stop with a
-        # dialog nobody answers.
-        library = subprocess.check_output(['sdl2-config', '--libs'], text=True).split()[0][2:]
-        environment['DYLD_LIBRARY_PATH'] = str((Path(library) / 'libSDL3.dylib').resolve().parent)
 
     def run(folder, name, steps, *arguments, code=0):
         script = folder / f'{name}.txt'

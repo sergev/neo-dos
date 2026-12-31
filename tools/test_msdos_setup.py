@@ -23,8 +23,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
-from native_app import build_dos_host, build_dos_tool    # noqa: E402
 
 PROMPT = 'Now you are in MS-DOS 7.10 prompt'
 
@@ -42,10 +42,10 @@ def copy(source, target):
 def main():
     originals = msdos_images.disks()
     hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in originals]
-    binary = build_dos_tool()
+    binary = program('neo-test')
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor() as pool:
         folder = Path(folder)
-        setup = [str(build_dos_host()), '--install']
+        setup = [str(program('neo-dos')), '--install']
         command = [*setup, '--folder', str(folder / 'msdos71'), str(originals[1]), str(originals[0])]
         environment = {**os.environ, 'NEODOS_HOME': str(folder / 'app'),
                        'NEODOS_URL': 'http://127.0.0.1:1/', 'NEODOS_COMMANDER_URL': 'http://127.0.0.1:1/'}

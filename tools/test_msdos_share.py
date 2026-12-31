@@ -26,8 +26,8 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
-from native_app import build_dos_tool    # noqa: E402
 
 DRIVER = ROOT / 'tools/dos_guest/neoshare.com'
 PROMPT = 'Now you are in MS-DOS 7.10 prompt'
@@ -105,7 +105,7 @@ def main():
                               capture_output=True).stdout
         assert made == DRIVER.read_bytes(), 'neoshare.com is not what neoshare.asm makes'
     msdos_images.disks()
-    binary = build_dos_tool()
+    binary = program('neo-test')
 
     def run(*arguments):
         before = os.times()

@@ -4,41 +4,23 @@
 the router behind its packet driver (DHCP, BOOTP, ARP, ICMP echo, DNS, UDP and TCP
 against servers of this host, TCP with lost segments), and
 tools/host_modem.h, the modem on its COM port (AT commands, dialing a
-server of this host, +++, hanging up). clang++ with ASan/UBSan.
+server of this host, +++, hanging up). Under ASan/UBSan.
 
     python3 tools/test_host_network_native.py
 """
 from pathlib import Path
-import argparse
+import os
 import subprocess
 import sys
 
-P = Path(__file__).resolve()
-ROOT = next(p for p in P.parents if (p / 'build.py').exists())
-sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_env  # noqa: E402
 
-parser = argparse.ArgumentParser()
-parser.add_argument('--out', type=Path, default=None)
-args = parser.parse_args()
-OUT = (args.out or build_env.output_directory('host-network')).resolve()
-OUT.mkdir(parents=True, exist_ok=True)
-
-env = build_env.tool_environment()
-env['UBSAN_OPTIONS'] = 'halt_on_error=1:print_stacktrace=1'
-env['ASAN_OPTIONS'] = 'halt_on_error=1'
-for name in ('host_ethernet', 'host_modem'):
-    binary = OUT / f'test-{name}'
-    build = subprocess.run(
-        ['clang++', '-std=c++17', '-O1', '-g', '-Wall', '-fsanitize=address,undefined', '-pthread',
-         str(ROOT / f'tools/test_{name}_native.cpp'), '-o', str(binary)],
-        env=env, capture_output=True, text=True)
-    (OUT / f'{name}-build.log').write_text(build.stdout + build.stderr)
-    if build.returncode:
-        print(build.stdout + build.stderr)
-    build.check_returncode()
-    run = subprocess.run([str(binary)], env=env, capture_output=True, text=True, timeout=180)
-    (OUT / f'{name}-run.log').write_text(run.stdout + run.stderr)
+out = build_env.output_directory('host-network')
+env = {**os.environ, 'UBSAN_OPTIONS': 'halt_on_error=1:print_stacktrace=1', 'ASAN_OPTIONS': 'halt_on_error=1'}
+for name in ('host-ethernet', 'host-modem'):
+    run = subprocess.run([str(build_env.program(f'test-{name}'))], env=env, capture_output=True, text=True, timeout=180)
+    (out / f'{name}-run.log').write_text(run.stdout + run.stderr)
     if run.returncode:
         print(run.stdout + run.stderr)
     run.check_returncode()

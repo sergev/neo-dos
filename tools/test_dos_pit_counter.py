@@ -32,8 +32,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
-from native_app import build_dos_tool    # noqa: E402
 
 MEANINGS = {0x2a: 'the time went on for 600 periods without going back',
             0x50: 'the time went back by a period: the counter went round apart from its interrupt',
@@ -46,7 +46,7 @@ def main():
         return 77
     with tempfile.TemporaryDirectory() as folder:
         disk = msdos_images.program_disk(Path(folder) / 'pit.img', msdos_images.nasm('dos_pit_counter_fixture.asm', folder), folder)
-        result = subprocess.run([str(build_dos_tool()), '--boot', 'A', '--floppy-read-only', str(disk), '--option', 'cpu_core=dynamic',
+        result = subprocess.run([str(program('neo-test')), '--boot', 'A', '--floppy-read-only', str(disk), '--option', 'cpu_core=dynamic',
                                  '--expect', 'EXIT ', '--wait', '200', '--screen', 'end'], capture_output=True, text=True, timeout=100, cwd=ROOT)
     code = re.search(r'EXIT ([0-9A-F]{2})', result.stdout)
     code = int(code[1], 16) if code else None

@@ -28,8 +28,8 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
-from native_app import build_dos_tool    # noqa: E402
 
 CARD = ('--option', 'network_card=ne2000')
 PROMPT = 'Now you are in MS-DOS 7.10 prompt'
@@ -79,7 +79,7 @@ def main():
         assert result.returncode == 0 and 'Sanitizer' not in output and 'runtime error' not in output, f'{result.returncode}\n{output}'
         return output
 
-    checked = build_dos_tool(name='neo-test-sanitized', sanitized=True)
+    checked = program('neo-test-sanitized')
     left_out = []
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor() as pool:
         folder = Path(folder)
@@ -88,7 +88,7 @@ def main():
         jobs = [pool.submit(run, checked, '--boot', 'A', '--floppy-read-only', image, *CARD, '--expect', 'ARP ANSWER 52550A000202')]
         without = pool.submit(run, checked, '--boot', 'A', '--floppy-read-only', image, '--wait', '1500', '--screen', 'none')
         if all((msdos_images.FOLDER / f'disk{number}.img').is_file() for number in (1, 2)):
-            binary = build_dos_tool()
+            binary = program('neo-test')
             disk = msdos_images.installed(folder, {'MODEM.COM': nasm('dos_modem_fixture.asm')})
             capitals = serve(socketserver.ThreadingTCPServer(('127.0.0.1', 0), Capitals))
             jobs.append(pool.submit(run, binary, '--boot', 'C', '--disk-read-only', disk, '--option', 'modem=com1', '--expect', PROMPT,

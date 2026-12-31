@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Where the build and the tests work, and the compiler they use."""
+"""The programs of the CMake build for the tests, and where the tests work."""
+import fcntl
 import os
 from pathlib import Path
 import shutil
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
@@ -26,23 +28,26 @@ def output_directory(name):
     return directory
 
 
-def tool_environment():
-    env = os.environ.copy()
-    # Tests and tools play no sound; the user hears only neo-dos.
-    env.setdefault("SDL_AUDIODRIVER", "dummy")
-    candidates = []
-    if env.get("NEODOS_LLVM_BIN"):
-        candidates.append(env["NEODOS_LLVM_BIN"])
-    local_llvm = BUILD / 'toolchain/usr/lib/llvm-18/bin'
-    if local_llvm.is_dir():
-        candidates.append(str(local_llvm))
-    candidates += ["/opt/homebrew/opt/llvm/bin", "/opt/homebrew/opt/lld/bin",
-                   "/usr/local/opt/llvm/bin", "/usr/local/opt/lld/bin"]
-    # Repeated calls give the same PATH, so that native objects are reused.
-    env["PATH"] = os.pathsep.join(dict.fromkeys(
-        candidates + env.get("PATH", "").split(os.pathsep)))
-    for tool in ["git", "make", "clang", "clang++", "ld.lld", "llvm-ar",
-                 "llvm-objcopy", "llvm-objdump", "llvm-cxxfilt"]:
-        if not shutil.which(tool, path=env["PATH"]):
-            raise RuntimeError(f"Missing {tool}. On Linux install clang, llvm and lld, or set NEODOS_LLVM_BIN. On macOS: brew install llvm lld")
-    return env
+def build(target):
+    """Builds a target of CMakeLists.txt. With NEODOS_NO_BUILD it is taken as
+    built: tools/test_public.py builds everything once before it starts the tests.
+    One build at a time, because two in the same folder disturb each other."""
+    if os.environ.get("NEODOS_NO_BUILD"):
+        return
+    BUILD.mkdir(exist_ok=True)
+    with (BUILD / ".lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not (BUILD / "CMakeCache.txt").is_file():
+            generator = ["-G", "Ninja"] if shutil.which("ninja") else []
+            subprocess.run(["cmake", "-S", str(ROOT), "-B", str(BUILD), *generator], check=True)
+        jobs = str(os.cpu_count() or 4)
+        subprocess.run(["cmake", "--build", str(BUILD), "--parallel", jobs, "--target", target], check=True)
+
+
+def program(name):
+    """build/<name>, or one of build/tests, up to date."""
+    build(name)
+    for path in (BUILD / name, BUILD / "tests" / name):
+        if path.is_file():
+            return path
+    raise RuntimeError(f"{name} is not built")

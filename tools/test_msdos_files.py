@@ -39,15 +39,6 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def build(folder):
-    """The program of tools/test_msdos_files.cpp, with the sanitizers."""
-    program = Path(folder) / 'test-msdos-files'
-    subprocess.run(['clang++', '-std=c++17', '-g', '-O1', '-Wall', '-fsanitize=address,undefined', '-fno-sanitize-recover=all',
-                    str(ROOT / 'tools/test_msdos_files.cpp'), '-lz', *(['-ldl', '-pthread'] if sys.platform.startswith('linux') else []),
-                    '-o', str(program)], check=True, env=build_env.tool_environment())
-    return program
-
-
 def call(program, *arguments, code=0, env=None):
     result = subprocess.run([str(program), *map(str, arguments)], capture_output=True, text=True, timeout=60, env=env)
     codes = code if isinstance(code, tuple) else (code,)
@@ -337,7 +328,7 @@ def with_mtools(program, folder):
 def main():
     with tempfile.TemporaryDirectory() as name, ThreadPoolExecutor() as pool:
         folder = Path(name)
-        program = build(folder)
+        program = build_env.program('test-msdos-files')
         tested = [archives, disks, vhd, fat_on_vhd, *([with_mtools] if shutil.which('mtools') else [])]
         jobs = []
         for item in tested:

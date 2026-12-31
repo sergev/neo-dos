@@ -20,8 +20,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
-from native_app import build_dos_tool    # noqa: E402
 
 # start: print hello; read sector 2 to 7E00h; inc byte [7E00h]; write it back;
 # wait for a key; at the first start jump to FFFF:0000, at the second
@@ -39,7 +39,7 @@ def floppy(path):
 
 
 def main():
-    binary = build_dos_tool(name='neo-test-sanitized', sanitized=True)
+    binary = program('neo-test-sanitized')
 
     def run(*arguments):
         result = subprocess.run([str(binary), '--seconds', '20', *map(str, arguments)], capture_output=True, text=True,

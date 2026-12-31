@@ -177,9 +177,9 @@ def volume(disk):
 def installed(folder, extra=None):
     """The disk neo-dos --install makes in `folder` from the two installation disks, without Volkov
     Commander; `extra` are more files for it, {'T.BAT': bytes}."""
-    from native_app import build_dos_host
+    from build_env import program
     folder = Path(folder)
-    result = subprocess.run([str(build_dos_host()), '--install', '--folder', str(folder), *map(str, disks())],
+    result = subprocess.run([str(program('neo-dos')), '--install', '--folder', str(folder), *map(str, disks())],
                             capture_output=True, text=True, timeout=200,
                             env={**os.environ, 'NEODOS_HOME': str(folder / 'app'), 'NEODOS_COMMANDER_URL': 'http://127.0.0.1:1/'})
     if result.returncode:
