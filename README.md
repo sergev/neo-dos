@@ -50,13 +50,16 @@ On the Mac, with the Xcode Command Line Tools (`xcode-select --install`) and
 [Homebrew](https://brew.sh):
 
 ```sh
-brew install llvm lld sdl2
+brew install cmake ninja
 ```
 
 On Ubuntu 24.04:
 
 ```sh
-sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev libwayland-bin wayland-protocols zlib1g-dev python3
+sudo apt install git make cmake ninja-build pkg-config clang-18 llvm-18 lld-18 zlib1g-dev \
+    libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxfixes-dev libxss-dev \
+    libwayland-dev libwayland-bin wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev \
+    libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev
 export NEODOS_LLVM_BIN=/usr/lib/llvm-18/bin
 ```
 

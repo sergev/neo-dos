@@ -10,30 +10,35 @@
 #
 # make pkg      -- on macOS: build/Neo-DOS.pkg, which installs the app with the Installer
 #
+# make appimage -- on Linux: build/Neo-DOS-x86_64.AppImage, the app as one file
+#
 # make install  -- install Neo-DOS.app to /Applications, on Linux the programs to /usr/local
 #
-# make clean    -- remove build files; the installed MS-DOS in ~/.msdos stays
+# make clean    -- remove build files; the downloads in third_party and the installed MS-DOS in ~/.msdos stay
 #
-PYTHON       = python3
+# CMake does the work (CMakeLists.txt); docs/BUILDING.md.
+#
 PREFIX       = /usr/local
 APPLICATIONS = /Applications
+JOBS         = $(shell getconf _NPROCESSORS_ONLN)
+BUILD        = cmake --build build --parallel $(JOBS) --target
 
-.PHONY: all run test app pkg install clean
+.PHONY: all run test app pkg appimage install clean
 
 all: app
 
-run:
-	$(PYTHON) build.py
+build/CMakeCache.txt:
+	cmake -S . -B build $(if $(shell command -v ninja),-G Ninja)
+
+run: build/CMakeCache.txt
+	$(BUILD) neo-dos
 	build/neo-dos
 
 test:
-	$(PYTHON) tools/test_public.py
+	python3 tools/test_public.py
 
-app:
-	$(PYTHON) build.py app
-
-pkg:
-	$(PYTHON) build.py app --pkg
+app pkg appimage: build/CMakeCache.txt
+	$(BUILD) $@
 
 install: app
 ifeq ($(shell uname -s),Darwin)

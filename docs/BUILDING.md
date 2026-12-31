@@ -9,25 +9,46 @@ Everything goes through the `Makefile` in the top folder of the repository:
 | `make test` | runs all tests |
 | `make app` | the same as `make` |
 | `make pkg` | on macOS: also makes `build/Neo-DOS.pkg`, which installs the app with the Installer |
+| `make appimage` | on Linux: also makes `build/Neo-DOS-x86_64.AppImage`, the app as one file; needs `squashfs-tools` |
 | `make install` | makes the package and copies it to `/Applications`, on Linux to `/usr/local`; `APPLICATIONS=` and `PREFIX=` name other folders |
-| `make clean` | removes `build`; the installed MS-DOS in `~/.msdos` stays |
+| `make clean` | removes `build`; the downloads in `third_party` and the installed MS-DOS in `~/.msdos` stay |
 
-Behind it is the script `build.py`, which fetches the dependencies, builds the
-program and packages it.
+Behind it is CMake, which fetches the dependencies, builds the program and
+packages it. Without the `Makefile`:
+
+```sh
+cmake --preset default           # configure into build/; add -G Ninja if it is installed
+cmake --build build -j 8         # build/neo-dos
+cmake --build build -t app       # the package; also pkg, appimage
+```
+
+| File | |
+| --- | --- |
+| `CMakeLists.txt` | the compiler and its flags |
+| `cmake/Dependencies.cmake` | the pinned sources and their hashes |
+| `cmake/DosboxPure.cmake`, `cmake/patches/dosbox-pure` | the PC: DOSBox Pure and its changes |
+| `cmake/Sdl2.cmake`, `cmake/Libdecor.cmake` | the window library, and on Linux its frame on Wayland |
+| `cmake/Programs.cmake` | `neo-dos` and the programs of the tests |
+| `cmake/Package.cmake`, `cmake/scripts`, `cmake/package` | the packages |
 
 ## What you need
 
 **macOS:** a Mac with Apple Silicon, the Xcode Command Line Tools
-(`xcode-select --install`) and a few packages from [Homebrew](https://brew.sh):
+(`xcode-select --install`) and CMake, for example from [Homebrew](https://brew.sh):
 
 ```sh
-brew install llvm lld sdl2
+brew install cmake ninja
 ```
+
+The compiler is the one of Apple; Ninja is optional.
 
 **Linux:** a 64-bit x86 PC. On Ubuntu 24.04:
 
 ```sh
-sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev libwayland-bin wayland-protocols zlib1g-dev python3
+sudo apt install git make cmake ninja-build pkg-config clang-18 llvm-18 lld-18 zlib1g-dev \
+    libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxfixes-dev libxss-dev \
+    libwayland-dev libwayland-bin wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev \
+    libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev
 export NEODOS_LLVM_BIN=/usr/lib/llvm-18/bin
 ```
 
@@ -38,11 +59,12 @@ make                             # build/neo-dos and the app
 build/neo-dos                    # the first start installs MS-DOS 7.1 into ~/.msdos
 ```
 
-The first build downloads DOSBox Pure at a pinned version, on Linux also libdecor
-and libsamplerate, checks their hashes and compiles them. Later builds only recompile what changed. The scripts need Python 3
-and none of its packages.
+The first build downloads DOSBox Pure and SDL 2 at pinned versions, on Linux also
+libdecor, checks their hashes and compiles them. The archives stay in
+`third_party/downloads`. Later builds only recompile what changed.
 
-Python only builds, packages and tests; the program does not need it.
+The build needs no Python. The tests and the release check do, and none of its
+packages.
 [MSDOS-SETUP.md](MSDOS-SETUP.md) describes the setup and [MSDOS.md](MSDOS.md) the
 options of `neo-dos`. `NEODOS_HOME` names another folder than `~/.msdos`
 for the installed disk, its states and the downloaded images.
@@ -60,17 +82,15 @@ make app                # build/Neo-DOS.app; Linux: build/Neo-DOS.AppDir and Neo
 ```
 
 The package carries the program, DOSBox Pure and SDL, and nothing of MS-DOS.
-On Linux all of that is one file, `neo-dos`: DOSBox Pure, SDL 2 and the two
-libraries SDL needs beyond the desktop, libdecor and libsamplerate, are linked
-into it (`tools/build_static_libraries.py`). The libraries of the desktop stay
-dynamic, such as those of X11, Wayland and PulseAudio. A fix to a library that is
+SDL is linked into `neo-dos`. On Linux DOSBox Pure and libdecor are too, so that
+the package is one file. The libraries of the desktop stay
+dynamic, such as those of X11, Wayland and PulseAudio. SDL leaves out what it finds
+no headers for; the build stops when X11, Wayland or PulseAudio would be missing. A fix to a library that is
 linked in needs a new build. `make install` of an earlier version put libraries into
 `/usr/local/lib/neo-dos`; nothing uses that folder any more.
-`python3 build.py app --appimage` makes an AppImage as well.
 
-A Mac app starts on the macOS its files were made for or a newer one. The
-libraries of Homebrew are made for the macOS of the machine that builds, so an
-app you build yourself needs your version of macOS. It is signed ad hoc unless
+The Mac app is made for macOS 13 or newer, whatever the version of the machine
+that builds; `CMAKE_OSX_DEPLOYMENT_TARGET` names another one. It is signed ad hoc unless
 `NEODOS_SIGN_IDENTITY` names a certificate.
 
 `make pkg` puts the app into `build/Neo-DOS.pkg`, which installs it into
@@ -78,7 +98,6 @@ app you build yourself needs your version of macOS. It is signed ad hoc unless
 a macOS older than the one the app needs. The package is not signed unless
 `NEODOS_INSTALLER_IDENTITY` names a "Developer ID Installer" certificate, which
 is another one than that of the app. It is not notarized.
-`python3 build.py app --no-build --pkg` packages the program that is built already.
 
 ## Tests
 
@@ -134,5 +153,9 @@ the whole tree. A finding names the file and the rule, never the matched text.
 The releases are on [GitHub](https://github.com/sergev/neo-dos/releases). They are
 made by hand; there is no workflow for them. Whoever passes on a package has to offer the source code with it: that of Neo-DOS at the same
 revision, and that of DOSBox Pure, which is under the GPL too. Its archive is
-named in `tools/dependencies.json`, and `tools/build_dosbox_pure.py` with the
+named in `cmake/Dependencies.cmake`, and `cmake/patches/dosbox-pure` with the
 `tools/dosbox_pure_*` files holds the changes.
+
+The first release after 1.0 cannot load the saved states of 1.0: the version of
+the machine they carry is worked out differently since the build uses CMake. The
+installed disks are not affected.

@@ -22,9 +22,9 @@ MS-DOS with the host.
 ## The machine
 
 DOSBox Pure provides the PC: processor, BIOS, VGA, Sound Blaster, IDE.
-`tools/build_dosbox_pure.py` copies a pinned version of its source, patches the
-copy, and builds from it a dynamic library on macOS and an object file on Linux. The original in `third_party` is
-never changed. The larger additions are in `tools/dosbox_pure_*.inc`.
+`cmake/DosboxPure.cmake` copies a pinned version of its source, applies the patches in
+`cmake/patches/dosbox-pure` to the copy, and builds from it a dynamic library on macOS
+and an object file on Linux. The original is never changed. The larger additions are in `tools/dosbox_pure_*.inc`.
 
 The rest of the program sees the machine only through `src/dos_vm.h`.
 `tools/host_dos_vm.cpp` implements that interface over the libretro API of the
@@ -67,12 +67,12 @@ the installer would. MS-DOS itself, started from a copy of the boot disk there,
 writes the boot records. The finished disk has to start once before it is used.
 [docs/MSDOS-SETUP.md](docs/MSDOS-SETUP.md) describes each step.
 
-`tools/msdos_app.py` packages the program as an app;
+`cmake/Package.cmake` packages the program as an app;
 `tools/msdos_first_start.h` finds the installed disk, in the app and in a checkout,
 and at the first start runs the setup, `neo-dos --install`, as a process of its
 own: it can be stopped or fail without the window. Exit code 3 means
-that the download failed; the window then asks for an image. Python only builds,
-packages and tests.
+that the download failed; the window then asks for an image. CMake builds and
+packages; Python only tests.
 
 ## The shared folder
 

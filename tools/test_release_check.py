@@ -17,7 +17,7 @@ class ReleaseCheckTest(unittest.TestCase):
         self.root = Path(self.work.name)
         self.git('init', '-q')
         (self.root / 'tools').mkdir()
-        (self.root / 'build.py').write_text('print("Neo-DOS")\n')
+        (self.root / 'CMakeLists.txt').write_text('project(neo-dos)\n')
         (self.root / 'README.md').write_text('# Neo-DOS\n\nSee [building](docs/BUILDING.md).\n')
         (self.root / 'docs').mkdir()
         (self.root / 'docs/BUILDING.md').write_text('Build it.\n')

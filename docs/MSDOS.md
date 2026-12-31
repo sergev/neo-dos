@@ -169,5 +169,5 @@ speed give DOSBox Pure's number of it: `--machine cycles=7800` is a 386 of
 | `tools/host_ethernet.h`, `tools/host_modem.h` | The router behind the network card, and the modem |
 | `tools/msdos_states.h` | Saved states |
 | `tools/msdos_vhd.h` | The VHD of drive C:, for the setup and the machine |
-| `tools/msdos_app.py`, `tools/msdos_first_start.h`, `tools/msdos_dialogs*` | The app, its first start, and its dialogs |
+| `cmake/Package.cmake`, `tools/msdos_first_start.h`, `tools/msdos_dialogs*` | The app, its first start, and its dialogs |
 | `tools/msdos_setup.cpp`, `tools/msdos_download.h`, `tools/msdos_unpack.h`, `tools/msdos_packages.h`, `tools/msdos_fat.h` | The setup: the download, the archives and the FAT disk |

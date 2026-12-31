@@ -718,7 +718,7 @@ class Window
             event.type = SDL_MOUSEBUTTONUP;
             SDL_PushEvent(&event);
         }
-        else if (verb == "drop") Dropped(value); // sdl2-compat loses the name of a pushed drop event
+        else if (verb == "drop") Dropped(value);
         else if (verb == "do") done = Do((Action)atoi(value.c_str()), "") || true;
         else if (verb == "share") done = Share(value) || true;
         else if (verb == "clipboard") SDL_SetClipboardText((value + "\n").c_str());
