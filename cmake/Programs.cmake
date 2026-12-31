@@ -28,6 +28,7 @@ function(neodos_program name)
         return()
     endif()
     add_dependencies(${name} dosbox-pure)
+    target_include_directories(${name} PRIVATE "${dosbox-pure_SOURCE_DIR}/libretro-common/include")
     set(definitions "NEODOS_CORE_ID=\"${NEODOS_CORE_ID}\"")
     if(APPLE)
         # Opened once per session. Beside the program or in the app it is found first.

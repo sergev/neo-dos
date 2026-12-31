@@ -19,10 +19,7 @@ if(NOT APPLE)
     include("${CMAKE_CURRENT_LIST_DIR}/Libdecor.cmake")
 endif()
 
-# SDL supports versions of CMake so old that CMake warns about it.
-set(CMAKE_WARN_DEPRECATED OFF)
 FetchContent_MakeAvailable(sdl2)
-unset(CMAKE_WARN_DEPRECATED)
 target_compile_definitions(SDL2-static PRIVATE NDEBUG)
 target_compile_options(SDL2-static PRIVATE -w)
 

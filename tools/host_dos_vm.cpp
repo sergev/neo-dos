@@ -23,7 +23,7 @@
 #include "host_ethernet.h"
 #include "host_modem.h"
 #include "msdos_share.h"
-#include "../third_party/dosbox-pure/libretro-common/include/libretro.h"
+#include <libretro.h>
 #include <fcntl.h>
 #include <sys/file.h>
 #include <sys/stat.h>
