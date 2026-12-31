@@ -2,7 +2,7 @@
 
 <p align="center">MS-DOS 7.1 in a window on your Apple Silicon Mac or Linux PC.</p>
 
-<p align="center"><a href="#getting-started">Getting started</a> · <a href="#using-neo-dos">Using Neo-DOS</a> · <a href="#building-the-app">Building the app</a> · <a href="docs/MSDOS.md">Manual</a></p>
+<p align="center"><a href="#getting-started">Getting started</a> · <a href="#using-neo-dos">Using Neo-DOS</a> · <a href="#building-the-app">Building the app</a> · <a href="docs/Manual.md">Manual</a></p>
 
 <p align="center"><img src="docs/images/msdos-prompt.png" width="640" alt="The MS-DOS 7.1 prompt in Neo-DOS after the commands VER and DIR /W"></p>
 
@@ -104,7 +104,7 @@ keys work on both systems:
 
 `SHUTDOWN S` in MS-DOS switches the machine off and closes the window.
 
-[docs/MSDOS.md](docs/MSDOS.md) is the manual: the shared folder, saved states,
+[docs/Manual.md](docs/Manual.md) is the manual: the shared folder, saved states,
 the network, the speed of the machine and disk images.
 
 ## Building the app
@@ -113,7 +113,7 @@ the network, the speed of the machine and disk images.
 `.tar.gz` of it. `make install` copies the app to
 `/Applications`, on Linux the program to `/usr/local`; `make install PREFIX=~/.local`
 needs no root there. On the Mac `make pkg` makes an installer, `build/Neo-DOS.pkg`
-([docs/MSDOS.md](docs/MSDOS.md#the-app)). The app needs no Homebrew, no
+([docs/Manual.md](docs/Manual.md#the-app)). The app needs no Homebrew, no
 Python and no checkout on the computer where it runs. Its first start
 downloads the installation CD, or asks for an image of it when it cannot,
 and installs MS-DOS.

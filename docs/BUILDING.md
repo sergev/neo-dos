@@ -65,7 +65,7 @@ libdecor, checks their hashes and compiles them. The archives stay in
 
 The build needs no Python. The tests and the release check do, and none of its
 packages.
-[MSDOS-SETUP.md](MSDOS-SETUP.md) describes the setup and [MSDOS.md](MSDOS.md) the
+[MSDOS-SETUP.md](MSDOS-SETUP.md) describes the setup and [Manual.md](Manual.md) the
 options of `neo-dos`. `NEODOS_HOME` names another folder than `~/.msdos`
 for the installed disk, its states and the downloaded images.
 

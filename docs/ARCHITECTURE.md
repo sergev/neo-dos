@@ -95,4 +95,19 @@ The machine has an NE2000 card. Behind it is a router in the program itself
 (`tools/host_ethernet.h`) that answers DHCP, ARP and DNS and carries TCP and UDP
 through ordinary sockets of the host, so it needs no special rights.
 `tools/host_modem.h` is the modem. See
-[DOS-NETWORK.md](DOS-NETWORK.md).
+[Network.md](Network.md).
+
+## Source files
+
+| File | What's in it |
+| --- | --- |
+| `tools/neo_dos.cpp`, `tools/msdos_menu*` | The window, keyboard, mouse, sound and the Mac's menu bar |
+| `src/dos_vm.h`, `tools/host_dos_vm.cpp` | The machine as the host sees it; `Launch::boot_drive` starts it from a disk |
+| `tools/dosbox_pure_boot.inc` | The core's side: disks, IDE controllers, restart and power off |
+| `tools/neo_test.cpp`, `tools/msdos_script.h` | The machine without a window, for the tests; the setup works through the same steps |
+| `tools/dos_guest/neoshare.*`, `tools/dosbox_pure_share.inc`, `tools/msdos_share.h` | The shared folder |
+| `tools/host_ethernet.h`, `tools/host_modem.h` | The router behind the network card, and the modem |
+| `tools/msdos_states.h` | Saved states |
+| `tools/msdos_vhd.h` | The VHD of drive C:, for the setup and the machine |
+| `cmake/Package.cmake`, `tools/msdos_first_start.h`, `tools/msdos_dialogs*` | The app, its first start, and its dialogs |
+| `tools/msdos_setup.cpp`, `tools/msdos_download.h`, `tools/msdos_unpack.h`, `tools/msdos_packages.h`, `tools/msdos_fat.h` | The setup: the download, the archives and the FAT disk |

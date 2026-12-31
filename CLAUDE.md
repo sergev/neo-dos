@@ -6,7 +6,7 @@ Neo-DOS runs the unofficial MS-DOS 7.1 in a window on Apple Silicon Macs and x64
 
 The project grew out of Neo98, which runs Windows 98 programs; that part has been removed.
 
-Read `docs/ARCHITECTURE.md` for the overview, `docs/MSDOS.md` for what the program does, `docs/MSDOS-SETUP.md` for the installation, `docs/DOS-NETWORK.md` for the network and `docs/BUILDING.md` for the build and test reference. Update them when behavior changes.
+Read `docs/ARCHITECTURE.md` for the overview, `docs/Manual.md` for what the program does, `docs/MSDOS-SETUP.md` for the installation, `docs/Network.md` for the network and `docs/BUILDING.md` for the build and test reference. Update them when behavior changes.
 
 ## Commands
 
@@ -18,7 +18,7 @@ make pkg                                            # macOS: also build/Neo-DOS.
 make appimage                                       # Linux: also the AppImage
 cmake --build build                                 # only build/neo-dos, after the first make
 make run                                            # build and start build/neo-dos
-build/neo-dos                                       # start it, the first time install it; options in docs/MSDOS.md
+build/neo-dos                                       # start it, the first time install it; options in docs/Manual.md
 build/neo-dos --install                             # only install MS-DOS 7.1 into ~/.msdos/c.vhd; takes an own image as argument
 
 make test                                           # every test, four at a time, with tools/test_public.py; what CI runs

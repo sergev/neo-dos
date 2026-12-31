@@ -3,7 +3,7 @@
 Neo-DOS starts the unofficial MS-DOS 7.1, the DOS under Windows 98, from a disk
 image, which it makes from the installation CD. Neo-DOS contains nothing
 of it; the setup downloads it. The app does all this at its first start
-([MSDOS.md](MSDOS.md)), and so does `neo-dos` in a checkout. With
+([Manual.md](Manual.md)), and so does `neo-dos` in a checkout. With
 `--install` it only installs, without a window:
 
 ```sh
@@ -83,7 +83,7 @@ Differences from the installer's defaults:
 
 - No start logo, and no delay before the start.
 - The line for the country settings in `CONFIG.SYS` is active, for the USA.
-- `NEOSHARE.COM` is loaded for the shared folder ([MSDOS.md](MSDOS.md)).
+- `NEOSHARE.COM` is loaded for the shared folder ([Manual.md](Manual.md)).
 - `DRVSPACE.BIN` is in `C:\DOS71`, not in `C:\`. In the root MS-DOS would load
   it at every start, and the disk is not compressed.
 

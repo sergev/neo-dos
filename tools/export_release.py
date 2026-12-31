@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIRECTORIES = {'src', 'tools', 'cmake', 'LICENSES'}
 FILES = {'CMakeLists.txt', 'Makefile', 'COPYING', 'README.md',
          'CLAUDE.md', '.gitignore', '.coderabbit.yaml'}
-DOCS = {'docs/ARCHITECTURE.md', 'docs/BUILDING.md', 'docs/DOS-NETWORK.md', 'docs/MSDOS.md', 'docs/MSDOS-SETUP.md',
+DOCS = {'docs/ARCHITECTURE.md', 'docs/BUILDING.md', 'docs/Network.md', 'docs/Manual.md', 'docs/MSDOS-SETUP.md',
         'docs/THIRD_PARTY.md'}
 # The README screenshot and the icon. Every other image is rejected.
 IMAGES = {'docs/images/icon.png', 'docs/images/msdos-prompt.png'}
