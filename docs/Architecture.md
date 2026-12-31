@@ -50,7 +50,9 @@ and up to four hard disks.
 `src/window/neo_dos.cpp` shows the picture, plays the sound and passes on keyboard
 and mouse, all with SDL. The menu bar and the dialogs of the Mac are in
 `src/window/menu_mac.mm` and `src/window/dialogs_mac.mm`. Linux has the keys
-instead of a menu, and `zenity` or `kdialog` for its dialogs.
+instead of a menu, and `zenity` or `kdialog` for its dialogs. Without them,
+questions and messages use the box of SDL, whose font on X11 does not follow
+the scale of the display.
 
 `tests/neo_test.cpp` is the same machine without a window. It works through a
 list of steps, such as waiting for a text, typing, or changing a disk. Most

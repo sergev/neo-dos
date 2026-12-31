@@ -44,10 +44,21 @@ bool Scripted()
     return path && *path;
 }
 
+// The box of the desktop on Linux; -1 leaves it to SDL, which has the one of
+// the Mac. Without a display, as in the tests, nobody would answer.
+int DesktopBox(const std::string &title, const std::string &text, const char *yes = "", const char *no = "")
+{
+#ifndef __APPLE__
+    const char *driver = SDL_GetCurrentVideoDriver();
+    if (driver && (!strcmp(driver, "x11") || !strcmp(driver, "wayland"))) return MsdosDialogs::Box(title, text, yes, no);
+#endif
+    return -1;
+}
+
 void Tell(SDL_Window *window, const char *title, const std::string &text)
 {
     fprintf(stderr, "Neo-DOS: %s\n", text.c_str());
-    if (!Scripted()) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, text.c_str(), window);
+    if (!Scripted() && DesktopBox(title, text) < 0) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, text.c_str(), window);
 }
 
 std::string Name(const char *path)
@@ -597,6 +608,8 @@ class Window
     bool Ask(const std::string &title, const std::string &text, const char *yes, const char *no = "Cancel")
     {
         if (Scripted()) return true;
+        const int chosen = DesktopBox(title, text, yes, no);
+        if (chosen >= 0) return chosen == 1;
         const SDL_MessageBoxButtonData choices[] = {{SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, no},
                                                     {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, yes}};
         const SDL_MessageBoxData box = {SDL_MESSAGEBOX_WARNING, window, title.c_str(), text.c_str(),

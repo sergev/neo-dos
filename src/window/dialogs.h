@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Choosing files and folders in the MS-DOS window (src/window/neo_dos.cpp). On
+// Choosing files and folders in the MS-DOS window (src/window/neo_dos.cpp), and
+// on Linux also its questions and messages. On
 // the Mac the panels of the system (src/window/dialogs_mac.mm); on Linux
 // zenity or kdialog, one of which comes with nearly every desktop, so that
 // the program needs no toolkit of its own. Every function returns nothing
@@ -10,6 +11,7 @@
 #ifndef __APPLE__
 #include <cstdio>
 #include <cstdlib>
+#include <sys/wait.h>
 #include <unistd.h>
 #endif
 
@@ -81,6 +83,29 @@ inline std::vector<std::string> Choose(Kind kind, const std::string &message, bo
         if (pclose(pipe)) paths.clear();
     }
     return paths;
+}
+// A question, or without `yes` a message with one button. The box of SDL has a
+// small font of fixed size on X11, whatever the scale of the display. Returns
+// 1 for yes, 0 for no or a closed dialog, and -1 when no dialog was shown.
+inline int Box(const std::string &title, const std::string &text, const std::string &yes = "", const std::string &no = "")
+{
+    const std::string program = Program();
+    if (program.empty()) return -1;
+    std::string command = program;
+    if (program == "zenity")
+    {
+        command += yes.empty() ? " --error" : " --question --icon=dialog-warning --ok-label=" + Quote(yes) + " --cancel-label=" + Quote(no);
+        command += " --no-markup --width=400 --title=" + Quote(title) + " --text=" + Quote(text);
+    }
+    else
+    {
+        command += " --title " + Quote(title);
+        if (yes.empty()) command += " --error " + Quote(text);
+        else command += " --yes-label " + Quote(yes) + " --no-label " + Quote(no) + " --warningyesno " + Quote(text);
+    }
+    const int status = system((command + " >/dev/null 2>&1").c_str());
+    if (status == -1 || !WIFEXITED(status) || WEXITSTATUS(status) > 2) return -1;
+    return WEXITSTATUS(status) == 0;
 }
 #endif
 } // namespace MsdosDialogs

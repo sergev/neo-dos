@@ -35,7 +35,8 @@ The options above work with the app too, after
 `Neo-DOS.app/Contents/MacOS/neo-dos` or `AppRun`, and
 `--setup dos71cd.iso` installs from your own image.
 
-On Linux the dialogs for files need `zenity` or `kdialog`. The app is signed
+On Linux the dialogs for files need `zenity` or `kdialog`; without them, other
+dialogs may have small text on a display with a high resolution. The app is signed
 ad hoc and does not update itself.
 
 On the Mac `make pkg` makes an installer of the app, `build/Neo-DOS.pkg`. Open it
