@@ -18,6 +18,25 @@ The kernel, `COMMAND.COM`, the drivers and all programs are the original
 code. DOSBox Pure provides the PC: processor, BIOS, VGA, Sound Blaster, IDE.
 Its own DOS only loads the boot sector.
 
+## Options
+
+| Option | |
+| --- | --- |
+| `--floppy IMAGE` | a floppy disk for drive A:; give it several times for a set of disks |
+| `--cdrom IMAGE` | a CD-ROM for drive D: |
+| `--disk IMAGE`, `--disk-read-only IMAGE` | a hard disk instead of the installed one; up to four, C: to F: |
+| `--boot A`, `--boot C` | the drive MS-DOS starts from |
+| `--share FOLDER`, `--no-share` | another folder as drive H:, or none ([below](#the-shared-folder)) |
+| `--state latest`, `NAME` or `FOLDER` | go on from a saved state ([below](#saved-states)) |
+| `--memory MB` | the memory of the machine, 32 MB without it |
+| `--machine NAME=VALUE` | a setting of the machine, such as `cycles` ([Speed](#speed)) or `modem` ([Network](#network)) |
+| `--no-network` | no network card |
+| `--scale N` | a window of N times 480 lines, 1 to 8 |
+| `--fullscreen` | start in full screen |
+| `--verbose` | print what the machine reports |
+| `--setup IMAGE` | at the first start: install from your own image of the CD, or given twice, of the two installation disks |
+| `--install` | only install, without a window; [Installation.md](Installation.md) has its options |
+
 ## The app
 
 `make` makes `build/Neo-DOS.app`, on Linux
@@ -66,7 +85,7 @@ On the Mac everything is in the menu bar. These keys work on both systems:
 | S, L | save a state; load the newest one |
 | Home | restart the machine, also when MS-DOS hangs |
 
-A disk image dropped on the window goes into drive A:, an ISO or CUE file into
+A disk image dropped on the window goes into drive A:, an ISO, CUE or CHD file into
 the CD-ROM drive. `SHUTDOWN S` in MS-DOS switches the machine off and closes
 the window.
 
@@ -101,8 +120,8 @@ and `src/machine/share.h` does the work on the host.
 ## Saved states
 
 A state is the whole machine at one moment, in the middle of a game or of a
-command line. Save State and Load State are in the menu Machine; the states are
-folders in `states` beside the image of drive C:, and deleting such a folder
+command line. Save State and Load State are in the menu Machine, and Ctrl+Alt+S and L do it
+on both systems; the states are folders in `states` beside the image of drive C:, and deleting such a folder
 deletes the state.
 
 - **Loading a state also puts the disks back**, because the memory of MS-DOS

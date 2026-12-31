@@ -37,14 +37,27 @@ at the `C:\>` prompt as soon as the window opens.
 
 You need:
 
-- A Mac with Apple Silicon and macOS 15 or later, or a 64-bit x86 PC with Linux
+- A Mac with Apple Silicon and macOS 13 or later, or a 64-bit x86 PC with Linux
 - An internet connection for the first setup. Neo-DOS contains nothing of
   MS-DOS; the setup downloads the installation CD (8 MB) from
   [WinWorld](https://winworldpc.com/download/40c2bd6b-6618-c39a-11c3-a4e284a2c3a5)
   and keeps it. If the site does not answer, you give it your own image.
 
-There are no ready-made downloads yet, so you build Neo-DOS from this
-repository.
+### Download
+
+The packages of version 1.0 are on the
+[releases page](https://github.com/sergev/neo-dos/releases/latest):
+
+| Package | For |
+| --- | --- |
+| `Neo-DOS.pkg` | a Mac with macOS 27 or later. It is not signed, so macOS blocks it at first: allow it in System Settings > Privacy & Security with "Open Anyway" |
+| `Neo-DOS-x86_64.AppImage` | Linux, as new as Ubuntu 24.04. Make it executable with `chmod +x` and start it |
+| `Neo-DOS-linux-x64.tar.gz` | the same without AppImage: unpack it and start `Neo-DOS.AppDir/AppRun` |
+
+On an older macOS or Linux, or for the changes since then, build Neo-DOS from
+this repository.
+
+### Build
 
 On the Mac, with the Xcode Command Line Tools (`xcode-select --install`) and
 [Homebrew](https://brew.sh):
@@ -74,7 +87,7 @@ make run
 
 The build takes a while the first time. The first start of `neo-dos` installs
 MS-DOS into `~/.msdos/c.vhd`. To install from your own image, start
-it with `build/neo-dos --setup dos71cd.iso`. [docs/Installation.md](docs/Installation.md)
+it the first time with `build/neo-dos --setup dos71cd.iso`. [docs/Installation.md](docs/Installation.md)
 says what the setup does.
 
 ## Using Neo-DOS
@@ -104,7 +117,7 @@ keys work on both systems:
 
 `SHUTDOWN S` in MS-DOS switches the machine off and closes the window.
 
-[docs/Manual.md](docs/Manual.md) is the manual: the shared folder, saved states,
+[docs/Manual.md](docs/Manual.md) is the manual: all options, the shared folder, saved states,
 the network, the speed of the machine and disk images.
 
 ## Building the app

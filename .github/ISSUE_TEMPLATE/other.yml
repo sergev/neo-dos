@@ -16,8 +16,8 @@ body:
     id: version
     attributes:
       label: Neo-DOS version
-      description: The commit you built.
-      placeholder: "de550e2"
+      description: The release, or the commit you built.
+      placeholder: "1.0, or 703ec8d"
     validations:
       required: true
   - type: input

@@ -93,17 +93,5 @@ ANSI.SYS.
 
 ## Tests
 
-`tests/test_msdos_boot.py` needs no file of MS-DOS, nor do
-`test_msdos_files.py`, which checks the archives and disks of the setup against
-Python and mtools, and `test_msdos_download.py`, which has a server of its own. `test_msdos_window.py`
-needs none for its first part, nor do `test_msdos_states.py` and
-`test_msdos_network.py`; the latter also takes a folder with a packet driver and
-mTCP from `NEODOS_NET`. `test_msdos_gate.py`, `test_msdos_setup.py` and
-`test_msdos_share.py` take the disks from the folder `NEODOS_IMAGES`, by
-default `tmp/msdos7.1` with `disk1.img` and `disk2.img`, and skip without them.
-With `dos71cd.iso` and `vc49910.zip` beside them, `test_msdos_setup.py` and `test_msdos_app.py` also
-install from the CD, and the first tries Volkov Commander.
-`test_msdos_app.py` packages the app and starts it with an empty home; without
-the disks it only checks the package.
-`tests/neo_test.cpp` starts the machine without a window and works through a
-list of steps: wait for a text, type, change a disk.
+[Building.md](Building.md#tests) describes the tests of the setup and what they
+need.

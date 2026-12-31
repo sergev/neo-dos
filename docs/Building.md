@@ -34,7 +34,7 @@ cmake --build build -t app       # the package; also pkg, appimage
 ## What you need
 
 **macOS:** a Mac with Apple Silicon, the Xcode Command Line Tools
-(`xcode-select --install`) and CMake, for example from [Homebrew](https://brew.sh):
+(`xcode-select --install`) and CMake 3.28 or newer, for example from [Homebrew](https://brew.sh):
 
 ```sh
 brew install cmake ninja
@@ -123,9 +123,16 @@ python3 tests/test_msdos_boot.py             # one directly
 NEODOS_IMAGES=/path/to/disks python3 tests/test_msdos_setup.py
 ```
 
-Most of them need mtools (`brew install mtools`, `sudo apt install mtools`).
-`NEODOS_IMAGES` is a folder with `disk1.img`, `disk2.img` and optionally `dos71cd.iso` and `vc49910.zip`, by default
-`tmp/msdos7.1`. [Installation.md](Installation.md) has more about the tests.
+Most of them need mtools (`brew install mtools`, `sudo apt install mtools`), and
+`test_msdos_files.py` also tries `qemu-img` when it is there.
+`NEODOS_IMAGES` is a folder with `disk1.img` and `disk2.img`, by default
+`tmp/msdos7.1`. With `dos71cd.iso` and `vc49910.zip` beside them,
+`test_msdos_setup.py` and `test_msdos_app.py` also install from the CD, and the
+first tries Volkov Commander. `NEODOS_NET` is a folder with a packet driver and
+mTCP for the last part of `test_msdos_network.py`.
+
+`tests/neo_test.cpp` starts the machine without a window and works through a
+list of steps: wait for a text, type, change a disk. Most of the tests use it.
 
 `test_host_network_native.py` and the `test_dos_*` tests check parts of the
 machine and its sound without MS-DOS; some build their guest programs with
@@ -151,7 +158,11 @@ the whole tree. A finding names the file and the rule, never the matched text.
 ## Releases
 
 The releases are on [GitHub](https://github.com/sergev/neo-dos/releases). They are
-made by hand; there is no workflow for them. Whoever passes on a package has to offer the source code with it: that of Neo-DOS at the same
+made by hand; there is no workflow for them. The Mac app takes its version from
+the newest tag, such as `v1.0`. The Mac package of 1.0 needs macOS 27; one built
+now needs macOS 13.
+
+Whoever passes on a package has to offer the source code with it: that of Neo-DOS at the same
 revision, and that of DOSBox Pure, which is under the GPL too. Its archive is
 named in `cmake/Dependencies.cmake`, and `cmake/patches/dosbox-pure` with the
 `src/dosbox/*` files holds the changes.
