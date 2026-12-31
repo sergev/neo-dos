@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Where the MS-DOS window has its disk, what it remembers, and the setup it runs
-// at the first start: in the package (tools/msdos_app.py) and in the build
+// at the first start: in the package (cmake/Package.cmake) and in the build
 // folder.
 #pragma once
 #include <cerrno>

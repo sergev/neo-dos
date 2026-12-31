@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The package of tools/msdos_app.py as on a computer that has nothing else.
+"""The package of cmake/Package.cmake as on a computer that has nothing else.
 
 The package is moved to another folder and starts with an empty home and a
 PATH of the system alone. It must hold no path of this machine and nothing of
@@ -27,8 +27,7 @@ import xml.etree.ElementTree as ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-import app_bundle    # noqa: E402
-import msdos_app    # noqa: E402
+import build_env    # noqa: E402
 import msdos_images    # noqa: E402
 from check_release_bundle import check    # noqa: E402
 from test_msdos_window import typed    # noqa: E402
@@ -45,8 +44,7 @@ def tree(app):
 
 def check_pkg(app, folder):
     """The package for the Installer, unpacked and not installed."""
-    package = msdos_app.build_pkg(app, folder / 'Neo-DOS.pkg')
-    assert not list(folder.glob('*.new'))
+    package = build_env.BUILD / 'Neo-DOS.pkg'
     unpacked = folder / 'unpacked'
     subprocess.run(['pkgutil', '--expand-full', str(package), str(unpacked)], check=True)
     payload = unpacked / 'app.pkg/Payload'
@@ -58,7 +56,7 @@ def check_pkg(app, folder):
     assert not problems, problems
     info = ElementTree.parse(unpacked / 'app.pkg/PackageInfo').getroot()
     assert info.get('install-location') == '/Applications' and info.get('auth') == 'root', info.attrib
-    assert info.get('identifier') == msdos_app.IDENTIFIER, info.attrib
+    assert info.get('identifier') == 'io.github.sergev.neo-dos', info.attrib
     assert not info.findall('relocate/bundle'), 'the package is relocatable'
     distribution = ElementTree.parse(unpacked / 'Distribution').getroot()
     assert distribution.find('options').get('hostArchitectures') == 'arm64'
@@ -71,12 +69,12 @@ def check_pkg(app, folder):
 def main():
     with tempfile.TemporaryDirectory(prefix='neo-dos app ') as folder, ThreadPoolExecutor() as pool:
         folder = Path(folder).resolve()
-        built = folder / 'built' / ('Neo-DOS.app' if MAC else 'Neo-DOS.AppDir')
-        built.parent.mkdir()
-        (msdos_app.build_mac if MAC else msdos_app.build_linux)(target=built)
+        build_env.build('pkg' if MAC else 'app')
+        built = build_env.BUILD / ('Neo-DOS.app' if MAC else 'Neo-DOS.AppDir')
+        assert not [*build_env.BUILD.glob('Neo-DOS*.new'), *build_env.BUILD.glob('Neo-DOS*.work')]
         app = folder / 'Another Folder' / built.name
         app.parent.mkdir()
-        built.rename(app)
+        shutil.copytree(built, app, symlinks=True)
         problems = check(app)
         assert not problems, problems
         program = app / ('Contents/MacOS/neo-dos' if MAC else 'AppRun')
@@ -87,7 +85,8 @@ def main():
             # One program: SDL, its two libraries and the machine are linked in.
             libraries = [path for path in app.rglob('*') if '.so' in path.name]
             assert not libraries, libraries
-            needed = app_bundle.needed_libraries(app / 'usr/bin/neo-dos')
+            listing = subprocess.check_output(['readelf', '-d', str(app / 'usr/bin/neo-dos')], text=True)
+            needed = [line.split('[')[1].rstrip(']') for line in listing.splitlines() if '(NEEDED)' in line]
             assert needed and not [name for name in needed if any(part in name.lower() for part in ('sdl', 'decor', 'samplerate', 'dosbox'))], needed
         if MAC:
             (folder / 'pkg').mkdir()

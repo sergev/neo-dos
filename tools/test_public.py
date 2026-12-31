@@ -26,7 +26,8 @@ import build_env  # noqa: E402
 
 def run(script, logs, timeout):
     started, log = time.monotonic(), logs / (script.stem + '.log')
-    environment = {'SDL_VIDEODRIVER': 'dummy', **build_env.tool_environment(), 'PYTHONUNBUFFERED': '1', 'PYTHONFAULTHANDLER': '1'}
+    environment = {'SDL_VIDEODRIVER': 'dummy', 'SDL_AUDIODRIVER': 'dummy', **os.environ, 'NEODOS_NO_BUILD': '1',
+                   'PYTHONUNBUFFERED': '1', 'PYTHONFAULTHANDLER': '1'}
     with log.open('wb') as output:
         process = subprocess.Popen([sys.executable, str(script)], cwd=build_env.ROOT, env=environment, stdin=subprocess.DEVNULL,
                                    stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
@@ -61,11 +62,9 @@ def main():
         return 0
     if not selected:
         parser.error('no test matches --only')
-    from native_app import build_dos_host, build_dos_tool
-    build_dos_tool()
-    build_dos_tool(name='neo-test-sanitized', sanitized=True)
-    build_dos_host()
-    build_dos_host(sanitized=True)
+    build_env.build('test-programs')
+    if any('msdos_app' in path.name for path in selected):
+        build_env.build('pkg' if sys.platform == 'darwin' else 'app')
     logs = build_env.output_directory('public-tests')
     with ThreadPoolExecutor(max(1, options.jobs)) as pool:
         results = list(pool.map(lambda script: run(script, logs, options.timeout), selected))

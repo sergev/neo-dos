@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Neo-DOS
+Comment=MS-DOS 7.1 in a window
+Exec=AppRun
+Icon=neo-dos
+Terminal=false
+Categories=Game;Emulator;
