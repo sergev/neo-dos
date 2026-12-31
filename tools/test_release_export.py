@@ -200,7 +200,7 @@ def run():
             named = root / ('ghid' + 'ra_export.py'); named.write_text('# script')
             self.assertTrue(release.violations(root))
             named.unlink()
-            license_dir = root / 'LICENSES'; license_dir.mkdir()
+            license_dir = root / 'docs/licenses'; license_dir.mkdir(parents=True)
             (license_dir / 'vendor.txt').write_text('Windows: no decomp' + 'ilation permitted.')
             self.assertEqual(release.violations(root), [])
 

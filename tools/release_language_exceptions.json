@@ -2,14 +2,14 @@
   "tools/check_release_language.py": {
     "71ef411fcef8e19da3a375c87cdffa0f1e4f51ae4ed66a60bd90c01e3fcb1742": "The detector vocabulary itself."
   },
-  "LICENSES/musl-source-notices.txt": {
+  "docs/licenses/musl-source-notices.txt": {
     "ed58a1046a5673bcc74aae58578ff8f47fdcb796d5c980ed57565c3941ef789e": "Unmodified third-party attribution or English semiconductor terminology.",
     "a34a92adbcdce6558574fbddcb742fecbd539502a82edb6decab43be8ef9208a": "Unmodified third-party attribution or English semiconductor terminology."
   },
-  "LICENSES/musl-COPYRIGHT.txt": {
+  "docs/licenses/musl-COPYRIGHT.txt": {
     "198bb270dbbacec5a1459af83b6f01503887d499e0517e07d6f2c0d71fdb834a": "Unmodified third-party attribution or English semiconductor terminology."
   },
-  "LICENSES/DOSBox-Pure-source-notices.txt": {
+  "docs/licenses/DOSBox-Pure-source-notices.txt": {
     "e645e33b11f279e69f4c52655ef9d4ad57e85b644309cb093d4494d6c5606564": "Unmodified third-party attribution or English semiconductor terminology."
   }
 }

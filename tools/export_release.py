@@ -20,7 +20,8 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-DIRECTORIES = {'src', 'tools', 'cmake', 'LICENSES'}
+DIRECTORIES = {'src', 'tools', 'cmake'}
+LICENSES = 'docs/licenses/'
 FILES = {'CMakeLists.txt', 'Makefile', 'COPYING', 'README.md',
          'CLAUDE.md', '.gitignore', '.coderabbit.yaml'}
 DOCS = {'docs/Architecture.md', 'docs/Building.md', 'docs/Network.md', 'docs/Manual.md', 'docs/Installation.md',
@@ -158,7 +159,7 @@ def analysis_violations(path, relative, data):
                    re.search(rb'(?:ghid[r]a\.(?:app|program)|Ghid[r]aScript|analyzeHead[l]ess|'
                              rb'(?m:^\s*(?:from|import)\s+(?:ida[a-z_]*|id[c])\b))', data)):
         problems.append(relative + ': internal analysis script')
-    if relative.startswith('LICENSES/'):
+    if relative.startswith(LICENSES):
         return problems
     try:
         text = data.decode('utf-8')
@@ -275,14 +276,15 @@ def export(source, destination):
         relative = path.relative_to(source)
         parts = relative.parts
         name = relative.as_posix()
-        if parts[0] not in DIRECTORIES and name not in FILES and name not in DOCS and name not in IMAGES:
+        if (parts[0] not in DIRECTORIES and not name.startswith(LICENSES)
+                and name not in FILES and name not in DOCS and name not in IMAGES):
             continue
         if any(p in {'.git', '__pycache__', '.pytest_cache', 'build', '.DS_Store'} for p in parts):
             continue
         if path.name.startswith(('bench_', 'measure_')):
             continue
         if (path.suffix.lower() == '.md' and name not in FILES and name not in DOCS
-                and parts[0] != 'LICENSES'
+                and not name.startswith(LICENSES)
                 and not path.name.upper().startswith(('LICENSE', 'COPYING', 'NOTICE', 'THIRD_PARTY', 'THIRD-PARTY'))):
             continue
         if path.is_symlink():

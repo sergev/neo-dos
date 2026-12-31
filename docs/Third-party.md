@@ -1,7 +1,7 @@
 # Third-party software
 
 Neo-DOS builds on a lot of open source work. Thank you to everyone behind these
-projects. The license texts are in [LICENSES](../LICENSES), and the app carries a
+projects. The license texts are in [licenses](licenses), and the app carries a
 copy of them.
 
 ## In Neo-DOS
