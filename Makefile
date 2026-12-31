@@ -14,7 +14,7 @@
 #
 # make install  -- install Neo-DOS.app to /Applications, on Linux the programs to /usr/local
 #
-# make clean    -- remove build files; the downloads in third_party and the installed MS-DOS in ~/.msdos stay
+# make clean    -- remove build files; downloads and the installed MS-DOS in ~/.msdos stay
 #
 # CMake does the work (CMakeLists.txt); docs/Building.md.
 #

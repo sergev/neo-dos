@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # The pinned sources Neo-DOS is built with. The archives stay in
-# third_party/downloads, so that removing build/ does not download them again.
+# downloads, so that removing build/ does not download them again.
 include(FetchContent)
-set(NEODOS_DOWNLOADS "${PROJECT_SOURCE_DIR}/third_party/downloads")
+set(NEODOS_DOWNLOADS "${PROJECT_SOURCE_DIR}/downloads")
 
 set(NEODOS_DOSBOX_PURE_REVISION 73e03aa145e0549ed4d5a20f8e65532714da33f5) # 2026-09
 set(NEODOS_DOSBOX_PURE_SHA256 0fbc441291c71ea2c568e7b59d6243aa9b2adf093bac15292f02b8ca09701fe2)

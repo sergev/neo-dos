@@ -28,7 +28,7 @@ python3 tools/check_release.py                      # release check of every tra
 git config core.hooksPath .githooks                 # once per checkout: release check of staged files on commit
 ```
 
-- On Linux set `NEODOS_LLVM_BIN=/usr/lib/llvm-18/bin`. The first build downloads the pinned DOSBox Pure and SDL 2, and on Linux libdecor (`cmake/Dependencies.cmake`), into `third_party/downloads`.
+- On Linux set `NEODOS_LLVM_BIN=/usr/lib/llvm-18/bin`. The first build downloads the pinned DOSBox Pure and SDL 2, and on Linux libdecor (`cmake/Dependencies.cmake`), into `downloads`.
 - `neo-dos` writes to the installed disk. To experiment, pass `--disk` a copy of `c.vhd`, or set `NEODOS_HOME` to another folder.
 - There is no formatter or linter configuration; match the surrounding file.
 

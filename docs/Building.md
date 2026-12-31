@@ -11,7 +11,7 @@ Everything goes through the `Makefile` in the top folder of the repository:
 | `make pkg` | on macOS: also makes `build/Neo-DOS.pkg`, which installs the app with the Installer |
 | `make appimage` | on Linux: also makes `build/Neo-DOS-x86_64.AppImage`, the app as one file; needs `squashfs-tools` |
 | `make install` | makes the package and copies it to `/Applications`, on Linux to `/usr/local`; `APPLICATIONS=` and `PREFIX=` name other folders |
-| `make clean` | removes `build`; the downloads in `third_party` and the installed MS-DOS in `~/.msdos` stay |
+| `make clean` | removes `build`; `downloads` and the installed MS-DOS in `~/.msdos` stay |
 
 Behind it is CMake, which fetches the dependencies, builds the program and
 packages it. Without the `Makefile`:
@@ -61,7 +61,7 @@ build/neo-dos                    # the first start installs MS-DOS 7.1 into ~/.m
 
 The first build downloads DOSBox Pure and SDL 2 at pinned versions, on Linux also
 libdecor, checks their hashes and compiles them. The archives stay in
-`third_party/downloads`. Later builds only recompile what changed.
+`downloads`. Later builds only recompile what changed.
 
 The build needs no Python. The tests and the release check do, and none of its
 packages.

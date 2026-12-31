@@ -42,7 +42,7 @@ jobs:
             mtools nasm qemu-utils squashfs-tools
       - uses: actions/cache@v4
         with:
-          path: third_party/downloads
+          path: downloads
           key: linux-x64-${{ hashFiles('cmake/Dependencies.cmake', 'cmake/scripts/linux_appimage.cmake') }}
       - name: Build
         run: make appimage
@@ -70,7 +70,7 @@ jobs:
         run: test "$(uname -m)" = arm64
       - uses: actions/cache@v4
         with:
-          path: third_party/downloads
+          path: downloads
           key: macos15-${{ hashFiles('cmake/Dependencies.cmake') }}
       - name: Install build dependencies
         run: brew install ninja mtools nasm qemu

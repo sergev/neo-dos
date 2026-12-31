@@ -30,7 +30,7 @@ TOP_LEVEL = release.DIRECTORIES | {name for name in release.FILES if '/' not in 
     'docs', '.github', '.githooks'}
 # Raster formats a screenshot or extracted resource would use; own .ico/.svg icons are fine.
 IMAGE_SUFFIXES = {'.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp', '.tif', '.tiff'}
-BUILD_PARTS = {'__pycache__', '.pytest_cache', 'build', '.DS_Store', 'third_party'}
+BUILD_PARTS = {'__pycache__', '.pytest_cache', 'build', '.DS_Store', 'downloads'}
 BUILD_SUFFIXES = {'.pyc', '.o', '.obj', '.dylib', '.so', '.a', '.lib'}
 
 

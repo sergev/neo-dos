@@ -1,7 +1,6 @@
-/third_party/
+/downloads/
 /build/
 __pycache__/
 /.claude/
-/third_party
 .DS_Store
 tmp/
