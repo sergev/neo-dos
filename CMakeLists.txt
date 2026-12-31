@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Neo-DOS, MS-DOS 7.1 on macOS ARM64 or Linux x64. docs/BUILDING.md.
 #
-#     cmake --preset default           configure into build/
+#     cmake -B build                   configure into build/
 #     cmake --build build              build/neo-dos
 #     cmake --build build -t app       the package; also pkg (macOS), appimage (Linux)
 #

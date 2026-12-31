@@ -21,7 +21,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 DIRECTORIES = {'src', 'tools', 'cmake', 'LICENSES'}
-FILES = {'CMakeLists.txt', 'CMakePresets.json', 'Makefile', 'COPYING', 'README.md',
+FILES = {'CMakeLists.txt', 'Makefile', 'COPYING', 'README.md',
          'CLAUDE.md', '.gitignore', '.coderabbit.yaml'}
 DOCS = {'docs/ARCHITECTURE.md', 'docs/BUILDING.md', 'docs/DOS-NETWORK.md', 'docs/MSDOS.md', 'docs/MSDOS-SETUP.md',
         'docs/THIRD_PARTY.md'}

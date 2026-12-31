@@ -17,7 +17,7 @@ Behind it is CMake, which fetches the dependencies, builds the program and
 packages it. Without the `Makefile`:
 
 ```sh
-cmake --preset default           # configure into build/; add -G Ninja if it is installed
+cmake -B build                   # configure into build/; add -G Ninja if it is installed
 cmake --build build -j 8         # build/neo-dos
 cmake --build build -t app       # the package; also pkg, appimage
 ```
