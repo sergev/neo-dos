@@ -36,13 +36,12 @@ inline std::string DataFolder()
 
 struct Package
 {
-    std::string program; // this program, which is the setup too; empty when it is in neither place
+    std::string program; // this program, which is the setup too; empty when it cannot be found
     std::string home;    // the folder of c.vhd, its states and the settings
     bool Found() const { return !program.empty(); }
     std::string Disk() const { return home + "/c.vhd"; }
 };
-// On macOS the machine's library tells where this program is, as it does for
-// src/machine/host_dos_vm.cpp. On Linux the program needs no file beside it.
+// The program needs no file beside it.
 inline Package Find()
 {
     Package package;
@@ -50,10 +49,6 @@ inline Package Find()
 #ifdef __APPLE__
     uint32_t size = sizeof path;
     if (_NSGetExecutablePath(path, &size) || !realpath(path, real)) return package;
-    const char *const packaged = "/../Frameworks/libdosbox-pure.dylib", *const built = "/dosbox-pure-host/lib/libdosbox-pure.dylib";
-    std::string folder = real;
-    folder.erase(folder.rfind('/'));
-    if (!Exists(folder + packaged) && !Exists(folder + built)) return package;
 #else
     if (readlink("/proc/self/exe", path, sizeof path - 1) <= 0 || !realpath(path, real)) return package;
 #endif

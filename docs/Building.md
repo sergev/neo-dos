@@ -82,8 +82,8 @@ make app                # build/Neo-DOS.app; Linux: build/Neo-DOS.AppDir and Neo
 ```
 
 The package carries the program, DOSBox Pure and SDL, and nothing of MS-DOS.
-SDL is linked into `neo-dos`. On Linux DOSBox Pure and libdecor are too, so that
-the package is one file. The libraries of the desktop stay
+SDL and DOSBox Pure are linked into `neo-dos`, on Linux libdecor too, so that
+the package has one program and no libraries. The libraries of the desktop stay
 dynamic, such as those of X11, Wayland and PulseAudio. SDL leaves out what it finds
 no headers for; the build stops when X11, Wayland or PulseAudio would be missing. A fix to a library that is
 linked in needs a new build. `make install` of an earlier version put libraries into

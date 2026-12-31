@@ -89,6 +89,9 @@ def main():
             needed = [line.split('[')[1].rstrip(']') for line in listing.splitlines() if '(NEEDED)' in line]
             assert needed and not [name for name in needed if any(part in name.lower() for part in ('sdl', 'decor', 'samplerate', 'dosbox'))], needed
         if MAC:
+            # One program: SDL and the machine are linked in.
+            libraries = [path for path in app.rglob('*') if path.suffix == '.dylib' or path.name == 'Frameworks']
+            assert not libraries, libraries
             (folder / 'pkg').mkdir()
             check_pkg(app, folder / 'pkg')
 

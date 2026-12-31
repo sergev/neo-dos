@@ -30,17 +30,13 @@ function(neodos_program name)
     endif()
     add_dependencies(${name} dosbox-pure)
     target_include_directories(${name} PRIVATE "${dosbox-pure_SOURCE_DIR}/libretro-common/include")
-    set(definitions "NEODOS_CORE_ID=\"${NEODOS_CORE_ID}\"")
-    if(APPLE)
-        # Opened once per session. Beside the program or in the app it is found first.
-        file(RELATIVE_PATH core "${PROJECT_SOURCE_DIR}" "${PROJECT_BINARY_DIR}/dosbox-pure-host/lib/libdosbox-pure.dylib")
-        list(APPEND definitions "NEODOS_DOSBOX_CORE=\"${core}\"")
-    else()
-        target_link_libraries(${name} PRIVATE "${NEODOS_CORE_OBJECT}" ${CMAKE_DL_LIBS})
-        set_property(TARGET ${name} APPEND PROPERTY LINK_DEPENDS "${NEODOS_CORE_OBJECT}")
+    target_link_libraries(${name} PRIVATE "${NEODOS_CORE_OBJECT}" ${CMAKE_DL_LIBS})
+    set_property(TARGET ${name} APPEND PROPERTY LINK_DEPENDS "${NEODOS_CORE_OBJECT}")
+    if(NOT APPLE)
         target_link_options(${name} PRIVATE -fuse-ld=lld LINKER:--gc-sections LINKER:--as-needed)
     endif()
-    set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/machine/host_dos_vm.cpp" PROPERTY COMPILE_DEFINITIONS ${definitions})
+    set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/machine/host_dos_vm.cpp" PROPERTY COMPILE_DEFINITIONS
+        "NEODOS_CORE_ID=\"${NEODOS_CORE_ID}\"")
 endfunction()
 
 # NEOSHARE.COM for src/setup/setup.cpp.

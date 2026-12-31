@@ -11,9 +11,9 @@ set(arguments "-DSOURCE=${PROJECT_SOURCE_DIR}" "-DBUILD=${PROJECT_BINARY_DIR}"
 if(APPLE)
     set(app "${PROJECT_BINARY_DIR}/Neo-DOS.app")
     add_custom_target(app
-        COMMAND "${CMAKE_COMMAND}" ${arguments} "-DCORE=$<TARGET_FILE:dosbox-pure>"
+        COMMAND "${CMAKE_COMMAND}" ${arguments}
             "-DMINIMUM=${CMAKE_OSX_DEPLOYMENT_TARGET}" "-DTARGET=${app}" -P "${scripts}/mac_app.cmake"
-        DEPENDS neo-dos dosbox-pure USES_TERMINAL VERBATIM)
+        DEPENDS neo-dos USES_TERMINAL VERBATIM)
     add_custom_target(pkg
         COMMAND "${CMAKE_COMMAND}" ${arguments} "-DAPP=${app}"
             "-DTARGET=${PROJECT_BINARY_DIR}/Neo-DOS.pkg" -P "${scripts}/mac_pkg.cmake"

@@ -23,14 +23,13 @@ MS-DOS with the host.
 
 DOSBox Pure provides the PC: processor, BIOS, VGA, Sound Blaster, IDE.
 `cmake/DosboxPure.cmake` copies a pinned version of its source, applies the patches in
-`cmake/patches/dosbox-pure` to the copy, and builds from it a dynamic library on macOS
-and an object file on Linux. The original is never changed. The larger additions are in `src/dosbox/*.inc`.
+`cmake/patches/dosbox-pure` to the copy, and builds from it one
+object file, which is linked into the program. The original is never changed. The larger additions are in `src/dosbox/*.inc`.
 
 The rest of the program sees the machine only through `src/machine/dos_vm.h`.
 `src/machine/host_dos_vm.cpp` implements that interface over the libretro API of the
-core. The core keeps its machine in global variables. On macOS every machine
-therefore opens a copy of the library of its own; on Linux the core is linked into
-the program, which runs one machine at a time.
+core. The core keeps its machine in global variables, so the program runs one
+machine at a time.
 
 `Launch::boot_drive` says that the machine starts from a disk.
 `src/dosbox/boot.inc` then lets the DOS of the core run one command,

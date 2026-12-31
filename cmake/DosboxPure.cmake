@@ -3,11 +3,10 @@
 # patches of cmake/patches/dosbox-pure and the files src/dosbox/*, and
 # the core built from the copy.
 #
-# On macOS the core is a dynamic library that exports the libretro entry
-# points and the shared state alone; the host loads one copy of it for each DOS
-# session, because the core keeps its machine in globals. On Linux it is one
-# object of native code, which is linked into every program: the link-time
-# optimization is done here, once, and only the entry points stay visible.
+# The core is one object of native code, which is linked into every program: the
+# link-time optimization is done here, once, and only the libretro entry points
+# and the shared state stay visible. The core keeps its machine in globals, so a
+# program runs one machine at a time.
 FetchContent_MakeAvailable(dosbox-pure)
 set(pristine "${dosbox-pure_SOURCE_DIR}")
 set(core_dir "${PROJECT_BINARY_DIR}/dosbox-pure-host")
@@ -130,21 +129,27 @@ string(SHA256 identity "${identity}")
 string(SUBSTRING "${identity}" 0 12 NEODOS_CORE_ID)
 
 list(TRANSFORM core_sources PREPEND "${NEODOS_DOSBOX_PURE_SOURCE}/")
+add_library(dosbox-pure-objects OBJECT ${core_sources})
+set(NEODOS_CORE_OBJECT "${core_dir}/lib/dosbox-pure.o")
+file(MAKE_DIRECTORY "${core_dir}/lib")
 if(APPLE)
-    add_library(dosbox-pure SHARED ${core_sources})
+    # The object is what the linker keeps of the link-time optimization of a
+    # library, which itself is not used. Not `clang++ -r -flto`, with the merged
+    # bitcode compiled or linked afterwards: the interpreter ran 24 percent
+    # slower and the dynamic core 7 percent.
     set(exports_file "${core_dir}/exports.txt")
     list(TRANSFORM core_exports PREPEND "_" OUTPUT_VARIABLE exports_text)
     list(JOIN exports_text "\n" exports_text)
     file(CONFIGURE OUTPUT "${exports_file}" CONTENT "${exports_text}\n" @ONLY)
-    # src/machine/host_dos_vm.cpp looks for the library in this folder.
-    set_target_properties(dosbox-pure PROPERTIES
-        LIBRARY_OUTPUT_DIRECTORY "${core_dir}/lib" INSTALL_NAME_DIR "@rpath" BUILD_WITH_INSTALL_NAME_DIR ON
-        LINK_DEPENDS "${exports_file}")
-    target_link_options(dosbox-pure PRIVATE "LINKER:-exported_symbols_list,${exports_file}" -flto -O2)
-    set(core_target dosbox-pure)
+    set(unused "${core_dir}/lib/unused.dylib")
+    add_custom_command(OUTPUT "${NEODOS_CORE_OBJECT}"
+        COMMAND "${CMAKE_CXX_COMPILER}" -arch arm64 "-mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}"
+            -dynamiclib -flto -O2 "-Wl,-exported_symbols_list,${exports_file}"
+            "-Wl,-object_path_lto,${NEODOS_CORE_OBJECT}" -o "${unused}" "$<TARGET_OBJECTS:dosbox-pure-objects>"
+        COMMAND "${CMAKE_COMMAND}" -E rm -f "${unused}"
+        DEPENDS dosbox-pure-objects "$<TARGET_OBJECTS:dosbox-pure-objects>" "${exports_file}"
+        COMMENT "Optimizing DOSBox Pure" COMMAND_EXPAND_LISTS VERBATIM)
 else()
-    add_library(dosbox-pure-objects OBJECT ${core_sources})
-    set(core_target dosbox-pure-objects)
     # Not `clang++ -r -flto`: that keeps every function visible, and the
     # interpreter ran 5 percent slower. llvm-lto belongs to the compiler that
     # wrote the bitcode.
@@ -152,16 +157,14 @@ else()
     if(NOT NEODOS_LLVM_LTO)
         message(FATAL_ERROR "Missing llvm-lto beside ${CMAKE_CXX_COMPILER}. On Ubuntu it is in the package llvm of the version of clang.")
     endif()
-    set(NEODOS_CORE_OBJECT "${core_dir}/lib/dosbox-pure.o")
-    file(MAKE_DIRECTORY "${core_dir}/lib")
     list(TRANSFORM core_exports PREPEND "--exported-symbol=")
     add_custom_command(OUTPUT "${NEODOS_CORE_OBJECT}"
         COMMAND "${NEODOS_LLVM_LTO}" -O2 --relocation-model=pic --function-sections --data-sections
             ${core_exports} -o "${NEODOS_CORE_OBJECT}" "$<TARGET_OBJECTS:dosbox-pure-objects>"
         DEPENDS dosbox-pure-objects "$<TARGET_OBJECTS:dosbox-pure-objects>"
         COMMENT "Optimizing DOSBox Pure" COMMAND_EXPAND_LISTS VERBATIM)
-    add_custom_target(dosbox-pure DEPENDS "${NEODOS_CORE_OBJECT}")
 endif()
-target_include_directories(${core_target} PRIVATE "${NEODOS_DOSBOX_PURE_SOURCE}/include" "${NEODOS_DOSBOX_PURE_SOURCE}")
-target_compile_options(${core_target} PRIVATE ${core_flags})
-set_target_properties(${core_target} PROPERTIES CXX_STANDARD 11 CXX_EXTENSIONS ON DEFINE_SYMBOL "")
+add_custom_target(dosbox-pure DEPENDS "${NEODOS_CORE_OBJECT}")
+target_include_directories(dosbox-pure-objects PRIVATE "${NEODOS_DOSBOX_PURE_SOURCE}/include" "${NEODOS_DOSBOX_PURE_SOURCE}")
+target_compile_options(dosbox-pure-objects PRIVATE ${core_flags})
+set_target_properties(dosbox-pure-objects PROPERTIES CXX_STANDARD 11 CXX_EXTENSIONS ON DEFINE_SYMBOL "")

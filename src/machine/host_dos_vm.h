@@ -6,9 +6,8 @@
 // second thread that belongs to this provider, paced at the frame rate the
 // core announces. The caller asks for the newest picture and gets a copy; the
 // sound waits in a ring until the caller takes it.
-// Up to eight machines at a time: the core keeps its whole state in globals,
-// so each session runs on an image of the core of its own (LoadDosCore in
-// src/machine/host_dos_vm.cpp). A ninth Start is refused with a reason.
+// One machine at a time: the core keeps its whole state in globals and is linked
+// into the program. A second Start is refused with a reason.
 #pragma once
 #include "machine/dos_vm.h"
 #include <string>
