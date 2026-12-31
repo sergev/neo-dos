@@ -74,7 +74,7 @@ make run
 
 The build takes a while the first time. The first start of `neo-dos` installs
 MS-DOS into `~/.msdos/c.vhd`. To install from your own image, start
-it with `build/neo-dos --setup dos71cd.iso`. [docs/MSDOS-SETUP.md](docs/MSDOS-SETUP.md)
+it with `build/neo-dos --setup dos71cd.iso`. [docs/Installation.md](docs/Installation.md)
 says what the setup does.
 
 ## Using Neo-DOS
@@ -118,8 +118,8 @@ Python and no checkout on the computer where it runs. Its first start
 downloads the installation CD, or asks for an image of it when it cannot,
 and installs MS-DOS.
 
-[docs/BUILDING.md](docs/BUILDING.md) has the details and the tests (`make test`), and
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how Neo-DOS works inside.
+[docs/Building.md](docs/Building.md) has the details and the tests (`make test`), and
+[docs/Architecture.md](docs/Architecture.md) explains how Neo-DOS works inside.
 
 ## Limits
 
@@ -145,7 +145,7 @@ it goes on there, and is in the history of this repository.
 
 Neo-DOS is free software under the GNU General Public License, version 2 or (at
 your option) any later version. See [COPYING](COPYING).
-[docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) lists the projects it builds on.
+[docs/Third-party.md](docs/Third-party.md) lists the projects it builds on.
 
 Neo-DOS is an independent project and isn't affiliated with Microsoft, which
 owns the MS-DOS and Windows trademarks.

@@ -1,7 +1,7 @@
 # Neo-DOS manual
 
 `neo-dos` opens a window with a PC that starts MS-DOS 7.1 from a
-disk image. [MSDOS-SETUP.md](MSDOS-SETUP.md) says how to make that image.
+disk image. [Installation.md](Installation.md) says how to make that image.
 
 ```sh
 cd build                                   # after make

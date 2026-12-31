@@ -3,7 +3,7 @@
 # and its archive; pkg makes build/Neo-DOS.pkg of the app, for the Installer;
 # appimage makes build/Neo-DOS-x86_64.AppImage. The program and the machine
 # are in them and nothing of MS-DOS: the first start downloads the
-# installation CD, or asks for it. docs/BUILDING.md.
+# installation CD, or asks for it. docs/Building.md.
 set(scripts "${CMAKE_CURRENT_LIST_DIR}/scripts")
 set(arguments "-DSOURCE=${PROJECT_SOURCE_DIR}" "-DBUILD=${PROJECT_BINARY_DIR}"
     "-DPROGRAM=$<TARGET_FILE:neo-dos>" "-DDOSBOX_PURE=${dosbox-pure_SOURCE_DIR}")

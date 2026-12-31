@@ -49,5 +49,5 @@ source code and the build recipe are in that repository at that revision.
 ## Source code for the GPL parts
 
 DOSBox Pure is licensed under the GPL, like Neo-DOS itself. A package of Neo-DOS
-is passed on together with the source code of both; [BUILDING.md](BUILDING.md#releases)
+is passed on together with the source code of both; [Building.md](Building.md#releases)
 says where the changes of Neo-DOS to it are.

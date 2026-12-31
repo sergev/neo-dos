@@ -18,9 +18,9 @@ class ReleaseCheckTest(unittest.TestCase):
         self.git('init', '-q')
         (self.root / 'tools').mkdir()
         (self.root / 'CMakeLists.txt').write_text('project(neo-dos)\n')
-        (self.root / 'README.md').write_text('# Neo-DOS\n\nSee [building](docs/BUILDING.md).\n')
+        (self.root / 'README.md').write_text('# Neo-DOS\n\nSee [building](docs/Building.md).\n')
         (self.root / 'docs').mkdir()
-        (self.root / 'docs/BUILDING.md').write_text('Build it.\n')
+        (self.root / 'docs/Building.md').write_text('Build it.\n')
         self.git('add', '-A')
         self.git('commit', '-q', '-m', 'base')
 
@@ -82,9 +82,9 @@ class ReleaseCheckTest(unittest.TestCase):
         self.assertIn('tools/link: symbolic link', found)
 
     def test_broken_document_link(self):
-        (self.root / 'docs/BUILDING.md').unlink()
+        (self.root / 'docs/Building.md').unlink()
         self.git('add', '-A')
-        self.assertIn('README.md: missing document link docs/BUILDING.md', self.findings(staged=True))
+        self.assertIn('README.md: missing document link docs/Building.md', self.findings(staged=True))
 
     def test_german_prose(self):
         (self.root / 'tools/note.py').write_text('# Test f\u00fcr den Hook\n')

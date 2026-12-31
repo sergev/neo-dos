@@ -65,7 +65,7 @@ It takes the files out of the packages there (`tools/msdos_packages.h`), writes
 them into a FAT32 image (`tools/msdos_fat.h`), and changes the start files as
 the installer would. MS-DOS itself, started from a copy of the boot disk there,
 writes the boot records. The finished disk has to start once before it is used.
-[MSDOS-SETUP.md](MSDOS-SETUP.md) describes each step.
+[Installation.md](Installation.md) describes each step.
 
 `cmake/Package.cmake` packages the program as an app;
 `tools/msdos_first_start.h` finds the installed disk, in the app and in a checkout,

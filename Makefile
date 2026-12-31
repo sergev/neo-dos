@@ -16,7 +16,7 @@
 #
 # make clean    -- remove build files; the downloads in third_party and the installed MS-DOS in ~/.msdos stay
 #
-# CMake does the work (CMakeLists.txt); docs/BUILDING.md.
+# CMake does the work (CMakeLists.txt); docs/Building.md.
 #
 PREFIX       = /usr/local
 APPLICATIONS = /Applications

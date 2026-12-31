@@ -65,7 +65,7 @@ libdecor, checks their hashes and compiles them. The archives stay in
 
 The build needs no Python. The tests and the release check do, and none of its
 packages.
-[MSDOS-SETUP.md](MSDOS-SETUP.md) describes the setup and [Manual.md](Manual.md) the
+[Installation.md](Installation.md) describes the setup and [Manual.md](Manual.md) the
 options of `neo-dos`. `NEODOS_HOME` names another folder than `~/.msdos`
 for the installed disk, its states and the downloaded images.
 
@@ -125,7 +125,7 @@ NEODOS_IMAGES=/path/to/disks python3 tools/test_msdos_setup.py
 
 Most of them need mtools (`brew install mtools`, `sudo apt install mtools`).
 `NEODOS_IMAGES` is a folder with `disk1.img`, `disk2.img` and optionally `dos71cd.iso` and `vc49910.zip`, by default
-`tmp/msdos7.1`. [MSDOS-SETUP.md](MSDOS-SETUP.md) has more about the tests.
+`tmp/msdos7.1`. [Installation.md](Installation.md) has more about the tests.
 
 `test_host_network_native.py` and the `test_dos_*` tests check parts of the
 machine and its sound without MS-DOS; some build their guest programs with

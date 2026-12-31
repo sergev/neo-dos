@@ -17,7 +17,7 @@
 // once as a check. The images are only read. At its first start
 // the window runs this as a process of its own (tools/msdos_first_start.h) and
 // reads the lines it prints.
-// docs/MSDOS-SETUP.md.
+// docs/Installation.md.
 //
 // Exit code: 0 installed, 1 not, 2 wrong options, 3 the download failed.
 #include "host_dos_vm.h"
