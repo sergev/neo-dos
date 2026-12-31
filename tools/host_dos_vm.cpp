@@ -2,7 +2,7 @@
 // DOSBox Pure as the machine of MS-DOS, over the libretro API.
 // See host_dos_vm.h for the interface.
 //
-// Sessions. The core keeps its machine in globals (build_dosbox_pure.py). On
+// Sessions. The core keeps its machine in globals (cmake/DosboxPure.cmake). On
 // Linux it is linked into the program, which therefore runs one machine at a
 // time. On macOS every session runs on an image of its own: the core is a
 // dynamic library, LoadDosCore copies it to a private path per session slot and

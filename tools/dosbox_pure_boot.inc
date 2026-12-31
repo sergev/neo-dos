@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Neo-DOS: an operating system of its own on the machine, MS-DOS 7.1 from a
 // disk image, instead of a program on the DOS of the core. Included by the
-// patched dosbox_pure_libretro.cpp (tools/build_dosbox_pure.py). The core's
+// patched dosbox_pure_libretro.cpp (cmake/patches/dosbox-pure). The core's
 // DOS starts as always and runs one line, BOOT, which loads the boot sector
 // and is never seen again: after a restart of the guest the machine is built
 // anew and boots again, after a power off it has finished.
@@ -199,7 +199,7 @@ static void DBP_NeoChangeDisks()
 	}
 }
 
-// What a state holds beside the parts of the core (patch_serialize).
+// What a state holds beside the parts of the core.
 void DBP_NeoCardSerialize(DBPArchive& ar); // src/dbp_network.cpp
 void DBPSerialize_Neo(DBPArchive& ar)
 {

@@ -1,0 +1,82 @@
+The text screen for Copy, and the keyboard buffer for Paste.
+
+Copy of the window reads the characters of page 0, not the pixels. Fast
+pasting fills the BIOS buffer whenever a program asks INT 16h for a key, so
+the text comes at the pace the program reads it (neo_paste.inc).
+
+diff --git a/src/ints/bios_keyboard.cpp b/src/ints/bios_keyboard.cpp
+--- a/src/ints/bios_keyboard.cpp
++++ b/src/ints/bios_keyboard.cpp
+@@ -525,8 +525,10 @@ static bool IsEnhancedKey(Bit16u &key) {
+ 	return false;
+ }
+ 
++void DBP_NeoPasteAsked();
+ static Bitu INT16_Handler(void) {
+ 	Bit16u temp=0;
++	if (reg_ah == 0x00 || reg_ah == 0x01 || reg_ah == 0x10 || reg_ah == 0x11) DBP_NeoPasteAsked();
+ 	switch (reg_ah) {
+ 	case 0x00: /* GET KEYSTROKE */
+ 		if ((get_key(temp)) && (!IsEnhancedKey(temp))) {
+@@ -707,3 +709,30 @@ void BIOS_SetupKeyboard(void) {
+ 	}
+ }
+ 
++
++// `frame`: asked by the host between two frames, not by the machine itself.
++// That is an inspection of the memory, as the text screen's: it goes past the
++// TLB and the page tables of a program with paging, whose page fault nobody
++// could handle there.
++static INLINE Bit8u BIOS_NeoByte(PhysPt at, bool frame) { return frame ? phys_readb(at) : mem_readb(at); }
++static INLINE Bit16u BIOS_NeoWord(PhysPt at, bool frame) { return frame ? phys_readw(at) : mem_readw(at); }
++unsigned BIOS_NeoPasteRoom(bool frame)
++{
++    // Pause (Ctrl+NumLock) drops the keys BIOS_AddKeyToBuffer gets.
++    if (BIOS_NeoByte(BIOS_KEYBOARD_FLAGS2, frame) & 8) return 0;
++    const unsigned start = machine == MCH_PCJR ? 0x1e : BIOS_NeoWord(BIOS_KEYBOARD_BUFFER_START, frame);
++    const unsigned end = machine == MCH_PCJR ? 0x3e : BIOS_NeoWord(BIOS_KEYBOARD_BUFFER_END, frame);
++    const unsigned head = BIOS_NeoWord(BIOS_KEYBOARD_BUFFER_HEAD, frame), tail = BIOS_NeoWord(BIOS_KEYBOARD_BUFFER_TAIL, frame);
++    if (end <= start || head < start || head >= end || tail < start || tail >= end) return 0;
++    return ((head + end - start - tail - 2) % (end - start)) / 2;
++}
++// A key of the text, for which BIOS_NeoPasteRoom found room.
++bool BIOS_NeoAddKey(Bit16u code, bool frame)
++{
++    if (!frame) return BIOS_AddKeyToBuffer(code);
++    const Bit16u start = machine == MCH_PCJR ? 0x1e : phys_readw(BIOS_KEYBOARD_BUFFER_START);
++    const Bit16u end = machine == MCH_PCJR ? 0x3e : phys_readw(BIOS_KEYBOARD_BUFFER_END), tail = phys_readw(BIOS_KEYBOARD_BUFFER_TAIL);
++    phys_writew(0x400 + tail, code);
++    phys_writew(BIOS_KEYBOARD_BUFFER_TAIL, tail + 2 >= end ? start : (Bit16u)(tail + 2));
++    return true;
++}
+diff --git a/src/ints/int10.cpp b/src/ints/int10.cpp
+--- a/src/ints/int10.cpp
++++ b/src/ints/int10.cpp
+@@ -740,3 +740,27 @@ void DBPSerialize_INT10(DBPArchive& ar)
+ {
+ 	ar.Serialize(int10);
+ }
++
++#include "vga.h"
++
++// Neo-DOS: the text screen of page 0, or false in a graphics mode.
++bool DBP_NeoTextScreen(unsigned *columns, unsigned *rows, unsigned short *cells, unsigned capacity)
++{
++	if (!CurMode || CurMode->type != M_TEXT || !CurMode->twidth || !CurMode->theight) return false;
++	unsigned w = (unsigned)CurMode->twidth, h = (unsigned)CurMode->theight;
++	// The rows the BIOS counts: 43 or 50 after an 8x8 font was loaded.
++	const unsigned bios_rows = (unsigned)phys_readb(PhysMake(BIOSMEM_SEG, BIOSMEM_NB_ROWS)) + 1;
++	if (bios_rows > h && bios_rows <= 60) h = bios_rows;
++	if (w * h > capacity) return false;
++	// This is a host inspection, not a guest virtual-memory access. DPMI
++	// may have paging enabled and a transient VGA mapping while Glide starts.
++	// Read the VGA backing store directly; mem_readw(B8000h) instead follows
++	// the guest page tables and could invoke a handler without byte reads.
++	const Bitu base = vga.svga.bank_read_full;
++	for (unsigned i = 0; i < w * h; i++) {
++		const Bitu offset = (base + i * 2) & (vga.vmemwrap - 1);
++		cells[i] = host_readw(vga.mem.linear + offset);
++	}
++	*columns = w; *rows = h;
++	return true;
++}

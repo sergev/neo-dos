@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Neo-DOS: a 16550 of the DOS machine whose line is the host's.
-// tools/build_dosbox_pure.py copies this file into the patched clone of the
+// cmake/DosboxPure.cmake copies this file into the patched clone of the
 // core as neo_serial.inc, and the patched serialport.cpp includes it. The
 // registers, the FIFO and the interrupts are CSerial's; this class is the
 // cable: what the program shifts out goes to the host, what the host has

@@ -1,0 +1,148 @@
+The dynamic recompiler on Apple silicon.
+
+A page there is either writable or executable for a thread, never both:
+memory from mmap with MAP_JIT may hold code, and pthread_jit_write_protect_np
+switches the calling thread between writing and executing it. DOSBox Pure
+writes code on the thread that runs the machine (a block when it is
+translated) and on the thread that applies the core options (the default
+blocks of cache_init and of the cache reset). Each of these places switches
+to writing before and back to executing after, so the resting state of every
+thread stays "execute". Linking and invalidating blocks write no code: a block
+jumps to its successor through the pointer link[n].to of its
+CacheBlockDynRec, and invalidation only clears those records.
+
+After writing, sys_icache_invalidate makes the instruction cache see the new
+code; the DC CIVAC/IC IVAU loop of the backend is written for Linux. What was
+written may reach past the size of the block into the reserve at the end of
+the cache.
+
+The approach follows dosbox-staging (src/cpu/dyn_cache.h and
+src/cpu/core_dynrec/decoder.h), GPL-2.0-or-later like DOSBox Pure.
+
+diff --git a/src/cpu/core_dynrec/decoder.h b/src/cpu/core_dynrec/decoder.h
+--- a/src/cpu/core_dynrec/decoder.h
++++ b/src/cpu/core_dynrec/decoder.h
+@@ -47,6 +47,7 @@ static CacheBlockDynRec * CreateCacheBlock(CodePageHandlerDynRec * codepage,Phys
+ 	decode.active_block=decode.block=cache_openblock();
+ 	decode.block->page.start=(Bit16u)decode.page.index;
+ 	codepage->AddCacheBlock(decode.block);
++	dyn_mem_write(); // Neo-DOS
+ 
+ 	InitFlagsOptimization();
+ 
+@@ -624,6 +625,11 @@ finish_block:
+ 	// setup the correct end-address
+ 	decode.page.index--;
+ 	decode.active_block->page.end=(Bit16u)decode.page.index;
++	dyn_mem_execute(); // Neo-DOS
++	{
++		const Bitu written=(Bitu)(cache.pos-decode.block->cache.start);
++		dyn_cache_invalidate(decode.block->cache.start, written>decode.block->cache.size ? written : decode.block->cache.size);
++	}
+ //	LOG_MSG("Created block size %d start %d end %d",decode.block->cache.size,decode.block->page.start,decode.block->page.end);
+ 
+ 	return decode.block;
+diff --git a/src/cpu/core_dynrec/risc_armv8le.h b/src/cpu/core_dynrec/risc_armv8le.h
+--- a/src/cpu/core_dynrec/risc_armv8le.h
++++ b/src/cpu/core_dynrec/risc_armv8le.h
+@@ -1179,7 +1179,11 @@ static void cache_flush(char* start, char* end)
+ 
+ static void cache_block_closing(const Bit8u* block_start,Bitu block_size) {
+ 	//flush cache
++#if defined(DBP_NEODOS_MAP_JIT)
++	dyn_cache_invalidate(block_start, block_size); // Neo-DOS
++#else
+ 	cache_flush((char *)block_start, (char *)(block_start+block_size));
++#endif
+ }
+ #endif
+ 
+diff --git a/src/cpu/dyn_cache.h b/src/cpu/dyn_cache.h
+--- a/src/cpu/dyn_cache.h
++++ b/src/cpu/dyn_cache.h
+@@ -65,6 +65,24 @@ static inline int nxmunmap(void *addr, size_t)
+ #define WUP_RWX_MEM_END 0x01000000
+ #endif
+ 
++
++// Neo-DOS: executable memory on Apple silicon, after dosbox-staging's
++// dyn_mem_write, dyn_mem_execute and dyn_cache_invalidate
++// (src/cpu/dyn_cache.h, GPL-2.0-or-later).
++#if defined(__APPLE__) && defined(__aarch64__)
++#define DBP_NEODOS_MAP_JIT 1
++#include <sys/mman.h>
++#include <pthread.h>
++#include <libkern/OSCacheControl.h>
++static inline void dyn_mem_write(void) { pthread_jit_write_protect_np(0); }
++static inline void dyn_mem_execute(void) { pthread_jit_write_protect_np(1); }
++static inline void dyn_cache_invalidate(const void *start, size_t size) { sys_icache_invalidate(const_cast<void *>(start), size); }
++#else
++static inline void dyn_mem_write(void) {}
++static inline void dyn_mem_execute(void) {}
++static inline void dyn_cache_invalidate(const void *start, size_t size) { __builtin___clear_cache((char *)start, (char *)start + size); }
++#endif
++
+ class CodePageHandlerDynRec;	// forward
+ 
+ // basic cache block representation
+@@ -722,6 +740,10 @@ static void cache_init(bool enable) {
+ #elif defined(WIIU)
+ 			cache_code_start_ptr=(Bit8u*)WUP_RWX_MEM_BASE;
+ 			//memset(cache_code_start_ptr, 0, (WUP_RWX_MEM_END - WUP_RWX_MEM_BASE));
++#elif defined(DBP_NEODOS_MAP_JIT)
++			cache_code_start_ptr=(Bit8u*)mmap(NULL, CACHE_TOTAL+CACHE_MAXSIZE+PAGESIZE_TEMP-1+PAGESIZE_TEMP,
++				PROT_READ|PROT_WRITE|PROT_EXEC, MAP_PRIVATE|MAP_ANON|MAP_JIT, -1, 0);
++			if (cache_code_start_ptr == (Bit8u*)MAP_FAILED) cache_code_start_ptr = NULL;
+ #else
+ 			cache_code_start_ptr=(Bit8u*)malloc(CACHE_TOTAL+CACHE_MAXSIZE+PAGESIZE_TEMP-1+PAGESIZE_TEMP);
+ #endif
+@@ -733,7 +755,7 @@ static void cache_init(bool enable) {
+ 			cache_code_link_blocks=cache_code;
+ 			cache_code=cache_code+PAGESIZE_TEMP;
+ 
+-#if (C_HAVE_MPROTECT)
++#if (C_HAVE_MPROTECT) && !defined(DBP_NEODOS_MAP_JIT)
+ 			if(mprotect(cache_code_link_blocks,CACHE_TOTAL+CACHE_MAXSIZE+PAGESIZE_TEMP,PROT_WRITE|PROT_READ|PROT_EXEC))
+ 				LOG_MSG("Setting execute permission on the code cache has failed");
+ #endif
+@@ -745,6 +767,7 @@ static void cache_init(bool enable) {
+ 			block->cache.next=0;						// last block in the list
+ 		}
+ 		// setup the default blocks for block linkage returns
++		dyn_mem_write(); // Neo-DOS
+ 		cache.pos=&cache_code_link_blocks[0];
+ #ifndef WORDS_BIGENDIAN
+ 		link_blocks[0].cache.start=cache.pos;
+@@ -784,6 +807,8 @@ static void cache_init(bool enable) {
+ 		cache_block_before_close();
+ 		cache_block_closing(link_blocks[1].cache.start, cache.pos-link_blocks[1].cache.start);
+ #endif
++		dyn_mem_execute(); // Neo-DOS
++		dyn_cache_invalidate(cache_code_link_blocks, PAGESIZE_TEMP);
+ 
+ 		cache.free_pages=0;
+ 		cache.last_page=0;
+@@ -822,6 +847,8 @@ static void cache_close(void) {
+ 		sceKernelFreeMemBlock(sceBlock);
+ 		sceBlock = 0;
+ #elif defined(WIIU)
++#elif defined(DBP_NEODOS_MAP_JIT)
++		munmap(cache_code_start_ptr, CACHE_TOTAL+CACHE_MAXSIZE+PAGESIZE_TEMP-1+PAGESIZE_TEMP);
+ #else
+ 		free(cache_code_start_ptr);
+ #endif
+@@ -857,11 +884,14 @@ static void DBPSerialize_cache_reset(void) {
+ 		block->cache.next=0;
+ 
+ 		/* Setup the default blocks for block linkage returns */
++		dyn_mem_write(); // Neo-DOS
+ 		cache.pos=&cache_code_link_blocks[0];
+ 		link_blocks[0].cache.start=cache.pos;
+ 		dyn_return(BR_Link1,false);
+ 		cache.pos=&cache_code_link_blocks[32];
+ 		link_blocks[1].cache.start=cache.pos;
+ 		dyn_return(BR_Link2,false);
++		dyn_mem_execute(); // Neo-DOS
++		dyn_cache_invalidate(cache_code_link_blocks, 64);
+ 	}
+ }

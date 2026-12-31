@@ -1,0 +1,73 @@
+CD images and drives of the host.
+
+- cdromDrive::UnMount needs MSCDEX too. After MSCDEX_ShutDown it cannot
+  unregister, leaving a stale drive in the DOS destructor.
+- A host directory can open for reading like a file on Unix. DBP_NeoCdromType
+  tells MSCDEX which interface to use instead of probing it as an image.
+- A failed SetDevice is not counted in numDrives, so neither RemoveDrive nor
+  the MSCDEX destructor would release the interface.
+- Open exactly the host ISO, never a similarly named guest file or a cue sheet
+  referring to other files.
+
+diff --git a/src/dos/cdrom_image.cpp b/src/dos/cdrom_image.cpp
+--- a/src/dos/cdrom_image.cpp
++++ b/src/dos/cdrom_image.cpp
+@@ -46,7 +46,11 @@ using namespace std;
+ #ifdef C_DBP_SUPPORT_CDROM_MOUNT_DOSFILE
+ CDROM_Interface_Image::TrackFile::TrackFile(const char *filename, bool &error, const char *relative_to) : dos_file(NULL), dos_ofs(0), dos_end(0)
+ {
+-	dos_file = FindAndOpenDosFile(filename, NULL, NULL, relative_to);
++	extern int DBP_NeoCdromType;
++	if (DBP_NeoCdromType == 1) { // Neo-DOS
++		dos_file = rawFile::TryOpen(filename);
++		if (dos_file) dos_file->AddRef();
++	} else dos_file = FindAndOpenDosFile(filename, NULL, NULL, relative_to);
+ 	if (!dos_file) { error = true; return; }
+ 	bool can_seek = dos_file->Seek(&dos_end, DOS_SEEK_END);
+ 	dos_ofs = dos_end;
+@@ -347,6 +351,8 @@ void CDROM_Interface_Image::InitNewMedia()
+ 
+ bool CDROM_Interface_Image::SetDevice(char* path, int /*forceCD*/)
+ {
++	extern int DBP_NeoCdromType;
++	if (DBP_NeoCdromType == 1) return LoadIsoFile(path); // Neo-DOS
+ 	if (LoadCueSheet(path)) return true;
+ 	if (LoadIsoFile(path)) return true;
+ #ifdef C_DBP_SUPPORT_CDROM_CHD_IMAGE
+diff --git a/src/dos/dos_mscdex.cpp b/src/dos/dos_mscdex.cpp
+--- a/src/dos/dos_mscdex.cpp
++++ b/src/dos/dos_mscdex.cpp
+@@ -254,7 +254,8 @@ int CMscdex::AddDrive(Bit16u _drive, char* physicalPath, Bit8u& subUnit)
+ 	// Set return type to ok
+ 	int result = 0;
+ 	// Get Mounttype and init needed cdrom interface
+-	switch (CDROM_GetMountType(physicalPath,forceCD)) {
++	extern int DBP_NeoCdromType;
++	switch (DBP_NeoCdromType ? DBP_NeoCdromType : CDROM_GetMountType(physicalPath,forceCD)) {
+ 	case 0x00: {	
+ #ifndef C_DBP_NATIVE_CDROM
+ 		LOG(LOG_MISC,LOG_NORMAL)("MSCDEX: Mounting physical cdrom not supported");
+@@ -317,6 +318,11 @@ int CMscdex::AddDrive(Bit16u _drive, char* physicalPath, Bit8u& subUnit)
+ 	};
+ 
+ 	if (!cdrom[numDrives]->SetDevice(physicalPath,forceCD)) {
++		if (DBP_NeoCdromType == 1) { // Neo-DOS
++			delete cdrom[numDrives];
++			cdrom[numDrives] = NULL;
++			CDROM_Interface_Image::images[numDrives] = NULL;
++		}
+ //		delete cdrom[numDrives] ; mount seems to delete it
+ 		return 3;
+ 	}
+diff --git a/src/dos/drives.cpp b/src/dos/drives.cpp
+--- a/src/dos/drives.cpp
++++ b/src/dos/drives.cpp
+@@ -309,7 +309,7 @@ static void DRIVES_ShutDown(Section* /*sec*/) {
+ #else
+ 	// unmount image file based drives first (they could be mounted from other mounted drives)
+ 	for (Bit8u i = 0; i < DOS_DRIVES; i++)
+-		if (Drives[i] && (dynamic_cast<fatDrive*>(Drives[i]) || dynamic_cast<isoDrive*>(Drives[i])) && Drives[i]->UnMount() == 0)
++		if (Drives[i] && (dynamic_cast<fatDrive*>(Drives[i]) || dynamic_cast<isoDrive*>(Drives[i]) || dynamic_cast<cdromDrive*>(Drives[i])) && Drives[i]->UnMount() == 0)
+ 			Drives[i] = NULL;
+ 	// unmount mirror drives next (they are based from other mounted drives)
+ 	for (Bit8u i = 0; i < DOS_DRIVES; i++)

@@ -1,0 +1,249 @@
+States inside native calls, and an orderly end of the machine.
+
+Each native callback restores its own return address after its guest routine
+returns. Those addresses must belong to the saved call chain, so the callers
+keep them in a NeoResumeFrame (neo_resume.h).
+
+A forced stop does not complete pending guest callbacks or faults. It unwinds
+their native callers with NeoDosShutdown instead of running their remaining
+work. The unwinder needs a description of the generated frames
+(neo_dynrec_unwind.h). It is valid for the reviewed entry and return code of
+risc_armv8le.h only; cmake/DosboxPure.cmake checks that this file is the
+reviewed one.
+
+diff --git a/src/cpu/callback.cpp b/src/cpu/callback.cpp
+--- a/src/cpu/callback.cpp
++++ b/src/cpu/callback.cpp
+@@ -22,6 +22,7 @@
+ 
+ #include "dosbox.h"
+ #include "callback.h"
++#include "neo_resume.h"
+ #include "mem.h"
+ #include "cpu.h"
+ 
+@@ -63,6 +64,7 @@ void CALLBACK_Idle(void) {
+ 	SETFLAGBIT(IF,true);
+ 	Bit16u oldcs=SegValue(cs);
+ 	Bit32u oldeip=reg_eip;
++	NeoResumeFrame neo_frame(0x300, [&](DBPArchive& ar, bool apply) { auto cs = oldcs; auto ip = oldeip; auto flags = oldIF; ar << cs << ip << flags; if (apply && !ar.had_error) oldIF = flags; if (apply && !ar.had_error) { oldcs = cs; oldeip = ip; } });
+ 	SegSet16(cs,CB_SEG);
+ 	reg_eip=CB_SOFFSET+call_idle*CB_SIZE;
+ 	DOSBOX_RunMachine();
+@@ -91,11 +93,11 @@ void CALLBACK_RunRealFar(Bit16u seg,Bit16u off) {
+ 	real_writew(SegValue(ss),reg_sp+2,RealSeg(CALLBACK_RealPointer(call_stop)));
+ 	Bit32u oldeip=reg_eip;
+ 	Bit16u oldcs=SegValue(cs);
++	NeoResumeFrame neo_frame(0x200, [&](DBPArchive& ar, bool apply) { auto cs = oldcs; auto ip = oldeip; ar << cs << ip; if (apply && !ar.had_error) { oldcs = cs; oldeip = ip; } });
+ 	reg_eip=off;
+ 	SegSet16(cs,seg);
+-	neo_nested_runs++;
++	NeoNestedRun neo_run(neo_nested_runs);
+ 	DOSBOX_RunMachine();
+-	neo_nested_runs--;
+ 	reg_eip=oldeip;
+ 	SegSet16(cs,oldcs);
+ }
+@@ -103,11 +105,11 @@ void CALLBACK_RunRealFar(Bit16u seg,Bit16u off) {
+ void CALLBACK_RunRealInt(Bit8u intnum) {
+ 	Bit32u oldeip=reg_eip;
+ 	Bit16u oldcs=SegValue(cs);
++	NeoResumeFrame neo_frame(0x100 + intnum, [&](DBPArchive& ar, bool apply) { auto cs = oldcs; auto ip = oldeip; ar << cs << ip; if (apply && !ar.had_error) { oldcs = cs; oldeip = ip; } });
+ 	reg_eip=CB_SOFFSET+(CB_MAX*CB_SIZE)+(intnum*6);
+ 	SegSet16(cs,CB_SEG);
+-	neo_nested_runs++;
++	NeoNestedRun neo_run(neo_nested_runs);
+ 	DOSBOX_RunMachine();
+-	neo_nested_runs--;
+ 	reg_eip=oldeip;
+ 	SegSet16(cs,oldcs);
+ }
+@@ -717,3 +719,5 @@ void CALLBACK_Init(Section* sec) {
+ 	phys_writeb(CALLBACK_PhysPointer(call_priv_io)+0x0d,(Bit8u)0xef);
+ 	phys_writeb(CALLBACK_PhysPointer(call_priv_io)+0x0e,(Bit8u)0xcb);	// retf
+ }
++
++#include "neo_resume.inc"
+diff --git a/src/cpu/core_dynrec.cpp b/src/cpu/core_dynrec.cpp
+--- a/src/cpu/core_dynrec.cpp
++++ b/src/cpu/core_dynrec.cpp
+@@ -135,6 +135,8 @@ static struct {
+ 
+ 
+ #include "dyn_cache.h"
++#include "neo_dynrec_unwind.h"
++static NeoDynrecUnwind neo_dynrec_unwind;
+ 
+ //DBP: Fix compilation for OpenDingux
+ #ifdef MIPSEL
+@@ -361,7 +363,8 @@ void CPU_Core_Dynrec_Cache_Init(bool enable_cache) {
+ 	//cache_init(enable_cache);
+ 	if (enable_cache && cache_initialized) DBPSerialize_cache_reset();
+ 	else if (enable_cache && !cache_initialized) cache_init(true);
+-	else if (!enable_cache && cache_initialized) cache_close();
++	else if (!enable_cache && cache_initialized) { neo_dynrec_unwind.Reset(); cache_close(); }
++	if (cache_initialized) neo_dynrec_unwind.Set(cache_code, CACHE_TOTAL + CACHE_MAXSIZE);
+ }
+ 
+ //void CPU_Core_Dynrec_Cache_Close(void) {
+diff --git a/src/cpu/paging.cpp b/src/cpu/paging.cpp
+--- a/src/cpu/paging.cpp
++++ b/src/cpu/paging.cpp
+@@ -1800,3 +1800,10 @@ void DBPSerialize_Paging(DBPArchive& ar)
+ 
+ // Neo-DOS: a state is not taken while a host call waits for the program's page fault handler.
+ bool PAGING_NEODOS_InFault(void) { return pf_queue.used != 0; }
++
++// The guest is stopped and all native fault callers have unwound.
++void PAGING_NEODOS_Shutdown()
++{
++    pf_queue.used = 0;
++    paging_prevent_exception_jump = false;
++}
+diff --git a/src/dbp_serialize.cpp b/src/dbp_serialize.cpp
+--- a/src/dbp_serialize.cpp
++++ b/src/dbp_serialize.cpp
+@@ -268,6 +268,7 @@ extern int neo_exception_log; // Neo-DOS: src/cpu/cpu.cpp
+ extern int neo_nested_runs;   // Neo-DOS: src/cpu/callback.cpp
+ bool PAGING_NEODOS_InFault(void); // Neo-DOS: src/cpu/paging.cpp
+ #include "neo_dbp.h" // Neo-DOS
++#include "neo_resume.h"
+ void DBPSerialize_All(DBPArchive& ar, bool dos_running, bool game_running)
+ {
+ 	if (ar.mode == DBPArchive::MODE_LOAD && getenv("NEODOS_STATE_TRACE")) neo_exception_log = 400;
+@@ -278,7 +279,7 @@ void DBPSerialize_All(DBPArchive& ar, bool dos_running, bool game_running)
+ 		// call is open as long as any program runs; neo_nested_runs is
+ 		// counted for the one who looks, and is no reason by itself.)
+ 		(void)neo_nested_runs;
+-		DBP_NeoState()->state_busy = PAGING_NEODOS_InFault() ? 1 : 0;
++		DBP_NeoState()->state_busy = (PAGING_NEODOS_InFault() || !NeoResumeSafe()) ? 1 : 0;
+ 		if (DBP_NeoState()->state_busy) { ar.had_error = DBPArchive::ERR_GAMENOTRUNNING; return; }
+ 	}
+ 	#ifdef DBP_SERIALIZE_PERF_TEST
+diff --git a/src/dosbox.cpp b/src/dosbox.cpp
+--- a/src/dosbox.cpp
++++ b/src/dosbox.cpp
+@@ -142,6 +142,7 @@ void increaseticks();
+ #endif
+ 
+ #include "shell.h"
++#include "neo_resume.h"
+ struct DBP_ShutdownCPU
+ {
+ 	static Bitu Loop(void) { PIC_Ticks++; return 1; }
+@@ -416,7 +417,7 @@ void DOSBOX_RunMachine(void){
+ #ifdef C_DBP_PAGE_FAULT_QUEUE_WIPE
+ 	restartloop:
+ 	static Bit32u looprecursion;
+-	looprecursion++;
++	NeoScopeCount<Bit32u> neo_depth(looprecursion);
+ #endif
+ 
+ 	PAGE_FAULT_TRY
+@@ -424,10 +425,14 @@ void DOSBOX_RunMachine(void){
+ 	do {
+ 		ret=(*loop)();
+ 	} while (!ret);
++	// A forced stop did not complete pending guest callbacks or faults.
++	// Unwind their native callers instead of running their remaining work.
++	if (loop == DBP_ShutdownCPU::Loop && first_shell && first_shell->exit)
++		throw NeoDosShutdown();
+ 	PAGE_FAULT_CATCH
+ 
+ #ifdef C_DBP_PAGE_FAULT_QUEUE_WIPE
+-	if (--looprecursion == 0)
++	if (looprecursion == 1)
+ 	{
+ 		if (DOSBOX_IsWipingPageFaultQueue && !first_shell->exit)
+ 		{
+@@ -1010,3 +1015,11 @@ void DBP_DOSBOX_ForceShutdown(const Bitu)
+ 	DBP_ShutdownCPU::Shutdown();
+ 	first_shell->exit = true;
+ }
++
++void DOSBOX_NEODOS_Shutdown()
++{
++#ifdef C_DBP_PAGE_FAULT_QUEUE_WIPE
++    DBP_FreePageFaultWipe();
++    DOSBOX_IsWipingPageFaultQueue = false;
++#endif
++}
+diff --git a/src/ints/bios.cpp b/src/ints/bios.cpp
+--- a/src/ints/bios.cpp
++++ b/src/ints/bios.cpp
+@@ -18,6 +18,7 @@
+ 
+ 
+ #include "dosbox.h"
++#include "neo_resume.h"
+ #include "mem.h"
+ #include "bios.h"
+ #include "regs.h"
+@@ -879,6 +880,11 @@ static Bitu INT15_Handler(void) {
+ 			}
+ 			Bit32u count=(reg_cx<<16)|reg_dx;
+ 			double timeout=PIC_FullIndex()+((double)count/1000.0)+1.0;
++            NeoResumeFrame neo_frame(0x800, [&](DBPArchive& ar, bool apply) {
++                auto deadline = timeout; ar << deadline;
++                if (!(deadline >= 0 && deadline < 1e15)) ar.had_error = DBPArchive::ERR_LAYOUT;
++                if (apply && !ar.had_error) timeout = deadline;
++            });
+ 			mem_writed(BIOS_WAIT_FLAG_POINTER,RealMake(0,BIOS_WAIT_FLAG_TEMP));
+ 			mem_writed(BIOS_WAIT_FLAG_COUNT,count);
+ 			mem_writeb(BIOS_WAIT_FLAG_ACTIVE,1);
+diff --git a/src/ints/int10_vesa.cpp b/src/ints/int10_vesa.cpp
+--- a/src/ints/int10_vesa.cpp
++++ b/src/ints/int10_vesa.cpp
+@@ -21,6 +21,7 @@
+ #include <stddef.h>
+ 
+ #include "dosbox.h"
++#include "neo_resume.h"
+ #include "callback.h"
+ #include "regs.h"
+ #include "mem.h"
+@@ -298,6 +299,13 @@ Bit8u VESA_GetCPUWindow(Bit8u window,Bit16u & address) {
+ 
+ 
+ Bit8u VESA_SetPalette(PhysPt data,Bitu index,Bitu count,bool wait) {
++    NeoResumeFrame neo_frame(0x700, [&](DBPArchive& ar, bool apply) {
++        auto address = data; auto first = index; auto amount = count;
++        ar << address << first << amount;
++        if (first > 255 || amount > 256 - first) ar.had_error = DBPArchive::ERR_LAYOUT;
++        if (apply && !ar.had_error) { data = address; index = first; count = amount; }
++    });
++
+ //Structure is (vesa 3.0 doc): blue,green,red,alignment
+ 	Bit8u r,g,b;
+ 	if (index>255) return VESA_FAIL;
+@@ -429,6 +437,9 @@ Bit8u VESA_ScanLineLength(Bit8u subcall,Bit16u val, Bit16u & bytes,Bit16u & pixe
+ }
+ 
+ Bit8u VESA_SetDisplayStart(Bit16u x,Bit16u y,bool wait) {
++    // The only work after waiting for retrace is returning VESA_SUCCESS.
++    NeoResumeFrame neo_frame(0x701, [](DBPArchive&, bool) {});
++
+ 	Bitu pixels_per_offset;
+ 	Bitu panning_factor = 1;
+ 
+diff --git a/src/shell/shell.cpp b/src/shell/shell.cpp
+--- a/src/shell/shell.cpp
++++ b/src/shell/shell.cpp
+@@ -24,6 +24,7 @@
+ #include "regs.h"
+ #include "control.h"
+ #include "shell.h"
++#include "neo_resume.h"
+ #include "callback.h"
+ #include "support.h"
+ 
+@@ -846,7 +847,8 @@ void SHELL_Init() {
+ 
+ 
+ 	SHELL_ProgramStart_First_shell(&first_shell);
+-	first_shell->Run();
++	try { first_shell->Run(); }
++	catch (const NeoDosShutdown&) { PAGING_NEODOS_Shutdown(); DOSBOX_NEODOS_Shutdown(); }
+ 	delete first_shell;
+ 	first_shell = 0;//Make clear that it shouldn't be used anymore
+ }

@@ -20,8 +20,8 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-DIRECTORIES = {'src', 'tools', 'LICENSES'}
-FILES = {'build.py', 'Makefile', 'Run.command', 'COPYING', 'README.md',
+DIRECTORIES = {'src', 'tools', 'cmake', 'LICENSES'}
+FILES = {'build.py', 'CMakeLists.txt', 'CMakePresets.json', 'Makefile', 'Run.command', 'COPYING', 'README.md',
          'ARCHITECTURE.md', 'CLAUDE.md', '.gitignore', '.coderabbit.yaml',
          'THIRD_PARTY.md'}
 DOCS = {'docs/BUILDING.md', 'docs/DOS-NETWORK.md', 'docs/MSDOS.md', 'docs/MSDOS-SETUP.md'}

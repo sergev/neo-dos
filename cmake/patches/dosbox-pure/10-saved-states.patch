@@ -1,0 +1,126 @@
+What a saved state needs from the core.
+
+- The shared folder and the network card are part of a state
+  (DBPSerialize_Neo in neo_boot.inc).
+- Whether the machine is inside a page fault that a call of DOS or of the BIOS
+  ran into: the handler of the program then runs on the host stack of that
+  call. The same for a real-mode interrupt or routine the host called and
+  waits for.
+- NEODOS_STATE_SECTIONS=1 prints where each part of a state begins, to find
+  what differs between two states. NEODOS_STATE_TRACE=1 logs the first 400
+  exceptions of the processor after a state was put in.
+
+diff --git a/src/cpu/callback.cpp b/src/cpu/callback.cpp
+--- a/src/cpu/callback.cpp
++++ b/src/cpu/callback.cpp
+@@ -84,6 +84,7 @@ static Bitu stop_handler(void) {
+ 
+ 
+ 
++int neo_nested_runs = 0; // Neo-DOS: calls of the host into the program that have not returned
+ void CALLBACK_RunRealFar(Bit16u seg,Bit16u off) {
+ 	reg_sp-=4;
+ 	real_writew(SegValue(ss),reg_sp+0,RealOff(CALLBACK_RealPointer(call_stop)));
+@@ -92,7 +93,9 @@ void CALLBACK_RunRealFar(Bit16u seg,Bit16u off) {
+ 	Bit16u oldcs=SegValue(cs);
+ 	reg_eip=off;
+ 	SegSet16(cs,seg);
++	neo_nested_runs++;
+ 	DOSBOX_RunMachine();
++	neo_nested_runs--;
+ 	reg_eip=oldeip;
+ 	SegSet16(cs,oldcs);
+ }
+@@ -102,7 +105,9 @@ void CALLBACK_RunRealInt(Bit8u intnum) {
+ 	Bit16u oldcs=SegValue(cs);
+ 	reg_eip=CB_SOFFSET+(CB_MAX*CB_SIZE)+(intnum*6);
+ 	SegSet16(cs,CB_SEG);
++	neo_nested_runs++;
+ 	DOSBOX_RunMachine();
++	neo_nested_runs--;
+ 	reg_eip=oldeip;
+ 	SegSet16(cs,oldcs);
+ }
+diff --git a/src/cpu/cpu.cpp b/src/cpu/cpu.cpp
+--- a/src/cpu/cpu.cpp
++++ b/src/cpu/cpu.cpp
+@@ -549,8 +549,10 @@ void CPU_DebugException(Bit32u triggers,Bitu oldeip) {
+ 	CPU_Interrupt(EXCEPTION_DB,CPU_INT_EXCEPTION,oldeip);
+ }
+ 
++int neo_exception_log = 0; // Neo-DOS: set by DBPSerialize_All after a load
+ void CPU_Exception(Bitu which,Bitu error ) {
+ //	LOG_MSG("Exception %d error %x",which,error);
++	if (neo_exception_log > 0) { neo_exception_log--; fprintf(stderr, "DOSVM exception %u error %x at %04x:%08x cr2 %08x esp %08x\n", (unsigned)which, (unsigned)error, (unsigned)SegValue(cs), (unsigned)reg_eip, (unsigned)paging.cr2, (unsigned)reg_esp); }
+ 	cpu.exception.error=error;
+ 	CPU_Interrupt(which,CPU_INT_EXCEPTION | ((which>=8) ? CPU_INT_HAS_ERROR : 0),reg_eip);
+ }
+diff --git a/src/cpu/paging.cpp b/src/cpu/paging.cpp
+--- a/src/cpu/paging.cpp
++++ b/src/cpu/paging.cpp
+@@ -1797,3 +1797,6 @@ void DBPSerialize_Paging(DBPArchive& ar)
+ 	if (ar.mode == DBPArchive::MODE_ZERO)
+ 		pf_queue.used = 0;
+ }
++
++// Neo-DOS: a state is not taken while a host call waits for the program's page fault handler.
++bool PAGING_NEODOS_InFault(void) { return pf_queue.used != 0; }
+diff --git a/src/dbp_serialize.cpp b/src/dbp_serialize.cpp
+--- a/src/dbp_serialize.cpp
++++ b/src/dbp_serialize.cpp
+@@ -18,6 +18,7 @@
+ 
+ #include <dbp_serialize.h>
+ #include <stdio.h>
++#include <stdlib.h> /* getenv, Neo-DOS */
+ #include <string.h> /* memset, memcpy */
+ #include <stdarg.h> /* va_list */
+ 
+@@ -263,8 +264,23 @@ static Bit64s __rdtsc() { struct timeval tv; gettimeofday(&tv, NULL); return ((B
+ #include <vga.h>
+ #include <paging.h>
+ 
++extern int neo_exception_log; // Neo-DOS: src/cpu/cpu.cpp
++extern int neo_nested_runs;   // Neo-DOS: src/cpu/callback.cpp
++bool PAGING_NEODOS_InFault(void); // Neo-DOS: src/cpu/paging.cpp
++#include "neo_dbp.h" // Neo-DOS
+ void DBPSerialize_All(DBPArchive& ar, bool dos_running, bool game_running)
+ {
++	if (ar.mode == DBPArchive::MODE_LOAD && getenv("NEODOS_STATE_TRACE")) neo_exception_log = 400;
++	// Neo-DOS: no state while a call of the host waits for the program on its own stack.
++	if (ar.mode == DBPArchive::MODE_SAVE || ar.mode == DBPArchive::MODE_SIZE)
++	{
++		// (The shell runs a program through CALLBACK_RunRealInt, so one such
++		// call is open as long as any program runs; neo_nested_runs is
++		// counted for the one who looks, and is no reason by itself.)
++		(void)neo_nested_runs;
++		DBP_NeoState()->state_busy = PAGING_NEODOS_InFault() ? 1 : 0;
++		if (DBP_NeoState()->state_busy) { ar.had_error = DBPArchive::ERR_GAMENOTRUNNING; return; }
++	}
+ 	#ifdef DBP_SERIALIZE_PERF_TEST
+ 	static Bit64s sum_ticks, avg_ticks, sum_count, avg_size;
+ 	Bit64s from = __rdtsc();
+@@ -301,8 +317,9 @@ void DBPSerialize_All(DBPArchive& ar, bool dos_running, bool game_running)
+ 
+ 	// The switch with __LINE__ cases is a fun way to have all the serialize functions in a list that can easily be reordered in code
+ 	// Small things that have an easily varying size should be put at the end to simplify a delta encoded rewind buffer
+-	void (*func)(DBPArchive& ar); //const char* func_name;
+-	#define DBPSERIALIZE_GET_FUNC(FUNC) void FUNC(DBPArchive& ar); func = FUNC; //func_name = #FUNC
++	void (*func)(DBPArchive& ar); const char* func_name = ""; // Neo-DOS
++	static const bool neo_sections = (getenv("NEODOS_STATE_SECTIONS") != NULL);
++	#define DBPSERIALIZE_GET_FUNC(FUNC) void FUNC(DBPArchive& ar); func = FUNC; func_name = #FUNC
+ 	#define DBPSERIALIZE_GET_FVER(FUNC,VER_CHECK) if (!(ar.version VER_CHECK)) continue; DBPSERIALIZE_GET_FUNC(FUNC)
+ 	for (unsigned ln = __LINE__;; ln++)
+ 	{
+@@ -346,9 +363,10 @@ void DBPSerialize_All(DBPArchive& ar, bool dos_running, bool game_running)
+ 			case __LINE__: DBPSERIALIZE_GET_FVER(DBPSerialize_Voodoo,  >=5); break;
+ 			case __LINE__: DBPSERIALIZE_GET_FVER(DBPSerialize_CDPlayer,>=6); break;
+ 			case __LINE__: DBPSERIALIZE_GET_FVER(DBPSerialize_IDE,     >=8); break;
++			case __LINE__: DBPSERIALIZE_GET_FUNC(DBPSerialize_Neo       ); break; // Neo-DOS
+ 			case __LINE__: goto done; /*return;*/ default: continue;
+ 		}
+-		//size_t old_off = ar.GetOffset();
++		if (neo_sections && ar.mode == DBPArchive::MODE_SAVE) fprintf(stderr, "DOSVM state section %s at %u\n", func_name, (unsigned)ar.GetOffset()); // Neo-DOS
+ 		func(ar);
+ 		if (ar.had_error) return;
+ 		size_t off = ar.GetOffset(), offcheck = off;

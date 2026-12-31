@@ -1,0 +1,129 @@
+Recording with the Sound Blaster (neo_adc.inc) instead of the fake silent
+input. A DAC command cancels an ADC transfer, as a DSP reset does.
+
+diff --git a/src/hardware/sblaster.cpp b/src/hardware/sblaster.cpp
+--- a/src/hardware/sblaster.cpp
++++ b/src/hardware/sblaster.cpp
+@@ -85,6 +85,7 @@ enum {
+ };
+ 
+ struct SB_INFO {
++    struct { bool active, paused, autoinit; Bitu left, block, batch; } adc;
+ 	Bitu freq;
+ 	struct {
+ 		bool stereo,sign,autoinit;
+@@ -161,6 +162,7 @@ struct SB_INFO {
+ 
+ 
+ static SB_INFO sb;
++static void DSP_ADC_Stop();
+ 
+ static char const * const copyright_string="COPYRIGHT (C) CREATIVE TECHNOLOGY LTD, 1992.";
+ 
+@@ -733,6 +735,7 @@ static void DSP_DoDMATransfer(DMA_MODES mode,Bitu freq,bool autoinit, bool stere
+ }
+ 
+ static void DSP_PrepareDMA_Old(DMA_MODES mode,bool autoinit,bool sign) {
++    DSP_ADC_Stop();
+ 	sb.dma.sign=sign;
+ 	if (!autoinit)
+ 		sb.dma.singlesize=1+sb.dsp.in.data[0]+(sb.dsp.in.data[1] << 8);
+@@ -741,6 +744,7 @@ static void DSP_PrepareDMA_Old(DMA_MODES mode,bool autoinit,bool sign) {
+ }
+ 
+ static void DSP_PrepareDMA_New(DMA_MODES mode,Bitu length,bool autoinit,bool stereo) {
++    DSP_ADC_Stop();
+ 	Bitu freq=sb.freq;
+ 
+ 	//equal length if data format and dma channel are both 16-bit or 8-bit
+@@ -791,6 +795,7 @@ static void DSP_FinishReset(Bitu /*val*/) {
+ }
+ 
+ static void DSP_Reset(void) {
++	DSP_ADC_Stop();
+ 	LOG(LOG_SB,LOG_ERROR)("DSP:Reset");
+ 	PIC_DeActivateIRQ(sb.hw.irq);
+ 
+@@ -847,16 +852,7 @@ static void DSP_E2_DMA_CallBack(DmaChannel * /*chan*/, DMAEvent event) {
+ 	}
+ }
+ 
+-static void DSP_ADC_CallBack(DmaChannel * /*chan*/, DMAEvent event) {
+-	if (event!=DMA_UNMASKED) return;
+-	Bit8u val=128;
+-	DmaChannel * ch=GetDMAChannel(sb.hw.dma8);
+-	while (sb.dma.left--) {
+-		ch->Write(1,&val);
+-	}
+-	SB_RaiseIRQ(SB_IRQ_8);
+-	ch->Register_Callback(0);
+-}
++#include "neo_adc.inc"
+ 
+ static void DSP_ChangeRate(Bitu freq) {
+ 	if (sb.freq!=freq && sb.dma.mode!=DSP_DMA_NONE) {
+@@ -934,13 +930,13 @@ static void DSP_DoCommand(void) {
+ 			sb.dac.data[sb.dac.used++]=(Bit8s(sb.dsp.in.data[0] ^ 0x80)) << 8;
+ 		}
+ 		break;
+-	case 0x24:	/* Singe Cycle 8-Bit DMA ADC */
+-		//Directly write to left?
+-		sb.dma.left = 1 + sb.dsp.in.data[0] + (sb.dsp.in.data[1] << 8);
+-		sb.dma.sign=false;
+-		LOG(LOG_SB,LOG_ERROR)("DSP:Faked ADC for %d bytes",sb.dma.left);
+-		GetDMAChannel(sb.hw.dma8)->Register_Callback(DSP_ADC_CallBack);
+-		break;
++	case 0x24: /* Single-cycle ADC, count is length minus one. */
++        DSP_ADC_Start(1+sb.dsp.in.data[0]+(sb.dsp.in.data[1]<<8),false);
++        break;
++    case 0x2c: /* Auto-init ADC uses the block size set by 48h. */
++        DSP_SB2_ABOVE;
++        DSP_ADC_Start(sb.dma.autosize ? sb.dma.autosize : 65536,true);
++        break;
+ 	case 0x14:	/* Singe Cycle 8-Bit DMA DAC */
+ 	case 0x15:	/* Wari hack. Waru uses this one instead of 0x14, but some weird stuff going on there anyway */
+ 	case 0x91:	/* Singe Cycle 8-Bit DMA High speed DAC */
+@@ -1012,6 +1008,7 @@ static void DSP_DoCommand(void) {
+ 	case 0xd5:	/* Halt 16-bit DMA */
+ 		DSP_SB16_ONLY;
+ 	case 0xd0:	/* Halt 8-bit DMA */
++        if(sb.adc.active){sb.adc.paused=true;PIC_RemoveEvents(DSP_ADC_Event);break;}
+ //		DSP_ChangeMode(MODE_NONE);
+ 		LOG(LOG_SB, LOG_NORMAL)("Halt DMA Command");
+ //		Games sometimes already program a new dma before stopping, gives noise
+@@ -1036,6 +1033,7 @@ static void DSP_DoCommand(void) {
+ 	case 0xd6:	/* Continue DMA 16-bit */
+ 		DSP_SB16_ONLY;
+ 	case 0xd4:	/* Continue DMA 8-bit*/
++        if(sb.adc.active){sb.adc.paused=false;DSP_ADC_Schedule();break;}
+ 		LOG(LOG_SB, LOG_NORMAL)("Continue DMA command");
+ 		if (sb.mode==MODE_DMA_PAUSE) {
+ 			sb.mode=MODE_DMA_MASKED;
+@@ -1048,6 +1046,7 @@ static void DSP_DoCommand(void) {
+ 		DSP_SB2_ABOVE;
+ 		LOG(LOG_SB, LOG_NORMAL)("Exit Autoinit command");
+ 		sb.dma.autoinit=false;		//Should stop itself
++        sb.adc.autoinit=false;
+ 		break;
+ 	case 0xe0:	/* DSP Identification - SB2.0+ */
+ 		DSP_FlushData();
+@@ -1121,9 +1120,8 @@ static void DSP_DoCommand(void) {
+ 		LOG(LOG_SB,LOG_ERROR)("DSP:Unimplemented auto-init DMA ADPCM command %2X",sb.dsp.cmd);
+ 		break;
+ 	case 0x20:
+-		DSP_AddData(0x7f);   // fake silent input for Creative parrot
++		DSP_AddData(DSP_ADC_Direct());
+ 		break;
+-	case 0x2c:
+ 	case 0x98: case 0x99: /* Documented only for DSP 2.x and 3.x */
+ 	case 0xa0: case 0xa8: /* Documented only for DSP 3.x */
+ 		LOG(LOG_SB,LOG_ERROR)("DSP:Unimplemented input command %2X",sb.dsp.cmd);
+@@ -1788,7 +1786,7 @@ void SBLASTER_Init(Section* sec) {
+ }
+ 
+ #include <dbp_serialize.h>
+-DBP_SERIALIZE_SET_POINTER_LIST(PIC_EventHandler, SBLASTER, DMA_Silent_Event, END_DMA_Event, DSP_FinishReset, DSP_RaiseIRQEvent);
++DBP_SERIALIZE_SET_POINTER_LIST(PIC_EventHandler, SBLASTER, DMA_Silent_Event, END_DMA_Event, DSP_FinishReset, DSP_RaiseIRQEvent, DSP_ADC_Event);
+ DBP_SERIALIZE_SET_POINTER_LIST(DMA_CallBack, SBLASTER, DSP_ADC_CallBack, DSP_DMA_CallBack, DSP_E2_DMA_CallBack);
+ 
+ void DBPSerialize_SBLASTER(DBPArchive& ar_outer)

@@ -1,0 +1,527 @@
+The instructions of the Pentium Pro and Pentium II.
+
+Upstream stops at the Pentium MMX; a program built for the Pentium Pro
+(gcc -march=i686) ended as an illegal opcode.
+
+- CMOVcc Gv,Ev (0F 40 to 0F 4F) in the interpreter and the recompiler. In the
+  interpreter the source operand is read whether or not the condition holds,
+  as the processor does, so a bad address faults either way.
+- FCMOVcc (DA C0 to DA DF, DB C0 to DB DF) and FCOMI, FUCOMI, FCOMIP, FUCOMIP
+  (DB E8 to DB F7, DF E8 to DF F7), which compare into the flags of the
+  processor. The recompiler calls the handlers of the interpreter.
+- The processor types pentium_pro and pentium_ii: what a program asks CPUID
+  for before it uses them. Family 6 with FPU, time stamp counter and CMOV, the
+  Pentium II with MMX as well; memory privilege checks as the Pentium.
+- MMX on. Upstream builds it only where it tested it.
+
+diff --git a/core_options.h b/core_options.h
+--- a/core_options.h
++++ b/core_options.h
+@@ -909,6 +909,8 @@ static retro_core_option_v2_definition option_defs[DBP_Option::_OPTIONS_TOTAL] =
+ 			{ "386_prefetch", "386 (prefetch) - With prefetch queue emulation (only on 'auto' and 'normal' core)" },
+ 			{ "486_slow", "486 (slow) - 486 instruction set with memory privilege checks" },
+ 			{ "pentium_slow", "Pentium (slow) - 586 instruction set with memory privilege checks" },
++			{ "pentium_pro", "Pentium Pro (slow) - 686 instruction set with CMOV" },
++			{ "pentium_ii", "Pentium II (slow) - 686 instruction set with CMOV and MMX" },
+ 			#if C_MMX
+ 			{ "pentium_mmx", "Pentium MMX (slow) - 586 instruction set with MMX extension" },
+ 			#endif
+diff --git a/include/config.h b/include/config.h
+--- a/include/config.h
++++ b/include/config.h
+@@ -43,7 +43,7 @@
+ 
+ // ----- DOSBOX CORE FEATURES: Many of these probably won't work even if you enable them
+ #define C_FPU 1 /* Define to 1 to enable floating point emulation */
+-#define C_MMX 0 /* Define to 1 to enable mmx emulation */
++#define C_MMX 1 /* Define to 1 to enable mmx emulation */
+ #define C_CORE_INLINE 1 /* Define to 1 to use inlined memory functions in cpu core */
+ /* #undef C_DIRECTSERIAL */ /* Define to 1 if you want serial passthrough support (Win32, Posix and OS/2). */
+ /* #undef C_IPX */ /* Define to 1 to enable IPX over Internet networking, requires SDL_net */
+diff --git a/include/cpu.h b/include/cpu.h
+--- a/include/cpu.h
++++ b/include/cpu.h
+@@ -49,6 +49,8 @@
+ #define CPU_ARCHTYPE_486OLDSLOW		0x40
+ #define CPU_ARCHTYPE_486NEWSLOW		0x45
+ #define CPU_ARCHTYPE_PENTIUMSLOW	0x50
++#define CPU_ARCHTYPE_PENTIUM_PRO		0x60 // Neo-DOS
++#define CPU_ARCHTYPE_PENTIUM_II		0x65 // Neo-DOS
+ #if C_MMX
+ #define CPU_ARCHTYPE_PENTIUM_MMX	0x55
+ #endif
+diff --git a/src/cpu/core_dynrec/decoder.h b/src/cpu/core_dynrec/decoder.h
+--- a/src/cpu/core_dynrec/decoder.h
++++ b/src/cpu/core_dynrec/decoder.h
+@@ -196,6 +196,12 @@ restart_prefix:
+ 				case 0x20:dyn_mov_from_crx();break;
+ 				case 0x22:dyn_mov_to_crx();goto finish_block;
+ 
++				// Neo-DOS: conditional moves
++				case 0x40:case 0x41:case 0x42:case 0x43:case 0x44:case 0x45:case 0x46:case 0x47:
++				case 0x48:case 0x49:case 0x4a:case 0x4b:case 0x4c:case 0x4d:case 0x4e:case 0x4f:
++					dyn_cmov((BranchTypes)(dual_code&0xf));
++					break;
++
+ 				// short conditional jumps
+ 				case 0x80:case 0x81:case 0x82:case 0x83:case 0x84:case 0x85:case 0x86:case 0x87:	
+ 				case 0x88:case 0x89:case 0x8a:case 0x8b:case 0x8c:case 0x8d:case 0x8e:case 0x8f:	
+diff --git a/src/cpu/core_dynrec/decoder_opcodes.h b/src/cpu/core_dynrec/decoder_opcodes.h
+--- a/src/cpu/core_dynrec/decoder_opcodes.h
++++ b/src/cpu/core_dynrec/decoder_opcodes.h
+@@ -1135,6 +1135,22 @@ static void dyn_set_byte_on_condition(BranchTypes btype) {
+ }
+ */
+ 
++// Neo-DOS: CMOVcc Gv,Ev
++static void dyn_cmov(BranchTypes btype) {
++	dyn_get_modrm();
++	AcquireFlags(FMASK_TEST);
++	dyn_branchflag_to_reg(btype);
++	const Bit8u* skip=gen_create_branch_on_zero(FC_RETOP,true);
++	if (decode.modrm.mod<3) {
++		dyn_fill_ea(FC_ADDR);
++		dyn_read_word(FC_ADDR,FC_OP1,decode.big_op);
++	} else {
++		MOV_REG_WORD_TO_HOST_REG(FC_OP1,decode.modrm.rm,decode.big_op);
++	}
++	MOV_REG_WORD_FROM_HOST_REG(FC_OP1,decode.modrm.reg,decode.big_op);
++	gen_fill_branch(skip);
++}
++
+ static void dyn_loop(LoopTypes type) {
+ 	dyn_reduce_cycles();
+ 	Bits eip_add=(Bit8s)decode_fetchb();
+diff --git a/src/cpu/core_dynrec/dyn_fpu.h b/src/cpu/core_dynrec/dyn_fpu.h
+--- a/src/cpu/core_dynrec/dyn_fpu.h
++++ b/src/cpu/core_dynrec/dyn_fpu.h
+@@ -333,7 +333,12 @@ static void dyn_fpu_esc1(){
+ }
+ 
+ static void dyn_fpu_esc2(){
+-	dyn_get_modrm();  
++	dyn_get_modrm();
++	if (decode.modrm.mod == 3 && decode.modrm.reg < 4) { // Neo-DOS: FCMOVcc, FCOMI and their kin
++		AcquireFlags(FMASK_TEST);
++		gen_call_function_I((void*)&FPU_ESC2_Normal,decode.modrm.val);
++		return;
++	}
+ //	if (decode.modrm.val >= 0xc0) { 
+ 	if (decode.modrm.mod == 3) {
+ 		switch(decode.modrm.reg){
+@@ -366,7 +371,12 @@ static void dyn_fpu_esc2(){
+ }
+ 
+ static void dyn_fpu_esc3(){
+-	dyn_get_modrm();  
++	dyn_get_modrm();
++	if (decode.modrm.mod == 3 && (decode.modrm.reg < 4 || decode.modrm.reg == 5 || decode.modrm.reg == 6)) { // Neo-DOS: FCMOVcc, FCOMI and their kin
++		AcquireFlags(FMASK_TEST);
++		gen_call_function_I((void*)&FPU_ESC3_Normal,decode.modrm.val);
++		return;
++	}
+ //	if (decode.modrm.val >= 0xc0) { 
+ 	if (decode.modrm.mod == 3) {
+ 		switch (decode.modrm.reg) {
+@@ -608,7 +618,12 @@ static void dyn_fpu_esc6(){
+ }
+ 
+ static void dyn_fpu_esc7(){
+-	dyn_get_modrm();  
++	dyn_get_modrm();
++	if (decode.modrm.mod == 3 && (decode.modrm.reg == 5 || decode.modrm.reg == 6)) { // Neo-DOS: FCMOVcc, FCOMI and their kin
++		AcquireFlags(FMASK_TEST);
++		gen_call_function_I((void*)&FPU_ESC7_Normal,decode.modrm.val);
++		return;
++	}
+ //	if (decode.modrm.val >= 0xc0) { 
+ 	if (decode.modrm.mod == 3) {
+ 		switch (decode.modrm.reg){
+diff --git a/src/cpu/core_normal/prefix_0f.h b/src/cpu/core_normal/prefix_0f.h
+--- a/src/cpu/core_normal/prefix_0f.h
++++ b/src/cpu/core_normal/prefix_0f.h
+@@ -234,6 +234,118 @@
+ 			reg_eax=(Bit32u)(tsc&0xffffffff);
+ 		}
+ 		break;
++	CASE_0F_W(0x40)												/* CMOVO (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_O) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_O) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x41)												/* CMOVNO (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_NO) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_NO) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x42)												/* CMOVB (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_B) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_B) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x43)												/* CMOVNB (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_NB) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_NB) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x44)												/* CMOVZ (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_Z) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_Z) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x45)												/* CMOVNZ (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_NZ) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_NZ) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x46)												/* CMOVBE (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_BE) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_BE) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x47)												/* CMOVNBE (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_NBE) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_NBE) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x48)												/* CMOVS (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_S) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_S) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x49)												/* CMOVNS (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_NS) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_NS) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x4a)												/* CMOVP (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_P) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_P) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x4b)												/* CMOVNP (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_NP) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_NP) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x4c)												/* CMOVL (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_L) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_L) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x4d)												/* CMOVNL (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_NL) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_NL) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x4e)												/* CMOVLE (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_LE) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_LE) *rmrw=neo_value;}
++			break;
++		}
++	CASE_0F_W(0x4f)												/* CMOVNLE (Neo-DOS) */
++		{
++			GetRMrw;
++			if (rm >= 0xc0) {GetEArw;if (TFLG_NLE) *rmrw=*earw;}
++			else {GetEAa;const Bit16u neo_value=LoadMw(eaa);if (TFLG_NLE) *rmrw=neo_value;}
++			break;
++		}
+ 	CASE_0F_W(0x80)												/* JO */
+ 		JumpCond16_w(TFLG_O);break;
+ 	CASE_0F_W(0x81)												/* JNO */
+diff --git a/src/cpu/core_normal/prefix_66_0f.h b/src/cpu/core_normal/prefix_66_0f.h
+--- a/src/cpu/core_normal/prefix_66_0f.h
++++ b/src/cpu/core_normal/prefix_66_0f.h
+@@ -144,6 +144,118 @@
+ 			*rmrd=(Bit32u)limit;
+ 		}
+ 		break;
++	CASE_0F_D(0x40)												/* CMOVO (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_O) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_O) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x41)												/* CMOVNO (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_NO) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_NO) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x42)												/* CMOVB (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_B) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_B) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x43)												/* CMOVNB (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_NB) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_NB) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x44)												/* CMOVZ (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_Z) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_Z) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x45)												/* CMOVNZ (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_NZ) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_NZ) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x46)												/* CMOVBE (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_BE) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_BE) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x47)												/* CMOVNBE (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_NBE) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_NBE) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x48)												/* CMOVS (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_S) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_S) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x49)												/* CMOVNS (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_NS) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_NS) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x4a)												/* CMOVP (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_P) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_P) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x4b)												/* CMOVNP (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_NP) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_NP) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x4c)												/* CMOVL (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_L) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_L) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x4d)												/* CMOVNL (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_NL) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_NL) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x4e)												/* CMOVLE (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_LE) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_LE) *rmrd=neo_value;}
++			break;
++		}
++	CASE_0F_D(0x4f)												/* CMOVNLE (Neo-DOS) */
++		{
++			GetRMrd;
++			if (rm >= 0xc0) {GetEArd;if (TFLG_NLE) *rmrd=*eard;}
++			else {GetEAa;const Bit32u neo_value=LoadMd(eaa);if (TFLG_NLE) *rmrd=neo_value;}
++			break;
++		}
+ 	CASE_0F_D(0x80)												/* JO */
+ 		JumpCond32_d(TFLG_O);break;
+ 	CASE_0F_D(0x81)												/* JNO */
+diff --git a/src/cpu/cpu.cpp b/src/cpu/cpu.cpp
+--- a/src/cpu/cpu.cpp
++++ b/src/cpu/cpu.cpp
+@@ -2146,6 +2146,16 @@ bool CPU_CPUID(void) {
+ 			reg_ebx=0;			/* Not Supported */
+ 			reg_ecx=0;			/* No features */
+ 			reg_edx=0x00000011;	/* FPU+TimeStamp/RDTSC */
++		} else if (CPU_ArchitectureType==CPU_ARCHTYPE_PENTIUM_PRO) { // Neo-DOS
++			reg_eax=0x611;		/* intel pentium pro */
++			reg_ebx=0;			/* Not Supported */
++			reg_ecx=0;			/* No features */
++			reg_edx=0x00008011;	/* FPU+TimeStamp/RDTSC+CMOV */
++		} else if (CPU_ArchitectureType==CPU_ARCHTYPE_PENTIUM_II) { // Neo-DOS
++			reg_eax=0x633;		/* intel pentium ii */
++			reg_ebx=0;			/* Not Supported */
++			reg_ecx=0;			/* No features */
++			reg_edx=0x00808011;	/* FPU+TimeStamp/RDTSC+CMOV+MMX */
+ #if C_MMX
+ 		} else if (CPU_ArchitectureType==CPU_ARCHTYPE_PENTIUM_MMX) {
+ 			reg_eax=0x543;		/* intel pentium mmx (PMMX) */
+@@ -2497,7 +2507,7 @@ public:
+ 			cpu.trx[i]=0;
+ 		}
+ #if !C_MMX
+-		if (CPU_ArchitectureType==CPU_ARCHTYPE_PENTIUMSLOW) {
++		if (CPU_ArchitectureType>=CPU_ARCHTYPE_PENTIUMSLOW) { // Neo-DOS: the Pentium Pro too
+ #else
+ 		if (CPU_ArchitectureType>=CPU_ARCHTYPE_PENTIUMSLOW) {
+ #endif
+@@ -2692,6 +2702,10 @@ public:
+ 			}
+ 		} else if (cputype == "pentium_slow") {
+ 			CPU_ArchitectureType = CPU_ARCHTYPE_PENTIUMSLOW;
++		} else if (cputype == "pentium_pro") { // Neo-DOS
++			CPU_ArchitectureType = CPU_ARCHTYPE_PENTIUM_PRO;
++		} else if (cputype == "pentium_ii") { // Neo-DOS
++			CPU_ArchitectureType = CPU_ARCHTYPE_PENTIUM_II;
+ #if C_MMX
+ 		} else if (cputype == "pentium_mmx") {
+ 			CPU_ArchitectureType = CPU_ARCHTYPE_PENTIUM_MMX;
+diff --git a/src/cpu/paging.cpp b/src/cpu/paging.cpp
+--- a/src/cpu/paging.cpp
++++ b/src/cpu/paging.cpp
+@@ -935,7 +935,7 @@ static INLINE bool InitPage_CheckUseraccess(Bitu u1,Bitu u2) {
+ 		return ((u1)==0) && ((u2)==0);
+ 	case CPU_ARCHTYPE_486OLDSLOW:
+ 	case CPU_ARCHTYPE_486NEWSLOW:
+-	case CPU_ARCHTYPE_PENTIUMSLOW:
++	case CPU_ARCHTYPE_PENTIUMSLOW: case CPU_ARCHTYPE_PENTIUM_PRO: case CPU_ARCHTYPE_PENTIUM_II: // Neo-DOS
+ #if C_MMX
+ 	case CPU_ARCHTYPE_PENTIUM_MMX:
+ #endif
+@@ -1043,7 +1043,7 @@ public:
+ 					case CPU_ARCHTYPE_386SLOW:
+ 					case CPU_ARCHTYPE_486OLDSLOW:
+ 					case CPU_ARCHTYPE_486NEWSLOW:
+-					case CPU_ARCHTYPE_PENTIUMSLOW:
++					case CPU_ARCHTYPE_PENTIUMSLOW: case CPU_ARCHTYPE_PENTIUM_PRO: case CPU_ARCHTYPE_PENTIUM_II: // Neo-DOS
+ #if C_MMX
+ 					case CPU_ARCHTYPE_PENTIUM_MMX:
+ #endif
+@@ -1064,7 +1064,7 @@ public:
+ 					case CPU_ARCHTYPE_386SLOW:
+ 					case CPU_ARCHTYPE_486OLDSLOW:
+ 					case CPU_ARCHTYPE_486NEWSLOW:
+-					case CPU_ARCHTYPE_PENTIUMSLOW:
++					case CPU_ARCHTYPE_PENTIUMSLOW: case CPU_ARCHTYPE_PENTIUM_PRO: case CPU_ARCHTYPE_PENTIUM_II: // Neo-DOS
+ #if C_MMX
+ 					case CPU_ARCHTYPE_PENTIUM_MMX:
+ #endif
+diff --git a/src/dosbox.cpp b/src/dosbox.cpp
+--- a/src/dosbox.cpp
++++ b/src/dosbox.cpp
+@@ -654,9 +654,9 @@ void DOSBOX_Init(void) {
+ 		"appropriate.");
+ 
+ #if !C_MMX
+-	const char* cputype_values[] = { "auto", "386", "386_slow", "486_slow", "pentium_slow", "386_prefetch", 0};
++	const char* cputype_values[] = { "auto", "386", "386_slow", "486_slow", "pentium_slow", "pentium_pro", "pentium_ii", "386_prefetch", 0};
+ #else
+-	const char* cputype_values[] = { "auto", "386", "386_slow", "486_slow", "pentium_slow", "pentium_mmx", "386_prefetch", 0};
++	const char* cputype_values[] = { "auto", "386", "386_slow", "486_slow", "pentium_slow", "pentium_pro", "pentium_ii", "pentium_mmx", "386_prefetch", 0};
+ #endif
+ 	Pstring = secprop->Add_string("cputype",Property::Changeable::Always,"auto");
+ 	Pstring->Set_values(cputype_values);
+diff --git a/src/fpu/fpu.cpp b/src/fpu/fpu.cpp
+--- a/src/fpu/fpu.cpp
++++ b/src/fpu/fpu.cpp
+@@ -46,6 +46,22 @@ Bit16u FPU_GetTag(void){
+ #include "fpu_instructions_x86.h"
+ #else
+ #include "fpu_instructions.h"
++// Neo-DOS: the comparisons of the Pentium Pro set ZF, PF and CF as FCOM sets
++// C3, C2 and C0, clear OF, SF and AF, and leave the status word alone.
++#include "../cpu/lazyflags.h"
++static void FPU_NEODOS_FCOMI(Bitu st, Bitu other, bool unordered) {
++	const Bit16u saved = fpu.sw;
++	if (unordered) FPU_FUCOM(st, other); else FPU_FCOM(st, other);
++	const Bit16u compared = fpu.sw;
++	fpu.sw = saved;
++	FillFlags();
++	SETFLAGBIT(ZF, compared & 0x4000);
++	SETFLAGBIT(PF, compared & 0x0400);
++	SETFLAGBIT(CF, compared & 0x0100);
++	SETFLAGBIT(OF, false);
++	SETFLAGBIT(SF, false);
++	SETFLAGBIT(AF, false);
++}
+ #endif
+ 
+ /* WATCHIT : ALWAYS UPDATE REGISTERS BEFORE AND AFTER USING THEM 
+@@ -315,6 +331,10 @@ void FPU_ESC2_Normal(Bitu rm) {
+ 	Bitu group=(rm >> 3) & 7;
+ 	Bitu sub=(rm & 7);
+ 	switch(group){
++	case 0x00: if (TFLG_B) FPU_FST(STV(sub),TOP); break;	/* FCMOVB (Neo-DOS) */
++	case 0x01: if (TFLG_Z) FPU_FST(STV(sub),TOP); break;	/* FCMOVE */
++	case 0x02: if (TFLG_BE) FPU_FST(STV(sub),TOP); break;	/* FCMOVBE */
++	case 0x03: if (TFLG_P) FPU_FST(STV(sub),TOP); break;	/* FCMOVU */
+ 	case 0x05:
+ 		switch(sub){
+ 		case 0x01:		/* FUCOMPP */
+@@ -370,6 +390,12 @@ void FPU_ESC3_Normal(Bitu rm) {
+ 	Bitu group=(rm >> 3) & 7;
+ 	Bitu sub=(rm & 7);
+ 	switch (group) {
++	case 0x00: if (TFLG_NB) FPU_FST(STV(sub),TOP); break;	/* FCMOVNB (Neo-DOS) */
++	case 0x01: if (TFLG_NZ) FPU_FST(STV(sub),TOP); break;	/* FCMOVNE */
++	case 0x02: if (TFLG_NBE) FPU_FST(STV(sub),TOP); break;	/* FCMOVNBE */
++	case 0x03: if (TFLG_NP) FPU_FST(STV(sub),TOP); break;	/* FCMOVNU */
++	case 0x05: FPU_NEODOS_FCOMI(TOP,STV(sub),true); break;	/* FUCOMI */
++	case 0x06: FPU_NEODOS_FCOMI(TOP,STV(sub),false); break;	/* FCOMI */
+ 	case 0x04:
+ 		switch (sub) {
+ 		case 0x00:				//FNENI
+@@ -609,6 +635,8 @@ void FPU_ESC7_Normal(Bitu rm) {
+ 		FPU_FST(TOP,STV(sub));
+ 		FPU_FPOP();
+ 		break;
++	case 0x05: FPU_NEODOS_FCOMI(TOP,STV(sub),true); FPU_FPOP(); break;	/* FUCOMIP (Neo-DOS) */
++	case 0x06: FPU_NEODOS_FCOMI(TOP,STV(sub),false); FPU_FPOP(); break;	/* FCOMIP */
+ 	case 0x04:
+ 		switch(sub){
+ 			case 0x00:     /* FNSTSW AX*/

@@ -1,0 +1,36 @@
+A 16550 whose line is the host's (neo_serial.inc), for every port the host is
+attached to, whatever the own setting of the core for it says, and a notice to
+it on every register write: that is when the machine takes the port.
+
+diff --git a/src/hardware/serialport/serialport.cpp b/src/hardware/serialport/serialport.cpp
+--- a/src/hardware/serialport/serialport.cpp
++++ b/src/hardware/serialport/serialport.cpp
+@@ -33,6 +33,7 @@
+ #include "serialdummy.h"
+ #include "softmodem.h"
+ #include "nullmodem.h"
++#include "neo_serial.inc" // Neo-DOS
+ 
+ #include "cpu.h"
+ 
+@@ -162,6 +163,7 @@ static void SERIAL_Write (Bitu port, Bitu val, Bitu) {
+ 		default: return;
+ 	}
+ 	if(serialports[i]==0) return;
++	DBP_NeoSerialTouched(i); // Neo-DOS
+ 	
+ #if SERIAL_DEBUG
+ 		const char* const dbgtext[]={"THR","IER","FCR",
+@@ -1246,7 +1248,11 @@ public:
+ 			CommandLine cmd(0,p->GetSection()->Get_string("parameters"));
+ 			
+ 			// detect the type
+-			if (type=="dummy") {
++			NeoDbpState* neo = DBP_NeoState(); // Neo-DOS
++			if (neo->serial_attached && neo->serial_attached(neo->serial_owner, (unsigned)i)) {
++				serialports[i] = new CSerialNeo (i, &cmd);
++			}
++			else if (type=="dummy") {
+ 				serialports[i] = new CSerialDummy (i, &cmd);
+ 			}
+ #ifdef DIRECTSERIAL_AVAILIBLE

@@ -1,0 +1,40 @@
+The names a DOS program reads (MSD, the setup of a game).
+
+The words "IBM COMPATIBLE" of the system BIOS stay; programs look for them. So
+does the OEM string of VBE function 4F00h: it names the chip the core is (S3
+Trio64), and programs choose their driver by it.
+
+diff --git a/src/ints/bios.cpp b/src/ints/bios.cpp
+--- a/src/ints/bios.cpp
++++ b/src/ints/bios.cpp
+@@ -1345,12 +1345,12 @@ public:
+ 
+ 		// System BIOS identification
+ 		const char* const b_type =
+-			"IBM COMPATIBLE 486 BIOS COPYRIGHT The DOSBox Team.";
++			"IBM COMPATIBLE 486 BIOS COPYRIGHT Neo-DOS." /* Neo-DOS */;
+ 		for(Bitu i = 0; i < strlen(b_type); i++) phys_writeb(0xfe00e + i,b_type[i]);
+ 		
+ 		// System BIOS version
+ 		const char* const b_vers =
+-			"DOSBox FakeBIOS v1.0";
++			"Neo-DOS BIOS v1.0" /* Neo-DOS */;
+ 		for(Bitu i = 0; i < strlen(b_vers); i++) phys_writeb(0xfe061+i,b_vers[i]);
+ 
+ 		// write system BIOS date
+diff --git a/src/ints/int10_vesa.cpp b/src/ints/int10_vesa.cpp
+--- a/src/ints/int10_vesa.cpp
++++ b/src/ints/int10_vesa.cpp
+@@ -43,9 +43,9 @@ static struct {
+ } callback;
+ 
+ static char string_oem[]="S3 Incorporated. Trio64";
+-static char string_vendorname[]="DOSBox Development Team";
+-static char string_productname[]="DOSBox - The DOS Emulator";
+-static char string_productrev[]="DOSBox " VERSION;
++static char string_vendorname[]="Neo-DOS" /* Neo-DOS */;
++static char string_productname[]="Neo-DOS Display Adapter" /* Neo-DOS */;
++static char string_productrev[]="Neo-DOS 1.0" /* Neo-DOS */;
+ 
+ #ifdef _MSC_VER
+ #pragma pack (1)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // What the host and the DOSBox Pure core say to each other beside the libretro
-// API. tools/build_dosbox_pure.py copies this file into the patched clone of
+// API. cmake/DosboxPure.cmake copies this file into the patched clone of
 // the core as neo_dbp.h; tools/host_dos_vm.cpp includes it from here. It is
 // plain C++ without a DOSBox or libretro type, so both sides can include it.
 // Memory size, machine type and cycles go through the core options.

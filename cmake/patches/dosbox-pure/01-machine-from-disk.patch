@@ -1,0 +1,232 @@
+The hooks of Neo-DOS in the libretro core.
+
+- The interface of the host (neo_dbp.h) and the state shared with it.
+- The disks instead of the content path, and BOOT as the only line of the
+  autoexec (neo_boot.inc). No DOSBox banner: the first thing on the screen is
+  what the boot sector shows.
+- DL names the drive a boot sector was loaded from, 80h for the first hard
+  disk, as every BIOS does. The boot record GDISK writes reads the rest of the
+  disk by it; upstream gives zero, the floppy, for any drive.
+- A look of the host between two frames: paste, the text screen, changed
+  disks. The machine runs in its own thread from one TCM_NEXT_FRAME to the
+  next TCM_FINISH_FRAME, so the hook belongs between them. At the top of
+  retro_run it looked at the BIOS keyboard buffer through the TLB while the
+  machine rebuilt it, and a program that maps EMS pages all the time crashed
+  after some minutes. NEODOS_FRAME_HOOKS repeats it for
+  tools/test_dos_frame_hook.py.
+- The end: when the machine has stopped the core reports it to the host
+  instead of opening its own menu or asking the frontend to shut down.
+- A second machine in the same process. RetroArch unloads the library between
+  two games, so upstream never looks at the capacity of the freed picture
+  buffers again. Here the next retro_init must see an empty buffer.
+- Saved states: what the archive said goes to the shared state, so the host
+  can tell the person why a state was refused.
+
+diff --git a/dosbox_pure_libretro.cpp b/dosbox_pure_libretro.cpp
+--- a/dosbox_pure_libretro.cpp
++++ b/dosbox_pure_libretro.cpp
+@@ -54,6 +54,12 @@
+ #define DBP_DEFAULT_SAMPLERATE_STRING "48000"
+ #endif
+ #include "core_options.h"
++#include "include/dos_inc.h"
++#include "neo_dbp.h"
++// Neo-DOS: the state the host shares with the core.
++static NeoDbpState DBP_Neo;
++NeoDbpState* DBP_NeoState() { return &DBP_Neo; }
++bool DBP_NeoActive() { return DBP_Neo.active; }
+ static retro_system_av_info av_info;
+ 
+ // DOSBOX STATE
+@@ -1923,6 +1929,7 @@ void GFX_Events()
+ void GFX_SetTitle(Bit32s cycles, int frameskip, bool paused)
+ {
+ 	extern const char* RunningProgram;
++	safe_strncpy(DBP_Neo.running_program, RunningProgram, sizeof(DBP_Neo.running_program)); // Neo-DOS: whether BOOT runs yet
+ 	bool was_game_running = dbp_game_running;
+ 	dbp_had_game_running |= (dbp_game_running = (strcmp(RunningProgram, "DOSBOX") && strcmp(RunningProgram, "PUREMENU")));
+ 	log_cb(RETRO_LOG_INFO, "[DOSBOX STATUS] Program: %s - Cycles: %d - Frameskip: %d - Paused: %d\n", RunningProgram, cycles, frameskip, paused);
+@@ -2517,6 +2524,29 @@ static bool check_variables()
+ 	return visibility_changed;
+ }
+ 
++// Neo-DOS: between two frames, while the machine's thread stands. Paste types
++// the queued text (neo_paste.inc). The screen feeds Mark/Copy.
++#include "neo_paste.inc"
++static void DBP_NeoScreenHook()
++{
++	// While a 3dfx Voodoo has the monitor, the text mode of the VGA behind
++	// it is not what the screen shows.
++	extern bool voodoo_is_active();
++	if (voodoo_is_active() || !DBP_NeoTextScreen(&DBP_Neo.text_columns, &DBP_Neo.text_rows, DBP_Neo.text_cells, sizeof(DBP_Neo.text_cells) / 2))
++		DBP_Neo.text_columns = DBP_Neo.text_rows = 0;
++}
++void DBP_NeoFrameHook()
++{
++	if (!DBP_Neo.active) return;
++	DBP_NeoPasteFrame();
++	DBP_NeoScreenHook();
++}
++
++// The host already knows the medium. Only during these constructors,
++// bypass DOSBox Pure's search for images on guest drives.
++int DBP_NeoCdromType = 0;
++// Neo-DOS: a machine that starts from a disk image (neo_boot.inc).
++#include "neo_boot.inc"
+ static void init_dosbox_load_dosboxconf(const std::string& cfg, Section*& ref_autoexec, bool force_puremenu, bool& skip_c_mount)
+ {
+ 	std::string line; Section* section = NULL; std::string::size_type loc;
+@@ -2645,7 +2675,7 @@ static void init_dosbox_parse_drives()
+ 
+ 	// Iterate all mounted drives (but limit to 500 directory visits for localDrive because it has a hard limit of MAX_OPENDIRS)
+ 	for (int i = 0; i != ('Z'-'A'); i++)
+-		if (Drives[i])
++		if (Drives[i] && !(DBP_Neo.active && MSCDEX_HasDrive(char('A' + i)))) // Neo-DOS: do not scan inserted discs
+ 			DriveFileIterator(Drives[i], Local::FileIter, i, (dynamic_cast<localDrive*>(Drives[i]) ? (Bit32u)500 : (Bit32u)-1));
+ 
+ 	for (size_t i = 0; i != dbp_images.size(); i++)
+@@ -2722,6 +2752,19 @@ static void init_dosbox(bool forcemenu = false, bool reinit = false, const std::
+ 	if (dbconf) init_dosbox_load_dosboxconf(*dbconf, autoexec, force_puremenu, dbp_skip_c_mount);
+ 	DBP_Run::PreInit(newcontent && !reinit);
+ 	check_variables();
++	if (DBP_Neo.active)
++	{
++		// Neo-DOS: BOOT takes XMS and EMS away again before the boot sector runs.
++		if (Section* dos = control->GetSection("dos"))
++		{
++			dos->HandleInputline("xms=true");
++			dos->HandleInputline("ems=true");
++			dos->HandleInputline("umb=false");
++		}
++		// The processor upstream gives an operating system it boots.
++		if (DBP_NeoBoots())
++			if (Section* cpu = control->GetSection("cpu")) cpu->HandleInputline("cputype=pentium_mmx");
++	}
+ 	dbp_boot_time = time_cb();
+ 	control->Init();
+ 	PROGRAMS_MakeFile("PUREMENU.COM", DBP_PureMenuProgram);
+@@ -2729,7 +2772,11 @@ static void init_dosbox(bool forcemenu = false, bool reinit = false, const std::
+ 	PROGRAMS_MakeFile("REMOUNT.COM", DBP_PureRemountProgram);
+ 	PROGRAMS_MakeFile("XCOPY.COM", DBP_PureXCopyProgram);
+ 
+-	if (!dbp_skip_c_mount)
++	if (!dbp_skip_c_mount && DBP_Neo.active)
++	{
++		DBP_NeoBootMount();
++	}
++	else if (!dbp_skip_c_mount)
+ 	{
+ 		dbp_legacy_save = false;
+ 		std::string save_file = DBP_GetSaveFile(SFT_GAMESAVE); // this can set dbp_legacy_save to true, needed by DBP_Mount
+@@ -2831,7 +2878,13 @@ static void init_dosbox(bool forcemenu = false, bool reinit = false, const std::
+ 	{
+ 		bool auto_mount = true;
+ 		autoexec->ExecuteDestroy();
+-		if (!force_puremenu && dbp_menu_time != (signed char)-1 && path_extlen == 3 && (!strncasecmp(path_ext, "EXE", 3) || !strncasecmp(path_ext, "COM", 3) || !strncasecmp(path_ext, "BAT", 3)) && !Drives['C'-'A']->FileExists("AUTOBOOT.DBP"))
++		if (DBP_Neo.active)
++		{
++			std::string& data = static_cast<Section_line*>(autoexec)->data;
++			data += "@echo off\n";
++			DBP_NeoBootLine(data);
++		}
++		else if (!force_puremenu && dbp_menu_time != (signed char)-1 && path_extlen == 3 && (!strncasecmp(path_ext, "EXE", 3) || !strncasecmp(path_ext, "COM", 3) || !strncasecmp(path_ext, "BAT", 3)) && !Drives['C'-'A']->FileExists("AUTOBOOT.DBP"))
+ 		{
+ 			((((((static_cast<Section_line*>(autoexec)->data += "echo off") += '\n') += ((path_ext[0]|0x20) == 'b' ? "call " : "")) += path_file) += '\n') += "Z:PUREMENU") += " -FINISH\n";
+ 		}
+@@ -3338,7 +3391,8 @@ void retro_get_system_av_info(struct retro_system_av_info *info) // #5
+ {
+ 	DBP_ASSERT(dbp_state != DBPSTATE_BOOT);
+ 	DBP_ThreadControl(TCM_FINISH_FRAME);
+-	if (dbp_biosreboot || dbp_state == DBPSTATE_EXITED)
++	if ((dbp_biosreboot && !(DBP_NeoBoots() && dbp_biospoweroff)) || // Neo-DOS: a power off is no restart
++		(!dbp_biosreboot && dbp_state == DBPSTATE_EXITED))
+ 	{
+ 		// A reboot can happen during the first frame if puremenu wants to change DOSBox machine config or if autoexec via dosbox.conf ran 'exit'
+ 		DBP_ASSERT(dbp_state == DBPSTATE_EXITED && (dbp_biosreboot || dbp_crash_message.size() || (control && !dbp_game_running)));
+@@ -3541,6 +3595,26 @@ void retro_run(void)
+ 		{
+ 			handle_state_exited:
+ 			DBP_Buffer& buf = dbp_buffers[buffer_active];
++			if (DBP_NeoBoots() && dbp_crash_message.empty() && dbp_biosreboot && !dbp_biospoweroff)
++			{
++				DBP_ForceReset(); // Neo-DOS: the guest restarts the machine
++				return;
++			}
++			if (DBP_Neo.active)
++			{
++				// Neo-DOS: the machine has stopped. Report it and keep showing
++				// the last picture; the host decides what happens to the window.
++				if (dbp_state == DBPSTATE_EXITED) DBP_NeoScreenHook(); // what the last frame left on the screen
++				if (!dbp_crash_message.empty())
++				{
++					DBP_Neo.crashed = true;
++					safe_strncpy(DBP_Neo.crash_message, dbp_crash_message.c_str(), sizeof(DBP_Neo.crash_message));
++					DBP_Shutdown();
++				}
++				DBP_Neo.finished = true;
++				if (buf.video) video_cb(buf.video, buf.width, buf.height, buf.width * 4);
++				return;
++			}
+ 			if (!dbp_crash_message.empty()) // unexpected shutdown
+ 				DBP_Shutdown();
+ 			else if (dbp_state == DBPSTATE_REBOOT || dbp_biosreboot)
+@@ -3661,6 +3735,10 @@ void retro_run(void)
+ 
+ 	if (dbp_opengl_draw && voodoo_ogl_mainthread()) { view_width *= voodoo_ogl_scale; view_height *= voodoo_ogl_scale; }
+ 
++	static const int neo_hooks = getenv("NEODOS_FRAME_HOOKS") ? atoi(getenv("NEODOS_FRAME_HOOKS")) : 1;
++	DBP_NeoChangeDisks();
++	for (int i = 0; i < neo_hooks; i++) DBP_NeoFrameHook(); // Neo-DOS: paste keys, the text screen
++
+ 	DBP_ThreadControl(skip_emulate ? TCM_RESUME_FRAME : TCM_NEXT_FRAME);
+ 
+ 	#ifndef DBP_STANDALONE
+@@ -3750,6 +3828,7 @@ static bool retro_serialize_all(DBPArchive& ar, bool unlock_thread)
+ 	DBPSerialize_All(ar, (dbp_state == DBPSTATE_RUNNING || dbp_state == DBPSTATE_FIRST_FRAME), dbp_game_running);
+ 	//log_cb(RETRO_LOG_WARN, "[SERIALIZE] [%d] [%s] %u\n", ((dbp_state == DBPSTATE_RUNNING || dbp_state == DBPSTATE_FIRST_FRAME) && dbp_game_running), (ar.mode == DBPArchive::MODE_LOAD ? "LOAD" : ar.mode == DBPArchive::MODE_SAVE ? "SAVE" : ar.mode == DBPArchive::MODE_SIZE ? "SIZE" : ar.mode == DBPArchive::MODE_MAXSIZE ? "MAXX" : ar.mode == DBPArchive::MODE_ZERO ? "ZERO" : "???????"), (Bit32u)ar.GetOffset());
+ 	if (dbp_game_running && ar.mode == DBPArchive::MODE_LOAD) dbp_lastmenuticks = DBP_GetTicks(); // force show menu on immediate emulation crash
++	if (ar.mode == DBPArchive::MODE_LOAD || ar.mode == DBPArchive::MODE_SAVE) { DBP_Neo.state_error = ar.had_error; DBP_Neo.state_error_info = ar.error_info; DBP_Neo.state_warnings = ar.warnings; } // Neo-DOS
+ 	if (pauseThread && unlock_thread) DBP_ThreadControl(TCM_RESUME_FRAME);
+ 
+ 	if (ar.had_error && (ar.mode == DBPArchive::MODE_LOAD || ar.mode == DBPArchive::MODE_SAVE))
+@@ -3832,7 +3911,7 @@ bool retro_unserialize(const void *data, size_t size)
+ 
+ void retro_deinit(void)
+ {
+-	for (DBP_Buffer& buf : dbp_buffers) { if (buf.video) { free(buf.video); buf.video = NULL; } }
++	for (DBP_Buffer& buf : dbp_buffers) { if (buf.video) { free(buf.video); buf.video = NULL; } buf.cap = buf.width = buf.height = 0; } // Neo-DOS: the capacity too
+ }
+ 
+ // Unused features
+diff --git a/src/dos/dos_programs.cpp b/src/dos/dos_programs.cpp
+--- a/src/dos/dos_programs.cpp
++++ b/src/dos/dos_programs.cpp
+@@ -1121,7 +1121,7 @@ public:
+ 			reg_ecx = 1;
+ 			reg_ebp = 0;
+ 			reg_eax = 0;
+-			reg_edx = 0; //Head 0 drive 0
++			reg_edx = (drive >= 'C' ? 0x80 + (drive - 'C') : drive - 'A'); // Neo-DOS: the drive, head 0
+ 			reg_ebx= 0x7c00; //Real code probably uses bx to load the image
+ #ifndef C_DBP_ENABLE_DISKSWAP
+ 			if (usefile_1 && imageDiskList[drive-65]!=usefile_1) delete usefile_1; // was already mounted
+diff --git a/src/shell/shell.cpp b/src/shell/shell.cpp
+--- a/src/shell/shell.cpp
++++ b/src/shell/shell.cpp
+@@ -333,6 +333,8 @@ void DOS_Shell::Run(void) {
+ 	}
+ 	/* Start a normal shell and check for a first command init */
+ 	if (cmd->FindString("/INIT",line,true)) {
++		extern bool DBP_NeoActive();
++		if (!DBP_NeoActive()) { // Neo-DOS: no banner
+ 		WriteOut(MSG_Get("SHELL_STARTUP_BEGIN"),VERSION);
+ #if C_DEBUG
+ 		WriteOut(MSG_Get("SHELL_STARTUP_DEBUG"));
+@@ -340,6 +342,7 @@ void DOS_Shell::Run(void) {
+ 		if (machine == MCH_CGA) WriteOut(MSG_Get("SHELL_STARTUP_CGA"));
+ 		if (machine == MCH_HERC) WriteOut(MSG_Get("SHELL_STARTUP_HERC"));
+ 		WriteOut(MSG_Get("SHELL_STARTUP_END"));
++		}
+ 
+ 		strcpy(input_line,line.c_str());
+ 		line.erase();

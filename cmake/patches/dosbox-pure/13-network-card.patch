@@ -1,0 +1,112 @@
+The NE2000 of a machine started from a disk is wired to the host
+(NeoDbpState::packet_send and packet_receive), not to the network play of a
+libretro frontend, and the router of the host answers DHCP. Frames wait at the
+host until the card has room for them.
+
+diff --git a/src/dbp_network.cpp b/src/dbp_network.cpp
+--- a/src/dbp_network.cpp
++++ b/src/dbp_network.cpp
+@@ -35,6 +35,7 @@
+ #include "dbp_network.h"
+ #include "dbp_threads.h"
+ #include <stdarg.h> /* va_list */
++#include "dbp_serialize.h" // Neo-DOS
+ #include <stdlib.h> /* realloc, free */ 
+ 
+ struct DBP_Net
+@@ -1447,6 +1448,9 @@ bool CLibretroDualModem::NM_DoReceive()
+ #define BX_PANIC(...) {}
+ #endif
+ 
++#include "neo_dbp.h" // Neo-DOS
++static bool DBP_NeoCard() { const NeoDbpState* n = DBP_NeoState(); return n->active && n->network_card && n->packet_send && n->packet_receive; }
++
+ struct EthernetHeader { Bit8u dest_mac[6], src_mac[6], type_and_length[2]; };
+ 
+ struct NE2K
+@@ -1621,7 +1625,7 @@ struct NE2K
+ 	{
+ 		if (dbp_net_addr.mac[0] != DBP_Net::FIRST_MAC_OCTET) DBP_Net_InitMac(); // force init, though might change later (which would probably confuse an OS)
+ 
+-		memcpy(s.physaddr, dbp_net_addr.mac, 6);
++		memcpy(s.physaddr, (DBP_NeoCard() ? DBP_NeoState()->packet_mac : dbp_net_addr.mac), 6); // Neo-DOS
+ 
+ 		// Initialise the mac address area by doubling the physical address
+ 		for (Bitu i = 0; i < 12; i++)
+@@ -1763,7 +1767,14 @@ struct NE2K
+ 			#endif
+ 
+ 			// Send the packet to the system driver
+-			if (dbp_net_connected) {
++			if (DBP_NeoCard()) // Neo-DOS
++			{
++				// The program names page and length: only what lies in the memory of the card.
++				const Bit32u from = s.tx_page_start * 256u;
++				if (from >= BX_NE2K_MEMSTART && from + s.tx_bytes <= BX_NE2K_MEMEND)
++					DBP_NeoState()->packet_send(DBP_NeoState()->packet_owner, &s.mem[from - BX_NE2K_MEMSTART], s.tx_bytes);
++			}
++			else if (dbp_net_connected) {
+ 				BX_INFO("Packet sent: size: %d", s.tx_bytes);
+ 				dbp_net->OutgoingMtx.Lock();
+ 				dbp_net->OutgoingPackets.resize(dbp_net->OutgoingPackets.size() + 3 + s.tx_bytes);
+@@ -1803,7 +1814,7 @@ struct NE2K
+ 					dhcp_clientmac[6], dhcp_clientmacpadding[10], dhcp_srvname[64], dhcp_bootfile[128], dhcp_cookie[4], dhcp_opt1[3];
+ 			};
+ 			const DHCPPacket& inp = *(const DHCPPacket*)&s.mem[s.tx_page_start*256 - BX_NE2K_MEMSTART];
+-			if (s.tx_bytes >= sizeof(DHCPPacket)
++			if (!DBP_NeoCard() && s.tx_bytes >= sizeof(DHCPPacket) // Neo-DOS
+ 				&& inp.dhcp_cookie[0] == 0x63 && inp.dhcp_cookie[1] == 0x82 && inp.dhcp_cookie[2] == 0x53 && inp.dhcp_cookie[3] == 0x63 && inp.dhcp_bootmsgtype == 1
+ 				&& inp.eth_dest_mac[0] == 0xFF && inp.eth_type_and_length[0] == 0x8 && inp.ip_protocol == 17 && inp.udp_srcport[1] == 68 && inp.udp_destport[1] == 67
+ 				&& s.DCR.loop != 0 && s.TCR.loop_cntl == 0) // don't receive in loopback modes
+@@ -2709,8 +2720,36 @@ struct NE2K
+ 		self->tx_timer();
+ 	}
+ 
++	// Neo-DOS: whether the ring has room for a frame of the full length.
++	bool neo_room() const
++	{
++		if (s.CR.stop || !s.CR.start || s.page_stop <= s.page_start || !s.DCR.loop || s.TCR.loop_cntl) return false;
++		return (s.curr_page < s.bound_ptr ? s.bound_ptr - s.curr_page : (s.page_stop - s.page_start) - (s.curr_page - s.bound_ptr)) > 7;
++	}
++	static void neo_tick()
++	{
++		Bit8u frame[1600];
++		NeoDbpState* n = DBP_NeoState();
++		for (int i = 0; i != 8 && self->neo_room(); i++)
++		{
++			const unsigned length = n->packet_receive(n->packet_owner, frame, sizeof(frame));
++			if (!length) return;
++			self->rx_frame(frame, length);
++		}
++	}
++	// The card in a saved state. The end of a sending frame is an event of
++	// the machine, which upstream leaves out of its states.
++	void neo_serialize(DBPArchive& ar)
++	{
++		ar.SerializeBytes(&s, sizeof(s));
++		if (ar.mode != DBPArchive::MODE_LOAD) return;
++		PIC_RemoveEvents(dosbox_tx_event);
++		if (s.tx_timer_active) PIC_AddEvent(dosbox_tx_event, 0.1f, 0);
++	}
++
+ 	static void dosbox_tick_handler(void)
+ 	{
++		if (DBP_NeoCard()) { neo_tick(); return; } // Neo-DOS
+ 		if (!dbp_net_connected || !dbp_net->IncomingNe2k.size()) return;
+ 
+ 		dbp_net->IncomingMtx.Lock();
+@@ -2745,6 +2784,14 @@ struct NE2K
+ 	}
+ };
+ NE2K* NE2K::self;
++void DBP_NeoCardSerialize(DBPArchive& ar) // Neo-DOS
++{
++	const Bit8u here = (NE2K::self ? 1 : 0);
++	Bit8u there = here;
++	ar << there;
++	if (there != here) { ar.had_error = DBPArchive::ERR_LAYOUT; return; }
++	if (there) NE2K::self->neo_serialize(ar);
++}
+ 
+ void NET_SetupEthernet()
+ {
