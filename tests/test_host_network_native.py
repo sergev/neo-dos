@@ -6,7 +6,7 @@ against servers of this host, TCP with lost segments), and
 tools/host_modem.h, the modem on its COM port (AT commands, dialing a
 server of this host, +++, hanging up). Under ASan/UBSan.
 
-    python3 tools/test_host_network_native.py
+    python3 tests/test_host_network_native.py
 """
 from pathlib import Path
 import os

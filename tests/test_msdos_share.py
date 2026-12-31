@@ -10,7 +10,7 @@ the folder afterwards.
 Also: the program in the repository is what its source makes; the prompt
 leaves the processor of the host alone; no folder, no drive.
 
-    python3 tools/test_msdos_share.py
+    python3 tests/test_msdos_share.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import os
@@ -25,7 +25,7 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'tests'))
 from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
 

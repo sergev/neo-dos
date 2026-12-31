@@ -11,7 +11,7 @@ an address by DHCP, a large file from a server of this host byte for byte,
 again after a state saved with the driver loaded went into a new process, and
 after one saved in the middle of a download, whose connection is gone.
 
-    NEODOS_NET=.../NET python3 tools/test_msdos_network.py
+    NEODOS_NET=.../NET python3 tests/test_msdos_network.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import http.server
@@ -27,7 +27,7 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'tests'))
 from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
 
@@ -65,7 +65,7 @@ def serve(server):
 
 
 def nasm(name):
-    return subprocess.run(['nasm', '-f', 'bin', str(ROOT / 'tools' / name), '-o', '/dev/stdout'], check=True, capture_output=True).stdout
+    return subprocess.run(['nasm', '-f', 'bin', str(ROOT / 'tests/guest' / name), '-o', '/dev/stdout'], check=True, capture_output=True).stdout
 
 
 def main():
@@ -84,7 +84,7 @@ def main():
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor() as pool:
         folder = Path(folder)
         image = folder / 'arp.img'
-        image.write_bytes(nasm('dos_guest/arp_fixture.asm').ljust(1474560, b'\0'))
+        image.write_bytes(nasm('arp_fixture.asm').ljust(1474560, b'\0'))
         jobs = [pool.submit(run, checked, '--boot', 'A', '--floppy-read-only', image, *CARD, '--expect', 'ARP ANSWER 52550A000202')]
         without = pool.submit(run, checked, '--boot', 'A', '--floppy-read-only', image, '--wait', '1500', '--screen', 'none')
         if all((msdos_images.FOLDER / f'disk{number}.img').is_file() for number in (1, 2)):

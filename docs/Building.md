@@ -101,7 +101,7 @@ is another one than that of the app. It is not notarized.
 
 ## Tests
 
-The tests are scripts of their own, `tools/test_*.py`. Those of MS-DOS:
+The tests are scripts of their own, `tests/test_*.py`. Those of MS-DOS:
 
 | Test | Without the disks of MS-DOS |
 | --- | --- |
@@ -118,9 +118,9 @@ The tests are scripts of their own, `tools/test_*.py`. Those of MS-DOS:
 
 ```sh
 make test                                    # all of them, four at a time
-python3 tools/test_public.py --only states   # those with this in their name
-python3 tools/test_msdos_boot.py             # one directly
-NEODOS_IMAGES=/path/to/disks python3 tools/test_msdos_setup.py
+python3 tests/test_public.py --only states   # those with this in their name
+python3 tests/test_msdos_boot.py             # one directly
+NEODOS_IMAGES=/path/to/disks python3 tests/test_msdos_setup.py
 ```
 
 Most of them need mtools (`brew install mtools`, `sudo apt install mtools`).

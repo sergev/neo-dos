@@ -5,7 +5,7 @@
 Compiles the actual frame reader with upstream DOSBox archive readers and
 writers under ASan/UBSan. No drive image or running game is needed.
 
-    python3 tools/test_dos_resume_frames.py
+    python3 tests/test_dos_resume_frames.py
 """
 from pathlib import Path
 import os
@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'tests'))
 import build_env
 
 

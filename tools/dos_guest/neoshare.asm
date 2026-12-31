@@ -15,7 +15,7 @@
 ; a key, so that a machine at its prompt does not keep the host busy; that
 ; works without a folder too.
 ;
-; Build: nasm -f bin neoshare.asm -o neoshare.com  (tools/test_msdos_share.py
+; Build: nasm -f bin neoshare.asm -o neoshare.com  (tests/test_msdos_share.py
 ; compares the result with the neoshare.com beside this file)
         cpu 386
         org 100h

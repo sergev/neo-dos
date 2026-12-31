@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Run the tests side by side and print one line for each.
 
-    python3 tools/test_public.py                 every test, 4 at a time
-    python3 tools/test_public.py --only msdos    tests whose file name contains 'msdos'
-    python3 tools/test_public.py --list          the selected tests, without running them
+    python3 tests/test_public.py                 every test, 4 at a time
+    python3 tests/test_public.py --only msdos    tests whose file name contains 'msdos'
+    python3 tests/test_public.py --list          the selected tests, without running them
 
 This is what CI runs. A test that ends with code 77 has skipped itself. The
 programs are built first, so the tests only reuse them. A test that takes
@@ -19,8 +19,8 @@ import subprocess
 import sys
 import time
 
-TOOLS = Path(__file__).resolve().parent
-sys.path.insert(0, str(TOOLS))
+TESTS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TESTS))
 import build_env  # noqa: E402
 
 
@@ -55,7 +55,7 @@ def main():
     parser.add_argument('--only', action='append', default=[], help='substring of a test file name; repeatable')
     parser.add_argument('--list', action='store_true', help='print the selected tests and stop')
     options = parser.parse_args()
-    selected = [path for path in sorted(TOOLS.glob('test_*.py')) if path != Path(__file__).resolve()
+    selected = [path for path in sorted(TESTS.glob('test_*.py')) if path != Path(__file__).resolve()
                 and (not options.only or any(part in path.name for part in options.only))]
     if options.list:
         print('\n'.join(path.name for path in selected))

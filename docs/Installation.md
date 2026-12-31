@@ -93,7 +93,7 @@ ANSI.SYS.
 
 ## Tests
 
-`tools/test_msdos_boot.py` needs no file of MS-DOS, nor do
+`tests/test_msdos_boot.py` needs no file of MS-DOS, nor do
 `test_msdos_files.py`, which checks the archives and disks of the setup against
 Python and mtools, and `test_msdos_download.py`, which has a server of its own. `test_msdos_window.py`
 needs none for its first part, nor do `test_msdos_states.py` and
@@ -105,5 +105,5 @@ With `dos71cd.iso` and `vc49910.zip` beside them, `test_msdos_setup.py` and `tes
 install from the CD, and the first tries Volkov Commander.
 `test_msdos_app.py` packages the app and starts it with an empty home; without
 the disks it only checks the package.
-`tools/neo_test.cpp` starts the machine without a window and works through a
+`tests/neo_test.cpp` starts the machine without a window and works through a
 list of steps: wait for a text, type, change a disk.

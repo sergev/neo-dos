@@ -1,6 +1,6 @@
 ; SPDX-License-Identifier: GPL-2.0-or-later
 ; A program that keeps the time by timer 0's interrupts plus its counter, as
-; DJGPP's uclock and games with a fast timer do (tools/test_dos_pit_counter.py).
+; DJGPP's uclock and games with a fast timer do (tests/test_dos_pit_counter.py).
 ;
 ; Timer 0 runs at 4096 counts a period (291 Hz) with a handler that counts
 ; its interrupts. With interrupts off the program latches the counter, reads

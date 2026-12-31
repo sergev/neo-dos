@@ -4,12 +4,12 @@
 
 Python packs, tools/msdos_unpack.h and tools/msdos_packages.h unpack; mtools and
 tools/msdos_fat.h read each other's disks; the VHDs of tools/msdos_vhd.h and those
-of tools/msdos_images.py are the same disks, also when the process ends while it
+of tests/msdos_images.py are the same disks, also when the process ends while it
 writes. Then the same with archives and
 disks that are cut off or damaged: an error, never a crash or a wrong
 file. It needs no file of MS-DOS, and without mtools it leaves out that part.
 
-    python3 tools/test_msdos_files.py
+    python3 tests/test_msdos_files.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
@@ -27,7 +27,7 @@ import zipfile
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'tests'))
 import msdos_images    # noqa: E402
 import build_env    # noqa: E402
 

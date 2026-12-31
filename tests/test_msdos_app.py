@@ -12,7 +12,7 @@ folder, and another shared folder or none is remembered.
 Nothing is downloaded: the site does not answer here. With dos71cd.iso beside the
 disks, it is taken as an earlier download and given as an image.
 
-    python3 tools/test_msdos_app.py
+    python3 tests/test_msdos_app.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import os
@@ -26,7 +26,7 @@ import time
 import xml.etree.ElementTree as ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools'))
+sys.path[:0] = [str(ROOT / 'tests'), str(ROOT / 'tools')]
 import build_env    # noqa: E402
 import msdos_images    # noqa: E402
 from check_release_bundle import check    # noqa: E402

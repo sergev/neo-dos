@@ -78,10 +78,10 @@ port, nothing else.
 
 ## Tests
 
-- `tools/test_msdos_network.py`: the card and the modem on a machine that starts
+- `tests/test_msdos_network.py`: the card and the modem on a machine that starts
   from a disk. It needs `nasm`, for its larger parts the installation disks, and
   for the last one a folder with a packet driver and mTCP in `NEODOS_NET`.
-- `tools/test_host_network_native.py`: the router frame by frame (DHCP,
+- `tests/test_host_network_native.py`: the router frame by frame (DHCP,
   BOOTP, ARP, ICMP echo, DNS, UDP, TCP with lost segments, a reset for a closed
   port) and the modem command by command (dialing, `+++`, `ATO`, `ATH`,
   `BUSY`, `NO CARRIER`), against servers of the host.

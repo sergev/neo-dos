@@ -35,7 +35,7 @@ run: build/CMakeCache.txt
 	build/neo-dos
 
 test:
-	python3 tools/test_public.py
+	python3 tests/test_public.py
 
 app pkg appimage: build/CMakeCache.txt
 	$(BUILD) $@

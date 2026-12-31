@@ -7,7 +7,7 @@ package, loads HIMEM, EMM386 and a mouse driver, writes a file, sees another
 disk come and go, restarts by a program and by Ctrl+Alt+Del and switches the
 machine off; on the recompiler and on the interpreter.
 
-    python3 tools/test_msdos_gate.py
+    python3 tests/test_msdos_gate.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
@@ -18,7 +18,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'tests'))
 from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
 

@@ -30,7 +30,7 @@ def output_directory(name):
 
 def build(target):
     """Builds a target of CMakeLists.txt. With NEODOS_NO_BUILD it is taken as
-    built: tools/test_public.py builds everything once before it starts the tests.
+    built: tests/test_public.py builds everything once before it starts the tests.
     One build at a time, because two in the same folder disturb each other."""
     if os.environ.get("NEODOS_NO_BUILD"):
         return

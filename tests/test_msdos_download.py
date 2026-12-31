@@ -6,7 +6,7 @@ It needs no file of MS-DOS and no internet: an archive of the same shape, with
 an image of random bytes, takes the place of the real one, and another ZIP
 archive that of Volkov Commander.
 
-    python3 tools/test_msdos_download.py
+    python3 tests/test_msdos_download.py
 """
 import contextlib
 import http.server
@@ -22,7 +22,7 @@ import threading
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'tests'))
 from build_env import program    # noqa: E402
 from test_msdos_files import FILTER, call, sha    # noqa: E402
 

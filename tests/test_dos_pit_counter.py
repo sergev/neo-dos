@@ -18,10 +18,10 @@ HOLLER's wait for the retrace, timed that way, ended at once; after nine such
 waits in a row it took the VGA for one without the bit and ran eight times too
 fast, and its music by the timer stumbled.
 
-tools/dos_pit_counter_fixture.asm runs without MS-DOS (tools/dos_program_loader.asm) on
+tests/guest/dos_pit_counter_fixture.asm runs without MS-DOS (tests/guest/dos_program_loader.asm) on
 the dynamic core, timer 0 at 291 Hz, and reads that time for 600 periods.
 
-    python3 tools/test_dos_pit_counter.py
+    python3 tests/test_dos_pit_counter.py
 """
 from pathlib import Path
 import re
@@ -31,7 +31,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'tests'))
 from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
 

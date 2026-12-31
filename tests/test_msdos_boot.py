@@ -9,7 +9,7 @@ image, and that a restart and a power off are told apart. Then the refusals:
 an image in use by another machine, a missing one, a read-only one that must
 not change. The same sector starts from a VHD as drive C:.
 
-    python3 tools/test_msdos_boot.py
+    python3 tests/test_msdos_boot.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import fcntl
@@ -19,7 +19,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'tests'))
 from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
 

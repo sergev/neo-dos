@@ -4,7 +4,7 @@
 ; ATD"host:port", "hello" once connected, and the line that comes back.
 ; Everything the modem says goes to C:\MODEM.TXT. Exit code: 0 the server's
 ; answer came, 1 no OK to ATZ, 2 no OK to ATE0, 3 no CONNECT, 4 no answer.
-; tools/test_dos_network_host.py.
+; tests/test_dos_network_host.py.
         org 100h
 COM     equ 3f8h
 

@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 import sys
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'tests'))
 import build_env
 import msdos_images
 import shutil

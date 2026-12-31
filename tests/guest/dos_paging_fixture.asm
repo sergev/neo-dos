@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: GPL-2.0-or-later
 ; A program with paging that rebuilds the TLB without end and reads the BIOS
 ; data through it, as programs that map EMS pages all the time do under EMM386
-; (tools/test_dos_frame_hook.py). It ends with code 42.
+; (tests/test_dos_frame_hook.py). It ends with code 42.
 bits 16
 org 0x100
 %define TURNS 6000000

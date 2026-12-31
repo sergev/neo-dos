@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The pacer of a DOS machine's sound never cracks (tools/test_dos_sound_pacer.cpp),
+"""The pacer of a DOS machine's sound never cracks (tests/test_dos_sound_pacer.cpp),
 under ASan/UBSan."""
 from pathlib import Path
 import subprocess

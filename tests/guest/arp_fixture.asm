@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-2.0-or-later
-; A boot sector for tools/test_msdos_network.py: sets up the NE2000 at 300h
+; A boot sector for tests/test_msdos_network.py: sets up the NE2000 at 300h
 ; as its data sheet says, asks who has 10.0.2.2 and prints the hardware
 ; address of the answer. Polls; no interrupt.
         cpu 386

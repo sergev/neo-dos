@@ -13,7 +13,7 @@ The hooks of Neo-DOS in the libretro core.
   retro_run it looked at the BIOS keyboard buffer through the TLB while the
   machine rebuilt it, and a program that maps EMS pages all the time crashed
   after some minutes. NEODOS_FRAME_HOOKS repeats it for
-  tools/test_dos_frame_hook.py.
+  tests/test_dos_frame_hook.py.
 - The end: when the machine has stopped the core reports it to the host
   instead of opening its own menu or asking the frontend to shut down.
 - A second machine in the same process. RetroArch unloads the library between

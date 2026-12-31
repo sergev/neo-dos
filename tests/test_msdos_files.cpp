@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The archives, disks and downloads of the setup, one operation per call, for
-// tools/test_msdos_files.py and tools/test_msdos_download.py.
+// tests/test_msdos_files.py and tests/test_msdos_download.py.
 #include <cstdlib>
 #include <unistd.h>
 // With VHD_WRITES=N the process ends in the middle of its write N to a VHD.

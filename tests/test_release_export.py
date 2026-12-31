@@ -6,7 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
-spec = importlib.util.spec_from_file_location('export_release', Path(__file__).with_name('export_release.py'))
+TOOLS = Path(__file__).resolve().parents[1] / 'tools'
+spec = importlib.util.spec_from_file_location('export_release', TOOLS / 'export_release.py')
 release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
 
@@ -206,7 +207,7 @@ def run():
 
     def test_bundle_privacy(self):
         import sys
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        sys.path.insert(0, str(TOOLS))
         from check_release_bundle import check
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
@@ -229,7 +230,7 @@ def run():
     def test_language_exceptions_are_line_specific(self):
         import hashlib
         import sys
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        sys.path.insert(0, str(TOOLS))
         from check_release_language import findings
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)

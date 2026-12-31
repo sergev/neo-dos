@@ -8,11 +8,11 @@ It did so while the machine ran, through the TLB the machine was rebuilding:
 "No byte handler for read from 1048" (418h, the keyboard flags) ended a DOS
 program after some minutes.
 
-The program here (tools/dos_paging_fixture.asm) rebuilds the TLB and reads the BIOS
+The program here (tests/guest/dos_paging_fixture.asm) rebuilds the TLB and reads the BIOS
 data without end for some seconds, a paste waits for room in the keyboard buffer, and
 NEODOS_FRAME_HOOKS repeats the look of the host, so the two meet within a second.
 
-    python3 tools/test_dos_frame_hook.py
+    python3 tests/test_dos_frame_hook.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import os
@@ -23,7 +23,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'tests'))
 from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
 

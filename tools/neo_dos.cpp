@@ -659,7 +659,7 @@ class Window
                            MsdosStates::List(MsdosStates::Folder(launch)), Name(launch.share)});
     }
 
-    // --- For tools/test_msdos_window.py --------------------------------
+    // --- For tests/test_msdos_window.py --------------------------------
     // NEODOS_SCRIPT names a file of steps that go through the events of
     // SDL as those of a person do: `expect TEXT`, `down SCANCODE`,
     // `up SCANCODE`, `press SCANCODE...`, `move X Y`, `click`, `drop PATH`,

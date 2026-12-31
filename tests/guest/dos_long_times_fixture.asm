@@ -1,6 +1,6 @@
 ; SPDX-License-Identifier: GPL-2.0-or-later
 ; The times of a search with long names (INT 21h AX=714Eh and 714Fh), for
-; tools/test_msdos_share.py: writes the time of the last change, 8 bytes, of
+; tests/test_msdos_share.py: writes the time of the last change, 8 bytes, of
 ; TIME1.TXT and TIME2.TXT in the current folder, first asked for with SI=0,
 ; then with SI=1.
 bits 16

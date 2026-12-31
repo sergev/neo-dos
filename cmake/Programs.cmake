@@ -18,6 +18,7 @@ function(neodos_program name)
     add_executable(${name} ${arg_SOURCES})
     set_target_properties(${name} PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF
         OBJCXX_STANDARD 17 OBJCXX_STANDARD_REQUIRED ON OBJCXX_EXTENSIONS OFF)
+    target_include_directories(${name} PRIVATE src tools)
     target_compile_options(${name} PRIVATE -g -Wimplicit-fallthrough -Werror=implicit-fallthrough)
     target_link_libraries(${name} PRIVATE Threads::Threads)
     if(arg_SANITIZED)
@@ -71,19 +72,18 @@ foreach(name neo-dos neo-dos-sanitized)
 endforeach()
 
 # --- The tests, built on demand ---------------------------------------------
-# tools/build_env.py builds and finds them for tools/test_*.py.
-neodos_program(neo-test SOURCES tools/neo_test.cpp)
-neodos_program(neo-test-sanitized SOURCES tools/neo_test.cpp SANITIZED)
+# tests/build_env.py builds and finds them for tests/test_*.py.
+neodos_program(neo-test SOURCES tests/neo_test.cpp)
+neodos_program(neo-test-sanitized SOURCES tests/neo_test.cpp SANITIZED)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/tests")
-neodos_program(test-dos-audio-latency SOURCES tools/test_dos_audio_latency.cpp SANITIZED)
-neodos_program(test-dos-sound-pacer SOURCES tools/test_dos_sound_pacer.cpp SANITIZED NO_MACHINE)
-target_include_directories(test-dos-sound-pacer PRIVATE src)
-neodos_program(test-host-ethernet SOURCES tools/test_host_ethernet_native.cpp SANITIZED NO_MACHINE)
-neodos_program(test-host-modem SOURCES tools/test_host_modem_native.cpp SANITIZED NO_MACHINE)
+neodos_program(test-dos-audio-latency SOURCES tests/test_dos_audio_latency.cpp SANITIZED)
+neodos_program(test-dos-sound-pacer SOURCES tests/test_dos_sound_pacer.cpp SANITIZED NO_MACHINE)
+neodos_program(test-host-ethernet SOURCES tests/test_host_ethernet_native.cpp SANITIZED NO_MACHINE)
+neodos_program(test-host-modem SOURCES tests/test_host_modem_native.cpp SANITIZED NO_MACHINE)
 target_compile_options(test-host-ethernet PRIVATE -Wall)
 target_compile_options(test-host-modem PRIVATE -Wall)
-neodos_program(test-msdos-files SOURCES tools/test_msdos_files.cpp SANITIZED NO_MACHINE)
+neodos_program(test-msdos-files SOURCES tests/test_msdos_files.cpp SANITIZED NO_MACHINE)
 target_compile_options(test-msdos-files PRIVATE -Wall -fno-sanitize-recover=all)
 target_link_libraries(test-msdos-files PRIVATE ZLIB::ZLIB ${CMAKE_DL_LIBS})
 set(test_programs neo-dos neo-dos-sanitized neo-test neo-test-sanitized test-dos-audio-latency
@@ -97,7 +97,7 @@ function(core_test name)
     target_compile_options(${name} PRIVATE -O1 -g -fsanitize=address,undefined)
     target_link_options(${name} PRIVATE -fsanitize=address,undefined)
 endfunction()
-core_test(test-dos-resume-frames tools/test_dos_resume_frames.cpp "${dosbox-pure_SOURCE_DIR}/src/dbp_serialize.cpp")
+core_test(test-dos-resume-frames tests/test_dos_resume_frames.cpp "${dosbox-pure_SOURCE_DIR}/src/dbp_serialize.cpp")
 # Only the frame reader is linked: the linker drops the serializers of the
 # machine parts this test does not have.
 if(APPLE)
@@ -109,7 +109,7 @@ endif()
 list(APPEND test_programs test-dos-resume-frames)
 if(APPLE)
     # The generated frame is ARM64 code of the recompiler on macOS.
-    core_test(test-dos-dynrec-unwind tools/test_dos_dynrec_unwind.cpp)
+    core_test(test-dos-dynrec-unwind tests/test_dos_dynrec_unwind.cpp)
     target_compile_options(test-dos-dynrec-unwind PRIVATE -fomit-frame-pointer)
     list(APPEND test_programs test-dos-dynrec-unwind)
 endif()

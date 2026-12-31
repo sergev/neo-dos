@@ -10,7 +10,7 @@ Read `docs/Architecture.md` for the overview, `docs/Manual.md` for what the prog
 
 ## Commands
 
-The `Makefile` is the entry point; behind it everything is built by CMake, from `CMakeLists.txt` and `cmake/`. Python is only for the tests and the release check, without any package; the tests get their programs from CMake through `tools/build_env.py`.
+The `Makefile` is the entry point; behind it everything is built by CMake, from `CMakeLists.txt` and `cmake/`. Python is only for the tests and the release check, without any package; the tests get their programs from CMake through `tests/build_env.py`.
 
 ```sh
 make                                                # build/neo-dos and the app: build/Neo-DOS.app (Linux: build/Neo-DOS.AppDir and a .tar.gz)
@@ -21,9 +21,9 @@ make run                                            # build and start build/neo-
 build/neo-dos                                       # start it, the first time install it; options in docs/Manual.md
 build/neo-dos --install                             # only install MS-DOS 7.1 into ~/.msdos/c.vhd; takes an own image as argument
 
-make test                                           # every test, four at a time, with tools/test_public.py; what CI runs
-python3 tools/test_public.py --only msdos           # those with this in their name
-python3 tools/test_X.py                             # one test directly
+make test                                           # every test, four at a time, with tests/test_public.py; what CI runs
+python3 tests/test_public.py --only msdos           # those with this in their name
+python3 tests/test_X.py                             # one test directly
 python3 tools/check_release.py                      # release check of every tracked file
 git config core.hooksPath .githooks                 # once per checkout: release check of staged files on commit
 ```
@@ -34,11 +34,11 @@ git config core.hooksPath .githooks                 # once per checkout: release
 
 ## Tests
 
-- Tests are standalone scripts, `tools/test_*.py`, not a pytest suite. Exit code 77 means skipped.
+- Tests are standalone scripts, `tests/test_*.py`, not a pytest suite. Exit code 77 means skipped.
 - `test_msdos_gate.py`, `test_msdos_setup.py` and `test_msdos_share.py` skip without the installation disks, and the other `test_msdos_*` then run only in part. The disks are `disk1.img` and `disk2.img`, and optionally `dos71cd.iso` and `vc49910.zip`, in `NEODOS_IMAGES`, by default `tmp/msdos7.1`. A green run without them says little about MS-DOS itself.
 - `test_msdos_network.py` takes a folder with a packet driver and mTCP from `NEODOS_NET`.
 - Tests work on copies of disks. Never let one write to the installed disk.
-- `tools/neo_test.cpp` runs the machine without a window through a list of steps (`tools/msdos_script.h`); `NEODOS_SCRIPT` does the same with the window.
+- `tests/neo_test.cpp` runs the machine without a window through a list of steps (`tools/msdos_script.h`); `NEODOS_SCRIPT` does the same with the window.
 
 ## Architecture
 
@@ -48,7 +48,7 @@ git config core.hooksPath .githooks                 # once per checkout: release
 - **The window** is `tools/neo_dos.cpp`, with `tools/msdos_menu*` and `tools/msdos_dialogs*`.
 - **The setup** is `tools/msdos_setup.cpp` with `tools/msdos_download.h`, `msdos_unpack.h`, `msdos_packages.h` and `msdos_fat.h`. It is part of `neo-dos`, as `neo-dos --install`. The window starts that as a process of its own at the first start (`tools/msdos_first_start.h`) and shows the lines it prints. mtools is only for the tests.
 - **The shared folder** (its signature `NEO98DOS` stays: `NEOSHARE.COM` on installed disks looks for it) has a guest side, `tools/dos_guest/neoshare.asm`, and a host side, `tools/msdos_share.h`. After changing the `.asm`, rebuild `neoshare.com` beside it; `test_msdos_share.py` compares the two.
-- **The disk** is a dynamic VHD. `tools/msdos_vhd.h` reads and writes it for the setup (`tools/msdos_fat.h`) and for the machine (`tools/dosbox_pure_boot.inc`), so it has to stay C++11; the VHD code of DOSBox Pure is not used. Raw images work too: the content decides. The tests check it against `unpack` and `pack` of `tools/msdos_images.py`, which also turn a VHD into a raw image for mtools.
+- **The disk** is a dynamic VHD. `tools/msdos_vhd.h` reads and writes it for the setup (`tools/msdos_fat.h`) and for the machine (`tools/dosbox_pure_boot.inc`), so it has to stay C++11; the VHD code of DOSBox Pure is not used. Raw images work too: the content decides. The tests check it against `unpack` and `pack` of `tests/msdos_images.py`, which also turn a VHD into a raw image for mtools.
 - **Saved states** (`tools/msdos_states.h`) hold the machine and its disks together. A change of the emulated machine makes older states unloadable.
 - `machine_sources` in `cmake/Programs.cmake` lists the files of `src/` the programs compile. A new source file goes there.
 

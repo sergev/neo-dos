@@ -20,7 +20,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-DIRECTORIES = {'src', 'tools', 'cmake'}
+DIRECTORIES = {'src', 'tests', 'tools', 'cmake'}
 LICENSES = 'docs/licenses/'
 FILES = {'CMakeLists.txt', 'Makefile', 'COPYING', 'README.md',
          'CLAUDE.md', '.gitignore', '.coderabbit.yaml'}

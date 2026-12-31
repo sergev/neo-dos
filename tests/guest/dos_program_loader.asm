@@ -1,6 +1,6 @@
 ; SPDX-License-Identifier: GPL-2.0-or-later
 ; A boot sector that runs one .COM program on the bare machine, for tests that
-; need the PC but no MS-DOS (tools/msdos_images.py, program_disk). The program
+; need the PC but no MS-DOS (tests/msdos_images.py, program_disk). The program
 ; begins in sector 3 of the floppy and may take 16 sectors. Of INT 21h it has
 ; 25h, 35h and 4Ch, which shows "EXIT " with the code in hexadecimal and waits.
 bits 16

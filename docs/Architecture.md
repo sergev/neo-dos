@@ -52,7 +52,7 @@ and mouse, all with SDL. The menu bar and the dialogs of the Mac are in
 `tools/msdos_menu_mac.mm` and `tools/msdos_dialogs_mac.mm`. Linux has the keys
 instead of a menu, and `zenity` or `kdialog` for its dialogs.
 
-`tools/neo_test.cpp` is the same machine without a window. It works through a
+`tests/neo_test.cpp` is the same machine without a window. It works through a
 list of steps, such as waiting for a text, typing, or changing a disk. Most
 tests use it. The steps are in `tools/msdos_script.h`, and the setup uses them too.
 
@@ -104,7 +104,7 @@ through ordinary sockets of the host, so it needs no special rights.
 | `tools/neo_dos.cpp`, `tools/msdos_menu*` | The window, keyboard, mouse, sound and the Mac's menu bar |
 | `src/dos_vm.h`, `tools/host_dos_vm.cpp` | The machine as the host sees it; `Launch::boot_drive` starts it from a disk |
 | `tools/dosbox_pure_boot.inc` | The core's side: disks, IDE controllers, restart and power off |
-| `tools/neo_test.cpp`, `tools/msdos_script.h` | The machine without a window, for the tests; the setup works through the same steps |
+| `tests/neo_test.cpp`, `tools/msdos_script.h` | The machine without a window, for the tests; the setup works through the same steps |
 | `tools/dos_guest/neoshare.*`, `tools/dosbox_pure_share.inc`, `tools/msdos_share.h` | The shared folder |
 | `tools/host_ethernet.h`, `tools/host_modem.h` | The router behind the network card, and the modem |
 | `tools/msdos_states.h` | Saved states |

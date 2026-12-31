@@ -3,13 +3,13 @@
 """The window of MS-DOS, tools/neo_dos.cpp, without a screen.
 
 The steps of a script go through the events of SDL, as those of a person do
-(NEODOS_SCRIPT). First the boot sector of tools/test_msdos_boot.py: a key,
+(NEODOS_SCRIPT). First the boot sector of tests/test_msdos_boot.py: a key,
 a restart of the machine, a key, and the window ends when the machine is
 switched off. A state saved and loaded from the menu. With the installation disks also MS-DOS itself: typing with
 Shift, a paste and a copy of the screen, a dropped and an ejected disk, the
 mouse in a program that shows where it is, a reset, and the end by closing.
 
-    python3 tools/test_msdos_window.py
+    python3 tests/test_msdos_window.py
 """
 from concurrent.futures import ThreadPoolExecutor
 import os
@@ -20,7 +20,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'tests'))
 from build_env import program    # noqa: E402
 import msdos_images    # noqa: E402
 from test_msdos_boot import HELLO, floppy    # noqa: E402
